@@ -54,8 +54,8 @@ scripts-test:
 	cd scripts && uv run --no-project --python 3.11 --with pytest python -m pytest tests -q -p no:cacheprovider
 
 validate:
-	uvx skill-linter@0.5.0 release
-	uvx skill-linter@0.5.0 stamp --check
+	uvx skill-linter@0.5.1 release
+	uvx skill-linter@0.5.1 stamp --check
 
 test: guard-check guard-test scripts-test
 	bash scripts/test-makefile.sh

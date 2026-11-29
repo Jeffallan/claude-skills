@@ -61,7 +61,7 @@ plugin-icon = "off"  # #245: keep the GitHub avatar as the listing icon
 sidebar-links-workflows = "warning"  # H15: report workflow docs missing from the sidebar without failing
 
 [tool.skill-linter.stamp.values]
-runtimePin = "0.5.0"  # the skill-linter release this repo's lint and stamp checks run; the workflow runtime ships in plugin/runtime/
+runtimePin = "0.5.1"  # the skill-linter release this repo's lint and stamp checks run; the workflow runtime ships in plugin/runtime/
 
 # The runtime pin, written out wherever a command, reference, script or doc calls skill-linter
 [[tool.skill-linter.stamp.files]]
