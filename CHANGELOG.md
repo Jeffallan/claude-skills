@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - laravel-specialist: the baseline moves from Laravel 10+ to Laravel 12+, the oldest major still getting security fixes. The Post model template uses the `#[Scope]` attribute (Laravel 12.4) and the `casts()` method, and the job template uses the single `Illuminate\Foundation\Queue\Queueable` trait (#374, closing #351)
+- laravel-specialist: a comment on the Post model's local scope says the `#[Scope]` attribute needs Laravel 12.4 or later, a correction after #374. The baseline wording stays "Laravel 12+"
 
 ### Fixed
 - game-developer: in `references/performance-optimization.md`, `OcclusionCheck` caches its `Renderer` in `Start`, the Memory Optimization block declares the fields it uses and no longer calls a `Vector3` subtraction an allocation, and `DistanceBasedUpdate` takes `_player` as a serialized field (#380, closing #375)
