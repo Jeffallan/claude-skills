@@ -16,12 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - game-developer: `NetworkTransform` in `references/multiplayer-networking.md` derives from `MonoBehaviour`, picks the two states around the render time by walking back from the newest entry, so it stays correct after the circular buffer wraps, and no longer treats a timestamp of 0 as an empty slot (#381, closing #376)
 - game-developer: in `references/ecs-patterns.md`, `Player` declares the `_health` field it uses and `PhysicsSimulation` creates its `_stateBuffer`, so the first `Update` no longer hits a null buffer. `PhysicsState` and `ComputeNextState` are still not defined in the file (#382, closing #378)
 - game-developer: `references/ecs-patterns.md` defines the `PhysicsState` class and the `ComputeNextState` method that `PhysicsSimulation` calls, the two pieces #382 left open. `PhysicsState` is a class so the writes reach the next buffer (#383)
+- game-developer: in `references/multiplayer-networking.md`, `PredictivePlayer` declares `_moveSpeed`, `NetworkWriter` and `NetworkReader` gain a smallest-three `WriteQuaternionCompressed` and `ReadQuaternionCompressed` pair, and `DeltaCompressor` keeps a copy of the values it last sent, updating only the fields it sends, so later calls produce deltas. `SerializeFullState` is still not defined in the file (#379, closing #377; see #386)
 
 ### Contributors
 - @chemouvski: Moved laravel-specialist to the Laravel 12+ baseline and its current template forms (#374)
 - @s1reyash: Fixed the game-developer performance examples and the `NetworkTransform` interpolation (#380, #381)
 - @sk-nayaz: Declared `_health` and created the state buffer in the game-developer ecs-patterns examples (#382)
 - @sgxcoffeecat: Added the `PhysicsState` class and `ComputeNextState` method to the game-developer ecs-patterns example (#383)
+- @OrkenSab: Fixed the game-developer `DeltaCompressor`, quaternion compression and `PredictivePlayer` examples (#379)
 
 ## [0.5.3] - 2026-11-28
 
