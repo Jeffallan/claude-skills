@@ -15,11 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - game-developer: in `references/performance-optimization.md`, `OcclusionCheck` caches its `Renderer` in `Start`, the Memory Optimization block declares the fields it uses and no longer calls a `Vector3` subtraction an allocation, and `DistanceBasedUpdate` takes `_player` as a serialized field (#380, closing #375)
 - game-developer: `NetworkTransform` in `references/multiplayer-networking.md` derives from `MonoBehaviour`, picks the two states around the render time by walking back from the newest entry, so it stays correct after the circular buffer wraps, and no longer treats a timestamp of 0 as an empty slot (#381, closing #376)
 - game-developer: in `references/ecs-patterns.md`, `Player` declares the `_health` field it uses and `PhysicsSimulation` creates its `_stateBuffer`, so the first `Update` no longer hits a null buffer. `PhysicsState` and `ComputeNextState` are still not defined in the file (#382, closing #378)
+- game-developer: `references/ecs-patterns.md` defines the `PhysicsState` class and the `ComputeNextState` method that `PhysicsSimulation` calls, the two pieces #382 left open. `PhysicsState` is a class so the writes reach the next buffer (#383)
 
 ### Contributors
 - @chemouvski: Moved laravel-specialist to the Laravel 12+ baseline and its current template forms (#374)
 - @s1reyash: Fixed the game-developer performance examples and the `NetworkTransform` interpolation (#380, #381)
 - @sk-nayaz: Declared `_health` and created the state buffer in the game-developer ecs-patterns examples (#382)
+- @sgxcoffeecat: Added the `PhysicsState` class and `ComputeNextState` method to the game-developer ecs-patterns example (#383)
 
 ## [0.5.3] - 2026-11-28
 
