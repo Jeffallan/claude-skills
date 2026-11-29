@@ -123,7 +123,7 @@ final class Post extends Model
         return $this->hasMany(Comment::class);
     }
 
-    // Local scope
+    // Local scope (the #[Scope] attribute needs Laravel 12.4+)
     #[Scope]
     protected function published(Builder $query): void
     {
