@@ -56,7 +56,10 @@ def corrupt_state_output(event: str, exc: Exception, cwd: Path | None = None) ->
     that already ran, so it and SessionStart surface the same one-line warning instead.
     Stop blocks once per fault: a session can't repair the file, so a second block only loops it.
     """
-    message = f"ticket-guard: {exc}; repair the file and retry (remove marker.json only to discard the ticket)"
+    message = (
+        f"ticket-guard: {exc}; the owner repairs the file and retries (removing marker.json discards the ticket). "
+        "In a goal run, end your turn with `BLOCKED: guard state unreadable` and name this file"
+    )
     if event == "pre-tool-use":
         return _decision("deny", message)
     if event == "stop":

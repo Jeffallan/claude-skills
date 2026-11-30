@@ -370,6 +370,7 @@ def test_kickoff_reserves_blocked_for_spec_wide_stops():
     text = kickoff("docs/specs/todo/demo/goal-prompt.md", ["T1", "T2"])
     assert "each Done or Blocked with its reason" in text
     assert "names a spec-wide stop from <stops>" in text
+    assert "or the guard state file a hook reported unreadable" in text
 
 
 def test_says_the_batch_is_running_after_the_batch_line(git_repo, capsys, tmp_path, monkeypatch):

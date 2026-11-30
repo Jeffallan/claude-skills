@@ -25,6 +25,7 @@ Rerun these in your final turn and show the output:
 <stops>
 A ticket is blocked when its steps would have to change, access or a prerequisite is missing, a needed action is denied, 3 attempts at the same problem fail, a test or acceptance criterion contradicts the spec, or a skill needs an answer you can't get. Never pick a default for such an answer: add the question to the plan's Open questions and mark the ticket Blocked: question. Mark a blocked ticket with `guard block <ticket> "<reason>"`, which saves its changes, restores the tree and writes the Blocked row. Mark each ticket that depends on it with `guard block <ticket> "depends on <blocked ticket>"`. Continue with tickets that don't depend on a blocked one, and finish normally when none are left.
 End your turn with `BLOCKED: <stop>`, what you need, and `git status --short` only for a spec-wide stop:
+- A guard hook reports unreadable guard state (`corrupt marker file` or `corrupt guard file`). Write `BLOCKED: guard state unreadable` and the file the hook names. Never repair or remove the file yourself.
 - <spec-wide stops for this run, such as a broken environment or contradicting sources>
 Anything else: take the smallest reversible option and list it in the final report.
 </stops>

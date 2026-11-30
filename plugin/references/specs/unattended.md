@@ -75,7 +75,7 @@ and continue with the next ticket that doesn't depend on a blocked one. A run wh
 
 ## `BLOCKED:` is for spec-wide stops
 
-End the turn with `BLOCKED: <stop>`, what is needed, and `git status --short` only for a stop the goal prompt lists in `<stops>`, or one that makes every remaining ticket pointless: the environment won't build or run tests, the sources contradict each other on something every ticket depends on, `guard block` refuses. A single stuck ticket is never a `BLOCKED:` stop.
+End the turn with `BLOCKED: <stop>`, what is needed, and `git status --short` only for a stop the goal prompt lists in `<stops>`, or one that makes every remaining ticket pointless: the environment won't build or run tests, the sources contradict each other on something every ticket depends on, `guard block` refuses, a guard hook reports unreadable guard state (`BLOCKED: guard state unreadable`, with the file the hook names). A single stuck ticket is never a `BLOCKED:` stop.
 
 ## Owner-only actions
 
