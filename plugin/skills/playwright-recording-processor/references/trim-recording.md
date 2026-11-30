@@ -47,7 +47,7 @@ npx tsx scripts/trim-recording.ts <input> <marker-url> <output> [fixture-name] [
 - `marker-url` — URL pathname to trim to (e.g. `/reports/export` or `/reports/export?tab=1`)
 - `output` — Path for trimmed output file (e.g. `e2e/report-export.spec.ts`)
 - `fixture-name` — Custom fixture name (default: `authenticatedPage`)
-- `fixture-import-path` — Import path for project fixtures (default: `./fixtures`)
+- `fixture-import-path` — Import path for project fixtures, relative to the output file (default: `./fixtures`, which fits a spec in `e2e/`; for a spec in `integration/`, pass the path from that folder to `e2e/fixtures.ts`)
 - `tag` — Test tag to append (default: `@happy-path`, pass `@bug-repro` for bug reproductions)
 
 #### `trim-recording.ts` Implementation
@@ -208,7 +208,7 @@ When executing without a TypeScript runner:
 
 ### Project Fixtures Setup (`e2e/fixtures.ts`)
 
-Generated tests import `{ test, expect }` from your project's custom fixture file (e.g. `./fixtures` or `../fixtures` relative to the spec). The fixture provides `authenticatedPage` with pre-configured session credentials:
+Generated tests import `{ test, expect }` from one fixture file, `e2e/fixtures.ts`. The import path is relative to the spec: `./fixtures` from a spec in `e2e/`, and one folder up and into `e2e/` from a spec in `integration/` (the Complete Example in `references/bug-repro-diagnostics.md` shows that import). The fixture provides `authenticatedPage` with pre-configured session credentials:
 
 ```typescript
 import { test as base, expect, Page } from '@playwright/test';
@@ -226,7 +226,7 @@ export const test = base.extend<{ authenticatedPage: Page }>({
 export { expect };
 ```
 
-If your project uses a different fixture name (e.g. `userPage`) or relative path (e.g. `../fixtures`), pass them as arguments to `trim-recording.ts` or adjust the imports during manual trimming.
+If your project uses a different fixture name (e.g. `userPage`) or keeps the fixture file elsewhere, pass the name and the path as arguments to `trim-recording.ts` or adjust the imports during manual trimming.
 
 ---
 

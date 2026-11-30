@@ -145,7 +145,8 @@ test.afterEach(async ({ authenticatedPage: page }, testInfo) => {
 **Generated Test (`integration/invoice-export-bug.spec.ts`):**
 
 ```typescript
-import { test, expect } from './fixtures';
+// The spec is in integration/ and the fixture file is e2e/fixtures.ts
+import { test, expect } from '../e2e/fixtures';
 
 /**
  * BUG REPRODUCTION TEST

@@ -3,8 +3,7 @@ name: playwright-recording-processor
 description: "Transforms raw Playwright codegen recordings into production-ready E2E tests through trimming, classification, and assertion injection. Use when processing codegen session recordings, trimming recorded browser sessions to a marker URL, classifying recordings as happy-path or bug-repro flows, or injecting diagnostic capture into reproduction tests. Invoke to convert a raw codegen recording into a maintainable test file or to build a bug reproduction test with console/network/state diagnostics."
 license: MIT
 metadata:
-  author: https://github.com/Jeffallan
-  company: https://synergetic.solutions
+  author: https://github.com/dheerajc8073
   version: "1.0.0"
   domain: quality
   triggers: codegen, recording, trim, marker URL, bug repro, diagnostic capture, session recording, Playwright codegen, recording processing, test generation
@@ -57,7 +56,7 @@ test('Invoice Export @happy-path', async ({ authenticatedPage: page }) => {
 1. Raw recording file — the `.spec.ts` output from `npx playwright codegen`
 2. Marker URL — the path where the feature under test begins (e.g. `/invoices/export`)
 3. Flow type — happy path or bug reproduction
-4. Auth fixture name and import path — e.g. `authenticatedPage` from `./fixtures`
+4. Auth fixture name and import path — e.g. `authenticatedPage` from `./fixtures` for a spec in `e2e/`; a spec in `integration/` needs the path from there to `e2e/fixtures.ts`
 5. Output target — `e2e/` or `integration/` depending on scope
 
 If any of these are missing, ask before proceeding.
@@ -129,7 +128,5 @@ Load detailed guidance based on context:
 - [ ] Tagged correctly (`@happy-path` or `@bug-repro`)
 - [ ] Placed in correct output directory
 - [ ] Raw recording archived untouched in `recordings/`
-
-Maintained by [@jeffallan](https://github.com/jeffallan), Principal Consultant at [Synergetic Solutions](https://synergetic.solutions)
 
 [Documentation](https://jeffallan.github.io/claude-skills/skills/quality/playwright-recording-processor/)
