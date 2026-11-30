@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - game-developer: `references/ecs-patterns.md` defines the `PhysicsState` class and the `ComputeNextState` method that `PhysicsSimulation` calls, the two pieces #382 left open. `PhysicsState` is a class so the writes reach the next buffer (#383)
 - game-developer: in `references/multiplayer-networking.md`, `PredictivePlayer` declares `_moveSpeed`, `NetworkWriter` and `NetworkReader` gain a smallest-three `WriteQuaternionCompressed` and `ReadQuaternionCompressed` pair, and `DeltaCompressor` keeps a copy of the values it last sent, updating only the fields it sends, so later calls produce deltas. `SerializeFullState` is still not defined in the file (#379, closing #377; see #386)
 - game-developer: `references/multiplayer-networking.md` defines the `SerializeFullState` method that `DeltaCompressor` calls for its first send, the piece #379 left open. It writes position, rotation and health behind a flags byte with all three bits set, the same layout as a delta (#394, closing #386)
+- CI: `scripts/eol_check.py` reports a baseline whose end-of-support date from endoflife.date is malformed as not checked, and goes on to list the other products, where it used to stop with an error (#402, closing #389)
 - laravel-specialist: `references/eloquent.md` uses the `casts()` method and `#[Scope]` local scopes, `references/queues.md` uses the single `Illuminate\Foundation\Queue\Queueable` trait, and `references/routing.md` registers the middleware alias in `bootstrap/app.php`, the Laravel 12 forms that `SKILL.md` took in #374 (#387, closing #384)
 - Docs site: the Guides group in the sidebar listed Tracker Setup, Intake and Goal Runs twice
 
@@ -38,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - @dheerajc8073: Wrote the playwright-recording-processor skill (#372)
 - @agenticsymphony-tech: Moved three laravel-specialist reference files to the Laravel 12 forms (#387)
 - @Apocalypse10110: Added the `SerializeFullState` method to the game-developer `DeltaCompressor` example (#394)
+- @sanketpatel32: Made the baseline end-of-support check survive a malformed date (#402)
 - @chemouvski: Reported the older forms left in the laravel-specialist reference files (#384, #385)
 
 ## [0.5.3] - 2026-11-28
