@@ -24,11 +24,14 @@ class Post extends Model
         'user_id',
     ];
 
-    protected $casts = [
-        'published_at' => 'datetime',
-        'metadata' => 'array',
-        'is_featured' => 'boolean',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'published_at' => 'datetime',
+            'metadata' => 'array',
+            'is_featured' => 'boolean',
+        ];
+    }
 
     // Accessor using new Attribute syntax (Laravel 9+)
     protected function title(): Attribute
@@ -141,16 +144,21 @@ class Tag extends Model
 ## Query Scopes
 
 ```php
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+
 class Post extends Model
 {
-    // Local scope
-    public function scopePublished($query): void
+    // Local scope (#[Scope] attribute requires Laravel 12.4+)
+    #[Scope]
+    protected function published(Builder $query): void
     {
         $query->whereNotNull('published_at')
             ->where('published_at', '<=', now());
     }
 
-    public function scopePopular($query, int $threshold = 100): void
+    #[Scope]
+    protected function popular(Builder $query, int $threshold = 100): void
     {
         $query->where('views', '>=', $threshold);
     }
@@ -210,9 +218,12 @@ class Money implements CastsAttributes
 }
 
 // In model
-protected $casts = [
-    'price' => Money::class,
-];
+protected function casts(): array
+{
+    return [
+        'price' => Money::class,
+    ];
+}
 ```
 
 ## Query Optimization
