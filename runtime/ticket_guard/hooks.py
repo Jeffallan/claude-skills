@@ -49,6 +49,20 @@ def _decision(kind: str, reason: str) -> str:
     )
 
 
+def corrupt_state_output(event: str, exc: Exception) -> str:
+    """Fail safe when guard state exists but cannot be read.
+
+    PreToolUse denies the edit and Stop blocks the stop. PostToolUse cannot undo the edit
+    that already ran, so it and SessionStart surface the same one-line warning instead.
+    """
+    message = f"ticket-guard: {exc}; repair the file and retry (remove marker.json only to discard the ticket)"
+    if event == "pre-tool-use":
+        return _decision("deny", message)
+    if event == "stop":
+        return json.dumps({"decision": "block", "reason": message})
+    return json.dumps({"systemMessage": message})
+
+
 def _ancestor(cwd: Path, old: str, new: str) -> bool:
     return (
         subprocess.run(["git", "merge-base", "--is-ancestor", old, new], cwd=cwd, capture_output=True).returncode == 0

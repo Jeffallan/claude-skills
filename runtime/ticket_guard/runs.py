@@ -11,7 +11,7 @@ from typing import Any
 
 from ticket_guard import evidence, files, marker, settings
 from ticket_guard.errors import GuardError
-from ticket_guard.gitutil import guard_dir, head, top
+from ticket_guard.gitutil import guard_dir, head, require_path_segment, top
 
 RED_TYPES = ("test", "stand-in", "refactor")
 # Exit codes and output that mean the tests never ran: pytest 2 (interrupted), 4 (usage), 5 (none collected).
@@ -61,6 +61,7 @@ def execute(
     run_in: Path | None = None,
 ) -> dict[str, Any]:
     """Run `command` from the repo root (or `run_in`), save its log, return the run fields."""
+    require_path_segment(ticket, "ticket")
     root = run_in or top(cwd)
     started = evidence.now()
     shell = len(command) == 1  # one argument is a shell string, as in workflow-config `verify`

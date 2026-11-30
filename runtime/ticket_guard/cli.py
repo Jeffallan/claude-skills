@@ -24,7 +24,7 @@ from ticket_guard import (
     specindex,
     specstatus,
 )
-from ticket_guard.errors import GuardError, NotARepo
+from ticket_guard.errors import CorruptGuardFile, GuardError, NotARepo
 from ticket_guard.gitutil import top
 
 EXIT_OK, EXIT_REFUSED, EXIT_USAGE = 0, 1, 2
@@ -465,10 +465,12 @@ def cmd_commit_plan(args) -> int:
 
 
 def cmd_hook(args) -> int:
-    """Hooks never fail the session: bad input or an internal error prints to stderr, exit 0."""
+    """Hooks exit 0; unreadable guard state fails safe through the hook's own blocking output."""
     try:
         payload = json.load(sys.stdin)
         out = args.hook(payload) if isinstance(payload, dict) else None
+    except CorruptGuardFile as exc:
+        out = hooks.corrupt_state_output(args.hook_command, exc)
     except Exception as exc:
         print(f"ticket-guard hook error: {exc}", file=sys.stderr)
         return EXIT_OK

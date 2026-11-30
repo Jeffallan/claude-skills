@@ -27,13 +27,15 @@ A session with no ticket pays about 2 ms per hooked call for the file test (1.9 
 
 The runtime then stands down (prints nothing, exits 0) when the marker belongs to another session, another branch, or the input is malformed. The first hook call after `guard marker start` claims the marker for its session; a new session re-claims it only through `ticket:execute`.
 
+Unreadable guard state is different from a missing marker: when `marker.json` or a guard JSONL file exists but does not parse, the hooks fail safe rather than standing down. `PreToolUse` denies the tool call and `Stop` blocks the stop, each with a one-line message naming the file; `PostToolUse` cannot undo a write that already ran, so it and `SessionStart` surface the same warning. Repair the file and retry; remove `marker.json` by hand only when discarding the in-progress ticket is safe.
+
 When `uv` is missing or can't get a Python 3.11 or later, the hook exits non-zero, Claude Code treats that as a non-blocking error, and the edit goes through. The boundary checks in `ticket:complete` still catch what the hook missed.
 
 ## Hooks
 
 | Event | Matcher | What the runtime does |
 |-------|---------|------------------------|
-| `PreToolUse` | `Write`, `Edit`, `MultiEdit`, `NotebookEdit`, `Bash` | Claims the marker on first call. On an edit to a frozen RED test: goal mode denies it; attended mode asks and logs `amendment_requested`. In goal mode it also denies edits under `text.ticketsDir`. `Bash` is matched only so the claim happens early; Bash calls are never denied |
+| `PreToolUse` | `Write`, `Edit`, `MultiEdit`, `NotebookEdit`, `Bash` | Claims the marker on first call. On an edit to a frozen RED test: goal mode denies it; attended mode asks and logs `amendment_requested`. In goal mode it also denies edits under `text.ticketsDir`. `Bash` is matched only so the claim happens early; Bash calls are never denied in normal operation |
 | `PostToolUse` | `Write`, `Edit`, `MultiEdit`, `NotebookEdit` | After an approved edit to a frozen RED test runs, logs `amendment_applied`. GREEN accepts a frozen test changed after RED only when such a record covers it, and the summary names the file |
 | `Stop` | none | Goal mode only. Re-runs the latest GREEN command (else the RED one) and blocks the stop while it fails or a frozen test changed, naming the command and the log tail. It ignores `stop_hook_active`. After `guard.greenFailLimit` consecutive failures (default 3) it lets the stop through and records `green_failure`, so `ticket:complete` fails the ticket. A final message starting with `BLOCKED:` always passes |
 | `SessionStart` | `compact` | Prints the ticket, the mode and the next step, so the session can continue after a compaction drops earlier context. It runs in every session start after a compaction, and costs a file check when no ticket is in progress |

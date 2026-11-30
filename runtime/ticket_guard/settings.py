@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from ticket_guard.errors import GuardError
-from ticket_guard.gitutil import top
+from ticket_guard.gitutil import require_path_segment, top
 
 CONFIG = ".claude/workflow-config.json"
 DEFAULTS: dict[str, Any] = {
@@ -45,6 +45,7 @@ def get(cwd: Path, key: str) -> Any:
 
 def spec_dir(cwd: Path, spec: str) -> Path:
     """The spec's folder under todo/, or completed/ when it has moved there."""
+    require_path_segment(spec, "spec")
     root = top(cwd) / get(cwd, "specsRoot")
     todo = root / "todo" / spec
     done = root / "completed" / spec

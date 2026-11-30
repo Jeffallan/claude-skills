@@ -4,14 +4,21 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import subprocess
 import tempfile
 from typing import Any
 
-from ticket_guard.errors import GuardError, NotARepo
+from ticket_guard.errors import CorruptGuardFile, GuardError, NotARepo
 
 GUARD_DIR = "ticket-guard"
+
+
+def require_path_segment(name: str, kind: str) -> str:
+    """A spec or ticket safe to join as exactly one path segment."""
+    if not name or name in {".", ".."} or "/" in name or "\\" in name or PureWindowsPath(name).drive:
+        raise GuardError(f"{kind} must be a single path segment, not {name!r}")
+    return name
 
 
 def git(cwd: Path, *args: str, check: bool = True) -> str:
@@ -72,6 +79,25 @@ def append_jsonl(path: Path, record: dict[str, Any]) -> None:
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
-    if not path.is_file():
+    if not path.exists():
         return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not path.is_file():
+        raise CorruptGuardFile(f"corrupt guard file {path}: not a file")
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return []
+    except (OSError, UnicodeDecodeError) as exc:
+        raise CorruptGuardFile(f"corrupt guard file {path}: {exc}") from exc
+    records: list[dict[str, Any]] = []
+    for number, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise CorruptGuardFile(f"corrupt guard file {path}: line {number} does not parse: {exc}") from exc
+        if not isinstance(record, dict):
+            raise CorruptGuardFile(f"corrupt guard file {path}: line {number} is not a JSON object")
+        records.append(record)
+    return records
