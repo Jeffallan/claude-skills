@@ -42,7 +42,7 @@ submits/
 # Astro docs site
 site/node_modules/
 site/dist/
-site/.astro/
+.astro/
 site/src/content/docs/skills/
 site/src/content/docs/guides/
 site/src/content/docs/workflows/

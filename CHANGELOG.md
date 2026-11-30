@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - laravel-specialist: the baseline moves from Laravel 10+ to Laravel 12+, the oldest major still getting security fixes. The Post model template uses the `#[Scope]` attribute (Laravel 12.4) and the `casts()` method, and the job template uses the single `Illuminate\Foundation\Queue\Queueable` trait (#374, closing #351)
 - laravel-specialist: a comment on the Post model's local scope says the `#[Scope]` attribute needs Laravel 12.4 or later, a correction after #374. The baseline wording stays "Laravel 12+"
 - CI: lint and stamp run on skill-linter 0.5.1. When `claude plugin validate` fails locally (rule `P15`), the message names the installed Claude Code version and the oldest one known to pass, 2.1.145; older versions reject the `documentationUrl`, `supportUrl` and `privacyPolicyUrl` keys in `plugin.json`
+- Repo: four stale generated Astro files in a root `.astro/` folder are no longer tracked, `.astro/` is ignored at any depth, and `CLAUDE.md` lists `agents/` among the folders the plugin ships
 
 ### Fixed
 - game-developer: in `references/performance-optimization.md`, `OcclusionCheck` caches its `Renderer` in `Start`, the Memory Optimization block declares the fields it uses and no longer calls a `Vector3` subtraction an allocation, and `DistanceBasedUpdate` takes `_player` as a serialized field (#380, closing #375)
@@ -18,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - game-developer: in `references/ecs-patterns.md`, `Player` declares the `_health` field it uses and `PhysicsSimulation` creates its `_stateBuffer`, so the first `Update` no longer hits a null buffer. `PhysicsState` and `ComputeNextState` are still not defined in the file (#382, closing #378)
 - game-developer: `references/ecs-patterns.md` defines the `PhysicsState` class and the `ComputeNextState` method that `PhysicsSimulation` calls, the two pieces #382 left open. `PhysicsState` is a class so the writes reach the next buffer (#383)
 - game-developer: in `references/multiplayer-networking.md`, `PredictivePlayer` declares `_moveSpeed`, `NetworkWriter` and `NetworkReader` gain a smallest-three `WriteQuaternionCompressed` and `ReadQuaternionCompressed` pair, and `DeltaCompressor` keeps a copy of the values it last sent, updating only the fields it sends, so later calls produce deltas. `SerializeFullState` is still not defined in the file (#379, closing #377; see #386)
+- Docs site: the Guides group in the sidebar listed Tracker Setup, Intake and Goal Runs twice
 
 ### Contributors
 - @chemouvski: Moved laravel-specialist to the Laravel 12+ baseline and its current template forms (#374)

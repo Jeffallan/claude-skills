@@ -321,7 +321,7 @@ grep -r "OLD_VERSION" --include="*.md" --include="*.json" --include="*.html"
 
 ### 7. Plugin Folder
 
-The plugin ships from the `plugin/` folder on `main`: `.claude-plugin/marketplace.json` at the repo root lists it with `"source": "./plugin"`, the layout `writing-with-agents` uses. Only what is inside `plugin/` ships (`.claude-plugin/plugin.json`, `skills/`, `commands/`, `references/`, `hooks/`, `runtime/guard.pyz`, `README.md`, `LICENSE`).
+The plugin ships from the `plugin/` folder on `main`: `.claude-plugin/marketplace.json` at the repo root lists it with `"source": "./plugin"`, the layout `writing-with-agents` uses. Only what is inside `plugin/` ships (`.claude-plugin/plugin.json`, `skills/`, `agents/`, `commands/`, `references/`, `hooks/`, `runtime/guard.pyz`, `README.md`, `LICENSE`).
 
 - Marketplace users get whatever `main` holds when they update, so merge to `main` only at release
 - A file the plugin needs at runtime must live under `plugin/`, or it will be missing from installs

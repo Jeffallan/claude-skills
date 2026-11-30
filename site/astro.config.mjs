@@ -113,9 +113,6 @@ export default defineConfig({
             { label: 'Intake', link: '/guides/intake/' },
             { label: 'Tracker Setup', link: '/guides/tracker-setup/' },
             { label: 'Goal Runs', link: '/guides/goal-runs/' },
-            { label: 'Tracker Setup', link: '/guides/tracker-setup/' },
-            { label: 'Intake', link: '/guides/intake/' },
-            { label: 'Goal Runs', link: '/guides/goal-runs/' },
             { label: 'Common Ground', link: '/guides/common-ground/' },
             {
               label: 'Atlassian MCP Setup',
