@@ -28,12 +28,14 @@ def committed(cwd: Path, spec: str) -> Path:
     return settings.spec_dir(cwd, spec) / "review" / "decisions.jsonl"
 
 
-def _goal_sessions(cwd: Path) -> set[str] | None:
-    """The sessions that held a goal-mode marker in this clone, by the evidence; None when none ever did.
+def _goal_history(cwd: Path) -> tuple[set[str], str] | None:
+    """(sessions that held a goal-mode marker in this clone, the ticket of the latest one), by the evidence.
 
-    A session counts when it started or resumed a marker in goal mode, or the hooks claimed one for it.
+    None when no goal-mode marker was ever started. A session counts when it started or resumed a marker
+    in goal mode, or the hooks claimed one for it.
     """
-    found: set[str] | None = None
+    sessions: set[str] = set()
+    latest = ("", "")
     for ticket in evidence.tickets(cwd):
         goal = False
         for rec in evidence.records(cwd, ticket):
@@ -42,34 +44,38 @@ def _goal_sessions(cwd: Path) -> set[str] | None:
             elif rec["event"] != "marker_claim":
                 continue
             if goal:
-                found = (found or set()) | {s for s in (rec.get("session_id"), *rec.get("caller_sessions", [])) if s}
-    return found
+                sessions |= {s for s in (rec.get("session_id"), *rec.get("caller_sessions", [])) if s}
+                latest = max(latest, (rec.get("at", ""), ticket))
+    return (sessions, latest[1]) if latest[1] else None
 
 
-def _refuse_goal(cwd: Path, command: str, session: str | None = None) -> dict[str, Any] | None:
+def _refuse_goal(cwd: Path, command: str, session: str | None = None, **asked: Any) -> dict[str, Any] | None:
     """Refuse a goal run, and any session that cannot be told apart from one, however its marker ended.
+
+    A refusal is appended to the evidence of the goal ticket, with what was asked for (`asked`).
 
     shortcut: the session ids come from the caller's environment and from files the caller can write, so
     this stops a run that follows the commands, not one that forges them; upgrade when Claude Code can
     attest the session to a command.
     """
     data = marker.read(cwd)
+    mine = {s for s in (session, *marker.caller_sessions(), (data or {}).get("session_id")) if s}
+    history = _goal_history(cwd)
+    reason = None
     if data is not None and data["mode"] == "goal":
-        raise GuardError(f"{command} is attended only; a goal run is active (marker mode goal)")
-    ran_goal = _goal_sessions(cwd)
-    if ran_goal is not None:
-        mine = {s for s in (session, *marker.caller_sessions(), (data or {}).get("session_id")) if s}
-        if mine & ran_goal:
-            raise GuardError(
-                f"{command} is attended only; this session ran in goal mode. "
-                "The owner records decisions from another session"
-            )
-        if not mine:
-            raise GuardError(
-                f"{command} is attended only; this clone has run in goal mode and the caller's session is unknown. "
-                "The owner runs it from an attended Claude Code session"
-                + (", or names the session with --session" if command == "guard decide" else "")
-            )
+        ticket, reason = data["ticket"], "a goal run is active (marker mode goal)"
+    elif history is not None and mine & history[0]:
+        ticket = history[1]
+        reason = "this session ran in goal mode. The owner records decisions from another session"
+    elif history is not None and not mine:
+        ticket = history[1]
+        reason = (
+            "this clone has run in goal mode and the caller's session is unknown. "
+            "The owner runs it from an attended Claude Code session"
+        ) + (", or names the session with --session" if command == "guard decide" else "")
+    if reason is not None:
+        evidence.append(cwd, ticket, "decision_refused", command=command, reason=reason, sessions=sorted(mine), **asked)
+        raise GuardError(f"{command} is attended only; {reason}")
     return data
 
 
@@ -82,7 +88,7 @@ def decide(
 ) -> dict[str, Any]:
     if status not in STATUSES:
         raise GuardError(f"status must be one of: {', '.join(STATUSES)}")
-    data = _refuse_goal(cwd, "guard decide", session)
+    data = _refuse_goal(cwd, "guard decide", session, row=row, status=status, spec=spec)
     source = "flag"
     if session is None:
         session, source = next(iter(marker.caller_sessions()), None), "environment"
@@ -132,7 +138,7 @@ def _key(rec: dict[str, Any]) -> tuple[Any, ...]:
 
 def import_(cwd: Path, spec: str) -> list[dict[str, Any]]:
     """Append each committed record the local store lacks; attended only, like `decide`."""
-    _refuse_goal(cwd, "guard decisions import")
+    _refuse_goal(cwd, "guard decisions import", spec=spec)
     source = committed(cwd, spec)
     if not source.is_file():
         raise GuardError(f"no exported decisions at {source}")

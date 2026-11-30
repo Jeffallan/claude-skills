@@ -77,7 +77,7 @@ Exit codes: 0 success, 1 refusal, 2 outside a git repo. Hooks always exit 0.
 
 ## Evidence record
 
-`ticket-guard/evidence/<ticket>.jsonl` holds one JSON object per event: `marker_start`, `marker_claim`, `red`, `green`, `amendment_requested`, `amendment_applied`, `green_failure`, `blocked`, `marker_clear`, `docs_checked` and the boundary results. Logs of each run sit in `ticket-guard/logs/` with their sha256 in the record. `ticket:complete` copies the summary line into the plan; the record itself stays local and is never committed.
+`ticket-guard/evidence/<ticket>.jsonl` holds one JSON object per event: `marker_start`, `marker_claim`, `red`, `green`, `amendment_requested`, `amendment_applied`, `green_failure`, `blocked`, `marker_clear`, `docs_checked`, `decision_refused` and the boundary results. A `decision_refused` record is a `guard decide` or `guard decisions import` the guard refused: the command, the row and status asked for, the spec, the reason and the caller's session ids. It goes to the ticket that holds the goal-mode marker, or to the ticket of the clone's latest goal-mode marker when none is active. Logs of each run sit in `ticket-guard/logs/` with their sha256 in the record. `ticket:complete` copies the summary line into the plan; the record itself stays local and is never committed.
 
 ## Troubleshooting
 

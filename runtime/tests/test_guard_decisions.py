@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from ticket_guard import marker
+from ticket_guard import evidence, marker
 from ticket_guard.__main__ import main
 
 DECIDE = ["decide", "F1", "wontfix", "--spec", "demo"]
@@ -87,3 +87,31 @@ def test_decisions_import_stays_refused_after_a_goal_marker_ends(git_repo, capsy
 def test_a_clone_with_no_goal_run_needs_no_session(git_repo, capsys):
     assert main(DECIDE) == 0
     assert [d["session_id"] for d in _decisions(git_repo)] == ["unknown"]
+
+
+def _refusals(repo) -> list[dict]:
+    return [r for r in evidence.records(repo.root, "T1") if r["event"] == "decision_refused"]
+
+
+def test_a_decision_refused_during_a_goal_run_is_recorded_in_the_tickets_evidence(git_repo, capsys):
+    assert main(["marker", "start", "demo", "T1", "--mode", "goal"]) == 0
+    assert main(DECIDE) == 1
+    (rec,) = _refusals(git_repo)
+    assert (rec["command"], rec["row"], rec["status"], rec["spec"]) == ("guard decide", "F1", "wontfix", "demo")
+    assert rec["reason"] in capsys.readouterr().err
+    assert _decisions(git_repo) == []
+
+
+def test_a_decision_refused_after_the_goal_marker_ended_is_recorded_with_the_session(git_repo, capsys, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "goal-1")
+    _goal_marker_then("cleared")
+    assert main(["decide", "T2", "accepted"]) == 1
+    (rec,) = _refusals(git_repo)
+    assert (rec["row"], rec["status"], rec["sessions"]) == ("T2", "accepted", ["goal-1"])
+
+
+def test_a_refused_import_is_recorded(git_repo, capsys):
+    assert main(["marker", "start", "demo", "T1", "--mode", "goal"]) == 0
+    assert main(["decisions", "import", "demo"]) == 1
+    (rec,) = _refusals(git_repo)
+    assert (rec["command"], rec["spec"]) == ("guard decisions import", "demo")
