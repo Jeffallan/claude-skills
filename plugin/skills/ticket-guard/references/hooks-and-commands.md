@@ -11,7 +11,7 @@ What each ticket-guard hook does, and the guard commands the ticket commands cal
 ## When not to use it
 
 - To decide what a ticket should do: the ticket's section of the plan decides that.
-- To record an owner decision: `guard decide` and `guard decisions import` are attended only and never part of a ticket. A session that held a goal-mode marker in this clone is refused both, also after the marker is gone.
+- To record an owner decision: `guard decide` and `guard decisions import` are attended only and never part of a ticket. A session that held a goal-mode marker in any worktree of the repository is refused both, from every worktree, also after the marker is gone.
 
 ## The marker gate
 

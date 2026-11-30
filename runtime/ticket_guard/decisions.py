@@ -15,7 +15,7 @@ from typing import Any
 
 from ticket_guard import evidence, marker, settings
 from ticket_guard.errors import GuardError
-from ticket_guard.gitutil import append_jsonl, common_guard_dir, guard_dir, read_jsonl
+from ticket_guard.gitutil import append_jsonl, common_guard_dir, guard_dir, read_jsonl, worktrees
 
 # answered: a PR-feedback question replied to with no code change (answer 83).
 # revoke: withdraws the row's earlier decision; it is appended like any record, so the history stays.
@@ -59,25 +59,27 @@ def committed(cwd: Path, spec: str) -> Path:
     return settings.spec_dir(cwd, spec) / "review" / "decisions.jsonl"
 
 
-def _goal_history(cwd: Path) -> tuple[set[str], str] | None:
-    """(sessions that held a goal-mode marker in this clone, the ticket of the latest one), by the evidence.
+def _goal_history(cwd: Path) -> tuple[set[str], str, Path] | None:
+    """(sessions that held a goal-mode marker, the latest one's ticket, its worktree), by the evidence.
 
     None when no goal-mode marker was ever started. A session counts when it started or resumed a marker
-    in goal mode, or the hooks claimed one for it.
+    in goal mode, or the hooks claimed one for it. Every worktree of the repository is read, since the
+    decisions store is shared: a goal session must not record a decision by changing folder.
     """
     sessions: set[str] = set()
-    latest = ("", "")
-    for ticket in evidence.tickets(cwd):
-        goal = False
-        for rec in evidence.records(cwd, ticket):
-            if rec["event"] in ("marker_start", "marker_resume"):
-                goal = rec.get("mode") == "goal"
-            elif rec["event"] != "marker_claim":
-                continue
-            if goal:
-                sessions |= {s for s in (rec.get("session_id"), *rec.get("caller_sessions", [])) if s}
-                latest = max(latest, (rec.get("at", ""), ticket))
-    return (sessions, latest[1]) if latest[1] else None
+    latest = ("", "", "")
+    for tree in worktrees(cwd):
+        for ticket in evidence.tickets(tree):
+            goal = False
+            for rec in evidence.records(tree, ticket):
+                if rec["event"] in ("marker_start", "marker_resume"):
+                    goal = rec.get("mode") == "goal"
+                elif rec["event"] != "marker_claim":
+                    continue
+                if goal:
+                    sessions |= {s for s in (rec.get("session_id"), *rec.get("caller_sessions", [])) if s}
+                    latest = max(latest, (rec.get("at", ""), ticket, str(tree)))
+    return (sessions, latest[1], Path(latest[2])) if latest[1] else None
 
 
 def _refuse_goal(cwd: Path, command: str, session: str | None = None, **asked: Any) -> dict[str, Any] | None:
@@ -92,20 +94,22 @@ def _refuse_goal(cwd: Path, command: str, session: str | None = None, **asked: A
     data = marker.read(cwd)
     mine = {s for s in (session, *marker.caller_sessions(), (data or {}).get("session_id")) if s}
     history = _goal_history(cwd)
-    reason = None
+    reason, where = None, cwd
     if data is not None and data["mode"] == "goal":
         ticket, reason = data["ticket"], "a goal run is active (marker mode goal)"
     elif history is not None and mine & history[0]:
-        ticket = history[1]
+        ticket, where = history[1], history[2]
         reason = "this session ran in goal mode. The owner records decisions from another session"
     elif history is not None and not mine:
-        ticket = history[1]
+        ticket, where = history[1], history[2]
         reason = (
             "this clone has run in goal mode and the caller's session is unknown. "
             "The owner runs it from an attended Claude Code session"
         ) + (", or names the session with --session" if command == "guard decide" else "")
     if reason is not None:
-        evidence.append(cwd, ticket, "decision_refused", command=command, reason=reason, sessions=sorted(mine), **asked)
+        evidence.append(
+            where, ticket, "decision_refused", command=command, reason=reason, sessions=sorted(mine), **asked
+        )
         raise GuardError(f"{command} is attended only; {reason}")
     return data
 

@@ -198,3 +198,36 @@ def test_moved_records_keep_time_order_so_a_newer_shared_decision_wins(git_repo,
 
     assert decisions.latest(wt2, "demo") == {}
     assert gitutil.read_jsonl(git_repo.guard / "decisions.jsonl") == [old, new]
+
+
+@pytest.mark.parametrize("ending", [None, "cleared"], ids=["goal run active", "goal marker cleared"])
+@pytest.mark.parametrize("session", ["goal-1", None], ids=["same session", "session unknown"])
+def test_a_goal_session_cannot_decide_from_another_worktree(git_repo, tmp_path, capsys, monkeypatch, ending, session):
+    """Decisions are shared across worktrees, so the refusal reads every worktree's goal history."""
+    wt2 = tmp_path / "wt2"
+    git_repo.git("worktree", "add", "-q", "-b", "feat/wt2", str(wt2))
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "goal-1")
+    assert main(["marker", "start", "demo", "T1", "--mode", "goal"]) == 0
+    if ending:
+        assert main(ENDINGS[ending]) == 0
+    if session is None:
+        monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")
+
+    monkeypatch.chdir(wt2)
+    assert main(DECIDE) == 1
+    assert "attended only" in capsys.readouterr().err
+    assert _decisions(git_repo) == []
+    (rec,) = _refusals(git_repo)  # recorded with the goal ticket, in the worktree that ran it
+    assert rec["row"] == "F1"
+
+
+def test_the_owner_decides_in_another_worktree_while_a_goal_run_is_active(git_repo, tmp_path, monkeypatch):
+    wt2 = tmp_path / "wt2"
+    git_repo.git("worktree", "add", "-q", "-b", "feat/wt2", str(wt2))
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "goal-1")
+    assert main(["marker", "start", "demo", "T1", "--mode", "goal"]) == 0
+
+    monkeypatch.chdir(wt2)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "owner-1")
+    assert main(DECIDE) == 0
+    assert [d["session_id"] for d in _decisions(git_repo)] == ["owner-1"]

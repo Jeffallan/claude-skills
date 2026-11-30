@@ -68,6 +68,13 @@ def common_guard_dir(cwd: Path) -> Path:
     return found / GUARD_DIR
 
 
+def worktrees(cwd: Path) -> list[Path]:
+    """Every checked-out worktree of the repository, the main one included."""
+    lines = git(cwd, "worktree", "list", "--porcelain").splitlines()
+    found = [Path(line.removeprefix("worktree ")) for line in lines if line.startswith("worktree ")]
+    return [p for p in found if p.is_dir()]
+
+
 def top(cwd: Path) -> Path:
     return Path(git(cwd, "rev-parse", "--show-toplevel"))
 
