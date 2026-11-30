@@ -12,7 +12,7 @@ metadata:
   scope: implementation
   output-format: code
   upstream-docs: https://www.php.net/manual/en/
-  baseline: "PHP 8.3, Laravel 11, Symfony 7"
+  baseline: "PHP 8.3, Laravel 12, Symfony 7.4"
   related-skills: fullstack-guardian, fastapi-expert
 ---
 
@@ -207,7 +207,7 @@ When implementing a feature, deliver in this order:
 
 ## Knowledge Reference
 
-PHP 8.3+, Laravel 11, Symfony 7, Composer, PHPStan, Psalm, PHPUnit, Pest, Eloquent ORM, Doctrine, PSR standards, Swoole, ReactPHP, Redis, MySQL/PostgreSQL, REST/GraphQL APIs
+PHP 8.3+, Laravel 12, Symfony 7.4, Composer, PHPStan, Psalm, PHPUnit, Pest, Eloquent ORM, Doctrine, PSR standards, Swoole, ReactPHP, Redis, MySQL/PostgreSQL, REST/GraphQL APIs
 
 Maintained by [@jeffallan](https://github.com/jeffallan), Principal Consultant at [Synergetic Solutions](https://synergetic.solutions)
 
