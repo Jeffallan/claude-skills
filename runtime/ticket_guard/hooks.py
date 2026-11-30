@@ -11,7 +11,7 @@ from typing import Any
 
 from ticket_guard import evidence, marker, runs, settings
 from ticket_guard.errors import GuardError
-from ticket_guard.gitutil import git, top
+from ticket_guard.gitutil import git, guard_dir, top
 from ticket_guard.specstatus import default_branch
 
 EDIT_TOOLS = {
@@ -49,17 +49,24 @@ def _decision(kind: str, reason: str) -> str:
     )
 
 
-def corrupt_state_output(event: str, exc: Exception) -> str:
+def corrupt_state_output(event: str, exc: Exception, cwd: Path | None = None) -> str:
     """Fail safe when guard state exists but cannot be read.
 
     PreToolUse denies the edit and Stop blocks the stop. PostToolUse cannot undo the edit
     that already ran, so it and SessionStart surface the same one-line warning instead.
+    Stop blocks once per fault: a session can't repair the file, so a second block only loops it.
     """
     message = f"ticket-guard: {exc}; repair the file and retry (remove marker.json only to discard the ticket)"
     if event == "pre-tool-use":
         return _decision("deny", message)
     if event == "stop":
-        return json.dumps({"decision": "block", "reason": message})
+        # shortcut: one flag file holding the last fault's text, so the same fault recurring after a repair is not blocked again
+        flag = guard_dir(cwd) / "corrupt-stop" if cwd else None
+        if flag is None or not (flag.is_file() and flag.read_text(encoding="utf-8") == str(exc)):
+            if flag is not None:
+                flag.write_text(str(exc), encoding="utf-8")
+            return json.dumps({"decision": "block", "reason": message})
+        message += ". The guard did not run, so GREEN was not checked"
     return json.dumps({"systemMessage": message})
 
 

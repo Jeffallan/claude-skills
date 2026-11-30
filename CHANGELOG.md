@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - playwright-recording-processor: `metadata.author` names the contributor, and the maintainer company and credit line are gone, as for other contributed skills. The fixture file is `e2e/fixtures.ts` throughout, and the bug-reproduction example in `integration/` imports it by its real relative path, a correction after #372
 - Repo: four stale generated Astro files in a root `.astro/` folder are no longer tracked, `.astro/` is ignored at any depth, and `CLAUDE.md` lists `agents/` among the folders the plugin ships
 - kubernetes-specialist, postgres-pro, terraform-engineer: each records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, three more of the 41 in #354. The PostgreSQL 12 and Terraform 1.14 baselines are what the skills state today and are past end of support (#396)
+- Ticket guard: on unreadable guard state the stop hook blocks once per fault and then lets the stop through with a warning that GREEN was not checked, a correction after #405. Blocking every stop left a session looping until Claude Code's own limit ended it with an empty result. Goal Runs explains the message
 
 ### Fixed
 - Ticket guard: a refused `guard decide` or `guard decisions import` is appended to the ticket's evidence as a `decision_refused` record, with the row and status asked for, the spec, the reason and the caller's session ids

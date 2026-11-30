@@ -102,3 +102,22 @@ def test_stop_blocks_when_the_marker_is_unreadable(git_repo, capsys, monkeypatch
     out = json.loads(capsys.readouterr().out)
     assert out["decision"] == "block"
     assert str(bad) in out["reason"]
+
+
+def test_stop_is_blocked_once_per_unreadable_state_then_let_through(git_repo, capsys, monkeypatch):
+    git_repo.guard.mkdir(parents=True)
+    bad = git_repo.guard / "marker.json"
+    bad.write_text("{not json", encoding="utf-8")
+    payload = {"session_id": "s1", "hook_event_name": "Stop", "cwd": str(git_repo.root), "stop_hook_active": True}
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
+    assert main(["hook", "stop"]) == 0
+    assert json.loads(capsys.readouterr().out)["decision"] == "block"
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
+    assert main(["hook", "stop"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert "decision" not in out
+    assert str(bad) in out["systemMessage"] and "GREEN was not checked" in out["systemMessage"]
+    bad.write_text("[also not a marker", encoding="utf-8")  # a different fault blocks once again
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
+    assert main(["hook", "stop"]) == 0
+    assert json.loads(capsys.readouterr().out)["decision"] == "block"

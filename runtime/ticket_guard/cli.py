@@ -470,7 +470,8 @@ def cmd_hook(args) -> int:
         payload = json.load(sys.stdin)
         out = args.hook(payload) if isinstance(payload, dict) else None
     except CorruptGuardFile as exc:
-        out = hooks.corrupt_state_output(args.hook_command, exc)
+        cwd = payload.get("cwd")
+        out = hooks.corrupt_state_output(args.hook_command, exc, Path(cwd) if cwd else None)
     except Exception as exc:
         print(f"ticket-guard hook error: {exc}", file=sys.stderr)
         return EXIT_OK
