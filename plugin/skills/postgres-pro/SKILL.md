@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://www.postgresql.org/docs/current/
+  baseline: "PostgreSQL 12"
   related-skills: database-optimizer, devops-engineer, sre-engineer
 ---
 
@@ -70,6 +72,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://www.postgresql.org/docs/current/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Performance | `references/performance.md` | EXPLAIN ANALYZE, indexes, statistics, query tuning |
 | JSONB | `references/jsonb.md` | JSONB operators, indexing, GIN indexes, containment |
 | Extensions | `references/extensions.md` | PostGIS, pg_trgm, pgvector, uuid-ossp, pg_stat_statements |

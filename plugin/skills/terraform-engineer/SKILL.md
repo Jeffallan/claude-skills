@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://developer.hashicorp.com/terraform/docs
+  baseline: "Terraform 1.14"
   related-skills: cloud-architect, devops-engineer, kubernetes-specialist
 ---
 
@@ -47,6 +49,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://developer.hashicorp.com/terraform/docs | An API or behaviour not covered here; read the docs for the version the project pins |
 | Modules | `references/module-patterns.md` | Creating modules, inputs/outputs, versioning |
 | State | `references/state-management.md` | Remote backends, locking, workspaces, migrations |
 | Providers | `references/providers.md` | AWS/Azure/GCP configuration, authentication |
