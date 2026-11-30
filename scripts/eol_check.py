@@ -90,7 +90,10 @@ def evaluate(
         return Result(baseline, "not checked", None, f"version {baseline.version} not listed")
 
     eol_raw = release.get("eolFrom")
-    eol = date.fromisoformat(eol_raw) if isinstance(eol_raw, str) else None
+    try:
+        eol = date.fromisoformat(eol_raw) if isinstance(eol_raw, str) else None
+    except ValueError:
+        return Result(baseline, "not checked", None, "malformed end-of-support date")
 
     if release.get("isEol") is True or (eol is not None and eol <= today):
         return Result(baseline, "past end of support", eol)

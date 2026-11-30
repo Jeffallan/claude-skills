@@ -179,6 +179,31 @@ def test_read_baselines(tmp_path: Path) -> None:
     ]
 
 
+def test_malformed_eol_is_not_checked_and_report_lists_other_products() -> None:
+    def malformed_fetch(slug: str) -> list[dict[str, Any]] | None:
+        if slug == "python":
+            return [{"name": "3.12", "isEol": False, "eolFrom": "not-a-date"}]
+        if slug == "php":
+            return [{"name": "8.3", "isEol": False, "eolFrom": "2027-01-15"}]
+        return None
+
+    baselines = [
+        eol_check.Baseline(source="py-malformed", product="Python", version="3.12"),
+        eol_check.Baseline(source="php-warning", product="PHP", version="8.3"),
+    ]
+    malformed, warning = eol_check.check(baselines, SLUGS, TODAY, fetch=malformed_fetch)
+
+    assert malformed.status == "not checked"
+    assert malformed.eol is None
+    assert malformed.note == "malformed end-of-support date"
+    assert warning.status == "inside warning window"
+
+    report = eol_check.render_report([malformed, warning], TODAY)
+    assert "py-malformed" in report
+    assert "php-warning" in report
+    assert "| php-warning | PHP | 8.3 | 2027-01-15 |  |" in report
+
+
 def test_fetch_failure_is_not_checked_and_other_products_still_run() -> None:
     def flaky_fetch(slug: str) -> list[dict[str, Any]] | None:
         if slug == "php":
