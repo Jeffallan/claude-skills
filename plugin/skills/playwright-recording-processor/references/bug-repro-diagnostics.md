@@ -117,15 +117,23 @@ try {
     }, null, 2),
     contentType: 'application/json',
   });
+}
+```
 
-  if (test.info().status !== test.info().expectedStatus) {
-    const screenshot = await page.screenshot();
-    await test.info().attach('screenshot-on-failure', {
-      body: screenshot,
+#### Failure Screenshot Capture
+Do not call `page.screenshot()` inside the test body's `finally` block. During test execution `test.info().status` is not yet set, and on test-level timeouts the page context is already closed.
+
+Instead, capture failure screenshots via `test.afterEach` hook (or by configuring `use: { screenshot: 'only-on-failure' }` in `playwright.config.ts`):
+
+```typescript
+test.afterEach(async ({ authenticatedPage: page }, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) {
+    await testInfo.attach('screenshot-on-failure', {
+      body: await page.screenshot(),
       contentType: 'image/png',
     });
   }
-}
+});
 ```
 
 ---
@@ -147,6 +155,16 @@ import { test, expect } from './fixtures';
  * Actual: Button click triggers no response, timeout on download event
  * Source recording: recordings/raw-session-20240315.spec.ts (lines 14-28)
  */
+// Attach failure screenshot if test fails
+test.afterEach(async ({ authenticatedPage: page }, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) {
+    await testInfo.attach('screenshot-on-failure', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+  }
+});
+
 test('invoice-export-bug-repro @bug-repro', async ({ authenticatedPage: page }) => {
   // Step 2 & 3: Environment telemetry & console listeners
   const browserName = page.context().browser()?.browserType().name();
@@ -218,14 +236,6 @@ test('invoice-export-bug-repro @bug-repro', async ({ authenticatedPage: page }) 
       }, null, 2),
       contentType: 'application/json',
     });
-
-    if (test.info().status !== test.info().expectedStatus) {
-      const screenshot = await page.screenshot();
-      await test.info().attach('screenshot-on-failure', {
-        body: screenshot,
-        contentType: 'image/png',
-      });
-    }
   }
 });
 ```
@@ -241,7 +251,7 @@ test('invoice-export-bug-repro @bug-repro', async ({ authenticatedPage: page }) 
 | Failed requests | `page.on('requestfailed', ...)` | Network drops, CORS, connection refused |
 | Bad HTTP responses | `page.on('response', ...)` | Filter `res.status() >= 400` |
 | Pre-action DOM state | `locator.evaluate(...)` | Checks disabled, visible, boundingBox, classes |
-| Screenshot on failure | `page.screenshot()` | Attached in `finally` when status !== expectedStatus |
+| Screenshot on failure | `test.afterEach` hook or config | Use `test.afterEach` or `use: { screenshot: 'only-on-failure' }` |
 | Browser metadata | `browser().browserType().name()` | Context level browser info |
 | Viewport geometry | `page.viewportSize()` | Dimensions at session start |
 | Full User Agent | `page.evaluate(() => navigator.userAgent)` | Runtime UA string |

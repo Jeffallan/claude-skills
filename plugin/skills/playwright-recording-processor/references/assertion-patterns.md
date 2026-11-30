@@ -123,35 +123,6 @@ const elementSnapshot = await page.getByRole('button', { name: 'Download' }).eva
 }));
 ```
 
-### Telemetry Listeners
+### Bug Reproduction Diagnostic Reports
 
-```typescript
-const consoleErrors: string[] = [];
-page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
-
-const failedRequests: { method: string; url: string; error: string }[] = [];
-page.on('requestfailed', r => {
-  failedRequests.push({ method: r.method(), url: r.url(), error: r.failure()?.errorText ?? 'unknown' });
-});
-```
-
-### Attaching `diagnostic-report` in `finally`
-
-```typescript
-try {
-  // Action and expected behavior assertion
-  const downloadPromise = page.waitForEvent('download', { timeout: 5000 });
-  await page.getByRole('button', { name: 'Download' }).click();
-  await downloadPromise;
-} finally {
-  await test.info().attach('diagnostic-report', {
-    body: JSON.stringify({
-      consoleErrors,
-      failedRequests,
-      elementSnapshot,
-      timestamp: new Date().toISOString(),
-    }, null, 2),
-    contentType: 'application/json',
-  });
-}
-```
+For injecting runtime diagnostics and attaching the canonical 9-key `diagnostic-report` (browser, viewport, userAgent, consoleErrors, pageErrors, failedRequests, badResponses, elementSnapshot, timestamp) in a `finally` block, see [references/bug-repro-diagnostics.md](./bug-repro-diagnostics.md).

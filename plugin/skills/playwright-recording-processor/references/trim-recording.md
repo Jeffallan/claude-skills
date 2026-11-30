@@ -38,24 +38,21 @@ You can trim recordings using either the automated script or direct manual steps
 Save the script below to `scripts/trim-recording.ts` in your project repository:
 
 ```bash
-# Run with tsx (recommended) or ts-node
-npx tsx scripts/trim-recording.ts <input> <marker-url> <output> [fixture-name] [fixture-import-path]
-
-# Or with ts-node if installed
-npx ts-node scripts/trim-recording.ts <input> <marker-url> <output> [fixture-name] [fixture-import-path]
+# Run with tsx
+npx tsx scripts/trim-recording.ts <input> <marker-url> <output> [fixture-name] [fixture-import-path] [tag]
 ```
 
 **Arguments:**
 - `input` — Path to raw codegen recording (`.spec.ts`)
-- `marker-url` — URL pathname to trim to (e.g. `/reports/export`)
+- `marker-url` — URL pathname to trim to (e.g. `/reports/export` or `/reports/export?tab=1`)
 - `output` — Path for trimmed output file (e.g. `e2e/report-export.spec.ts`)
 - `fixture-name` — Custom fixture name (default: `authenticatedPage`)
 - `fixture-import-path` — Import path for project fixtures (default: `./fixtures`)
+- `tag` — Test tag to append (default: `@happy-path`, pass `@bug-repro` for bug reproductions)
 
 #### `trim-recording.ts` Implementation
 
 ```typescript
-#!/usr/bin/env ts-node
 /**
  * scripts/trim-recording.ts
  * Trims a raw Playwright codegen recording to an exact marker URL pathname.
@@ -69,16 +66,18 @@ const [
   outputFile,
   fixtureName = 'authenticatedPage',
   fixturePath = './fixtures',
+  testTag = '@happy-path',
 ] = process.argv.slice(2);
 
 if (!inputFile || !markerUrl || !outputFile) {
-  console.error('Usage: npx tsx scripts/trim-recording.ts <input> <markerUrl> <output> [fixtureName] [fixturePath]');
+  console.error('Usage: npx tsx scripts/trim-recording.ts <input> <markerUrl> <output> [fixtureName] [fixturePath] [tag]');
   console.error('');
   console.error('  input        Path to raw codegen recording (.spec.ts)');
   console.error('  markerUrl    Exact pathname to trim to, e.g. /reports/export');
   console.error('  output       Path for trimmed output file');
   console.error('  fixtureName  Custom fixture name (default: authenticatedPage)');
   console.error('  fixturePath  Import path for fixtures (default: ./fixtures)');
+  console.error('  tag          Test tag (default: @happy-path)');
   process.exit(1);
 }
 
@@ -88,52 +87,71 @@ if (!fs.existsSync(inputFile)) {
 }
 
 const raw = fs.readFileSync(inputFile, 'utf-8');
-const lines = raw.split('\n');
+const lines = raw.trimEnd().split('\n');
 
 function extractGotoUrl(line: string): string | null {
   const match = line.match(/page\.goto\(\s*['"`]([^'"`]+)['"`]/);
   return match ? match[1] : null;
 }
 
-function getPathname(rawUrl: string): string {
+function parseUrlComponents(rawUrl: string): { pathname: string; search: string; hash: string } {
   try {
     const parsed = new URL(rawUrl, 'http://localhost');
-    return parsed.pathname;
+    const pathname = parsed.pathname.replace(/\/+$/, '') || '/';
+    return { pathname, search: parsed.search, hash: parsed.hash };
   } catch {
-    return rawUrl;
+    const [pathAndSearch, hash = ''] = rawUrl.split('#');
+    const [rawPath, search = ''] = pathAndSearch.split('?');
+    const pathname = rawPath.replace(/\/+$/, '') || '/';
+    return {
+      pathname,
+      search: search ? `?${search}` : '',
+      hash: hash ? `#${hash}` : '',
+    };
   }
 }
 
-// Find line where pathname matches markerUrl exactly
+const target = parseUrlComponents(markerUrl);
+
+// Find line where pathname (and query string if provided) matches target
 const markerIndex = lines.findIndex(line => {
   const url = extractGotoUrl(line);
   if (!url) return false;
-  return getPathname(url) === markerUrl;
+  const recorded = parseUrlComponents(url);
+  if (target.search) {
+    return recorded.pathname === target.pathname && recorded.search === target.search;
+  }
+  return recorded.pathname === target.pathname;
 });
 
 if (markerIndex === -1) {
-  console.error(`Marker URL pathname "${markerUrl}" not found in any page.goto() call.`);
+  console.error(`Marker URL "${markerUrl}" not found in any page.goto() call.`);
   console.error('');
   console.error('URLs found in recording:');
   lines
     .map(extractGotoUrl)
     .filter((u): u is string => u !== null)
-    .forEach(u => console.error(`  - ${u} (pathname: ${getPathname(u)})`));
+    .forEach(u => {
+      const p = parseUrlComponents(u);
+      console.error(`  - ${u} (pathname: ${p.pathname}${p.search})`);
+    });
   process.exit(1);
 }
 
-// Normalize matching goto call to relative URL
+// Normalize matching goto call to relative URL preserving query and hash
 const markerLine = lines[markerIndex];
 const rawMarkerUrl = extractGotoUrl(markerLine);
 let normalizedMarkerLine = markerLine;
-if (rawMarkerUrl && rawMarkerUrl.startsWith('http')) {
-  normalizedMarkerLine = markerLine.replace(rawMarkerUrl, markerUrl);
+if (rawMarkerUrl) {
+  const recorded = parseUrlComponents(rawMarkerUrl);
+  const relativeTarget = recorded.pathname + recorded.search + recorded.hash;
+  normalizedMarkerLine = markerLine.replace(rawMarkerUrl, relativeTarget);
 }
 
 const body = [normalizedMarkerLine, ...lines.slice(markerIndex + 1)];
 
-// Strip closing braces if present at end of raw recording
-while (body.length > 0 && body[body.length - 1].trim().match(/^}\);?$/)) {
+// Strip empty lines and closing braces at end of raw recording
+while (body.length > 0 && (body[body.length - 1].trim() === '' || body[body.length - 1].trim().match(/^}\);?$/))) {
   body.pop();
 }
 
@@ -144,8 +162,8 @@ const testName = path.basename(outputFile, '.spec.ts')
 const output = [
   `import { test, expect } from '${fixturePath}';`,
   '',
-  `// Source recording: ${inputFile} (trimmed at line ${markerIndex + 1})`,
-  `test('${testName} @happy-path', async ({ ${fixtureName}: page }) => {`,
+  `// Source recording: ${inputFile} (lines ${markerIndex + 1}-${lines.length - 1})`,
+  `test('${testName} ${testTag}', async ({ ${fixtureName}: page }) => {`,
   body.join('\n'),
   `});`,
 ].join('\n').trimEnd();
@@ -169,7 +187,7 @@ console.log('Next steps:');
 console.log('  1. Review assertions at key checkpoints (see references/assertion-patterns.md)');
 console.log('  2. Harden brittle or positional locators with semantic getByRole / getByLabel');
 console.log('  3. Parameterize dynamic test data');
-console.log('  4. Remove any page.waitForTimeout() calls (replace with web-first assertions)');
+console.log('  4. Remove any page.waitForTimeout() calls (replace with web-first assertions or waitForURL)');
 console.log('  5. Tag with @happy-path or @bug-repro');
 ```
 
@@ -188,6 +206,30 @@ When executing without a TypeScript runner:
 
 ---
 
+### Project Fixtures Setup (`e2e/fixtures.ts`)
+
+Generated tests import `{ test, expect }` from your project's custom fixture file (e.g. `./fixtures` or `../fixtures` relative to the spec). The fixture provides `authenticatedPage` with pre-configured session credentials:
+
+```typescript
+import { test as base, expect, Page } from '@playwright/test';
+
+// Extend base test with custom project fixtures
+export const test = base.extend<{ authenticatedPage: Page }>({
+  authenticatedPage: async ({ page }, use) => {
+    // Apply session cookies, load storageState, or perform pre-feature login
+    await page.goto('/login');
+    // ... apply session auth state
+    await use(page);
+  },
+});
+
+export { expect };
+```
+
+If your project uses a different fixture name (e.g. `userPage`) or relative path (e.g. `../fixtures`), pass them as arguments to `trim-recording.ts` or adjust the imports during manual trimming.
+
+---
+
 ## Before & After Examples
 
 ### Example 1: Avoiding Substring False Positives
@@ -203,7 +245,7 @@ test('test', async ({ page }) => {
   // Navigates to history first (must NOT trigger trim for /reports/export)
   await page.goto('https://app.example.com/reports/export-history');
   await page.getByRole('link', { name: 'New Export' }).click();
-  // Target entry point
+  // Target entry point (line 11)
   await page.goto('https://app.example.com/reports/export');
   await page.getByLabel('Date Range').fill('Q1-2024');
   await page.getByRole('button', { name: 'Generate' }).click();
@@ -214,7 +256,7 @@ test('test', async ({ page }) => {
 ```typescript
 import { test, expect } from './fixtures';
 
-// Source recording: recordings/raw-session.spec.ts (trimmed at line 10)
+// Source recording: recordings/raw-session.spec.ts (lines 11-13)
 test('Report Export @happy-path', async ({ authenticatedPage: page }) => {
   await page.goto('/reports/export');
   await page.getByLabel('Date Range').fill('Q1-2024');
@@ -222,4 +264,4 @@ test('Report Export @happy-path', async ({ authenticatedPage: page }) => {
 });
 ```
 
-*Result:* The pre-feature navigation (lines 3–9, including `/login` and `/reports/export-history`) is cleanly discarded. Only the true `/reports/export` flow remains.
+*Result:* The pre-feature navigation (lines 3–10, including `/login` and `/reports/export-history`) is cleanly discarded. Only the true `/reports/export` flow (lines 11–13) remains.

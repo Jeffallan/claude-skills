@@ -20,11 +20,11 @@ Recording processing specialist that converts raw Playwright codegen output into
 
 ## Core Workflow
 
-1. **Trim** — Cut the raw recording at the exact marker URL path, discarding pre-feature navigation (via `scripts/trim-recording.ts` or inline steps)
+1. **Trim** — Cut the raw recording at the exact marker URL path, discarding pre-feature navigation (via `scripts/trim-recording.ts` saved from `references/trim-recording.md` or manual inline steps)
 2. **Classify** — Determine flow type: happy path (feature coverage) or bug reproduction (diagnostic capture)
-3. **Swap fixtures** — Replace raw `page` references with custom fixtures; update imports to load `test` from the project's fixture file
+3. **Swap fixtures** — Replace raw `page` references with custom fixtures (e.g. `authenticatedPage` from `e2e/fixtures.ts`); update imports to load `test` from the project's fixture file
 4. **Harden** — Replace brittle selectors with role-based locators (cross-ref `playwright-expert`)
-5. **Assert** — Inject assertions appropriate to flow type: checkpoint verification (happy path) or expected-outcome assertion with diagnostic capture in `finally` (bug repro)
+5. **Assert** — Inject assertions appropriate to flow type: checkpoint verification (happy path) or expected-outcome assertion with diagnostic capture in `finally` and screenshot capture in `test.afterEach` (bug repro)
 
 ## Quick-Start Example
 
@@ -78,7 +78,7 @@ Use when:
 - You need to capture what they actually did, in what state, on what browser
 - The goal is a reproducible failing test to anchor a fix
 
-Output: A spec that asserts the expected behavior (failing while bug is present) and captures full runtime diagnostic metadata (`diagnostic-report`) in a `finally` block so timeouts never lose diagnostics.
+Output: A spec that asserts the expected behavior (failing while bug is present) and captures full runtime diagnostic metadata (`diagnostic-report`) in a `finally` block (with failure screenshots captured via `test.afterEach` hook) so timeouts never lose diagnostics.
 
 ## Reference Guide
 
@@ -101,7 +101,7 @@ Load detailed guidance based on context:
 - Always trim to the exact marker URL pathname before processing
 - Classify every recording before adding assertions
 - Use role-based selectors from `playwright-expert` patterns when hardening
-- In bug repro flows, assert the expected behavior and attach `diagnostic-report` in a `finally` block
+- In bug repro flows, assert the expected behavior and attach `diagnostic-report` in a `finally` block (capturing failure screenshots via `test.afterEach`)
 - Import `test` from the project's fixture file when custom fixtures are swapped in
 - Annotate generated tests with source recording comments: `// Source recording: recordings/<name>.spec.ts (lines X-Y)`
 - Assume `baseURL` is configured; use relative paths for URLs from marker URL onwards
@@ -123,7 +123,7 @@ Load detailed guidance based on context:
 - [ ] Auth fixture swapped in and imported from project fixture file
 - [ ] All locators are semantic (role, label, text) not positional
 - [ ] Assertions added: checkpoint assertions (happy path) or expected-behavior assertion (bug repro)
-- [ ] Diagnostic collection attached in `finally` block under `diagnostic-report` (bug repro)
+- [ ] Diagnostic collection attached in `finally` block under `diagnostic-report` (bug repro) and failure screenshots captured via `test.afterEach`
 - [ ] Any `waitForTimeout()` calls removed and replaced with auto-waiting assertions
 - [ ] Source recording comment added at top of test
 - [ ] Tagged correctly (`@happy-path` or `@bug-repro`)
