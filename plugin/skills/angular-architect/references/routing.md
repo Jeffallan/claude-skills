@@ -48,7 +48,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(
       routes,
-      withComponentInputBinding(),  // Bind route params to @Input()
+      withComponentInputBinding(),  // Bind route params to component inputs
       withViewTransitions(),        // Enable view transitions
       withPreloading(PreloadAllModules)
     )
@@ -144,7 +144,6 @@ export const userResolver: ResolveFn<User | null> = (route, state) => {
 // Component receives resolved data
 @Component({
   selector: 'app-user-detail',
-  standalone: true,
   template: `
     @if (user) {
       <h1>{{ user.name }}</h1>
@@ -166,7 +165,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
   selector: 'app-product-detail',
-  standalone: true
 })
 export class ProductDetailComponent {
   private route = inject(ActivatedRoute);
@@ -214,7 +212,6 @@ import { filter } from 'rxjs/operators';
 
 @Component({
   selector: 'app-root',
-  standalone: true
 })
 export class AppComponent {
   private router = inject(Router);

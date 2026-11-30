@@ -13,7 +13,6 @@ import { Subject, of, EMPTY } from 'rxjs';
 
 @Component({
   selector: 'app-search',
-  standalone: true
 })
 export class SearchComponent {
   private searchService = inject(SearchService);
@@ -172,7 +171,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-auto-cleanup',
-  standalone: true
 })
 export class AutoCleanupComponent {
   private dataService = inject(DataService);
@@ -195,7 +193,6 @@ export class AutoCleanupComponent {
 // Legacy approach (still valid)
 @Component({
   selector: 'app-manual-cleanup',
-  standalone: true
 })
 export class ManualCleanupComponent implements OnDestroy {
   private destroy$ = new Subject<void>();
