@@ -40,7 +40,7 @@ myproject/
 
 module github.com/user/myproject
 
-go 1.21
+go 1.26
 
 require (
     github.com/gin-gonic/gin v1.9.1
@@ -190,7 +190,7 @@ monorepo/
         └── user.go
 
 // go.work
-go 1.21
+go 1.26
 
 use (
     ./services/api
@@ -320,7 +320,7 @@ help:
 
 ```dockerfile
 # Build stage
-FROM golang:1.21-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
 

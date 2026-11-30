@@ -105,7 +105,7 @@ type UppercaseReader struct {
 
 func (u *UppercaseReader) Read(p []byte) (n int, err error) {
     n, err = u.src.Read(p)
-    for i := 0; i < n; i++ {
+    for i := range n {
         if p[i] >= 'a' && p[i] <= 'z' {
             p[i] = p[i] - 32
         }

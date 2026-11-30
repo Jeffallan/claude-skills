@@ -50,7 +50,6 @@ func TestParallel(t *testing.T) {
     }
 
     for _, tt := range tests {
-        tt := tt // Capture range variable for parallel tests
         t.Run(tt.name, func(t *testing.T) {
             t.Parallel() // Run subtests in parallel
 
@@ -160,7 +159,7 @@ func TestUserService_Register(t *testing.T) {
 
 ```go
 func BenchmarkAdd(b *testing.B) {
-    for i := 0; i < b.N; i++ {
+    for b.Loop() {
         Add(100, 200)
     }
 }
@@ -178,7 +177,7 @@ func BenchmarkStringOperations(b *testing.B) {
 
     for _, bm := range benchmarks {
         b.Run(bm.name, func(b *testing.B) {
-            for i := 0; i < b.N; i++ {
+            for b.Loop() {
                 _ = strings.ToUpper(bm.input)
             }
         })
@@ -188,13 +187,11 @@ func BenchmarkStringOperations(b *testing.B) {
 // Benchmark with setup
 func BenchmarkMapOperations(b *testing.B) {
     m := make(map[string]int)
-    for i := 0; i < 1000; i++ {
+    for i := range 1000 {
         m[fmt.Sprintf("key%d", i)] = i
     }
 
-    b.ResetTimer() // Don't count setup time
-
-    for i := 0; i < b.N; i++ {
+    for b.Loop() { // b.Loop doesn't time the setup above
         _ = m["key500"]
     }
 }
@@ -214,7 +211,7 @@ func BenchmarkConcurrentAccess(b *testing.B) {
 func BenchmarkAllocation(b *testing.B) {
     b.ReportAllocs() // Report allocations
 
-    for i := 0; i < b.N; i++ {
+    for b.Loop() {
         s := make([]int, 1000)
         _ = s
     }
@@ -298,12 +295,10 @@ func TestConcurrentAccess(t *testing.T) {
     var wg sync.WaitGroup
 
     // This will fail with -race if not synchronized
-    for i := 0; i < 10; i++ {
-        wg.Add(1)
-        go func() {
-            defer wg.Done()
+    for range 10 {
+        wg.Go(func() {
             counter++ // Data race!
-        }()
+        })
     }
 
     wg.Wait()
@@ -315,14 +310,12 @@ func TestConcurrentAccessSafe(t *testing.T) {
     var mu sync.Mutex
     var wg sync.WaitGroup
 
-    for i := 0; i < 10; i++ {
-        wg.Add(1)
-        go func() {
-            defer wg.Done()
+    for range 10 {
+        wg.Go(func() {
             mu.Lock()
             counter++
             mu.Unlock()
-        }()
+        })
     }
 
     wg.Wait()
