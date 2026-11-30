@@ -11,7 +11,7 @@ What each ticket-guard hook does, and the guard commands the ticket commands cal
 ## When not to use it
 
 - To decide what a ticket should do: the ticket's section of the plan decides that.
-- To record an owner decision: `guard decide` and `guard decisions import` are attended only and never part of a ticket.
+- To record an owner decision: `guard decide` and `guard decisions import` are attended only and never part of a ticket. A session that held a goal-mode marker in this clone is refused both, also after the marker is gone.
 
 ## The marker gate
 
@@ -71,7 +71,7 @@ All four hooks ship in the plugin's `hooks/hooks.json` (F11, 2026-11-11). They u
 | Docs check | `guard docs-check` | Exits 1 on a `related:` doc that is missing or doesn't link back, a citation whose file or symbol is gone, and a `verified:` that isn't a commit |
 | Summary | `guard summary [--accept-lost-marker]` | Prints the Completion Status notes line, with the docs updated or checked; exits 1 listing missing evidence, including an affected doc still pending. `--accept-lost-marker` is attended only |
 | Finish | `guard marker clear` | Called by `ticket:complete` after the commit |
-| Owner decisions | `guard decisions export <spec>`, `guard decisions import <spec>` | Not a ticket step: `spec:review` and `spec:complete` call them. `export` overwrites the spec's `review/decisions.jsonl` with every local decision the gate reads for that spec, sorted by time. `import` is attended only and refuses in goal mode: it appends each exported record the local log lacks, tagged `imported_from`, and prints them |
+| Owner decisions | `guard decisions export <spec>`, `guard decisions import <spec>` | Not a ticket step: `spec:review` and `spec:complete` call them. `export` overwrites the spec's `review/decisions.jsonl` with every local decision the gate reads for that spec, sorted by time. `import` is attended only. It refuses in goal mode and in a session that held a goal-mode marker in this clone, as `guard decide` does. Once a clone has run in goal mode, both also refuse a caller whose session id is unknown; outside Claude Code the owner names the session with `guard decide --session`. Each decision records where its session id came from (`session_source`). `import` appends each exported record the local log lacks, tagged `imported_from`, and prints them |
 
 Exit codes: 0 success, 1 refusal, 2 outside a git repo. Hooks always exit 0.
 

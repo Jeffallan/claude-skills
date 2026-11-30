@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: `scripts/eol_check.py` reports a baseline whose end-of-support date from endoflife.date is malformed as not checked, and goes on to list the other products, where it used to stop with an error (#402, closing #389)
 - laravel-specialist: `references/eloquent.md` uses the `casts()` method and `#[Scope]` local scopes, `references/queues.md` uses the single `Illuminate\Foundation\Queue\Queueable` trait, and `references/routing.md` registers the middleware alias in `bootstrap/app.php`, the Laravel 12 forms that `SKILL.md` took in #374 (#387, closing #384)
 - Docs site: the Guides group in the sidebar listed Tracker Setup, Intake and Goal Runs twice
+- Ticket guard: `guard decide` and `guard decisions import` stay refused for a session that held a goal-mode marker in the clone, after that marker is cleared, blocked or resumed as attended. The evidence records the calling session on `marker_start` and `marker_resume`, and each decision records where its session id came from (`session_source`). Once a clone has run in goal mode, a caller with no session id is refused; outside Claude Code the owner passes `guard decide --session`
 
 ### Contributors
 - @chemouvski: Moved laravel-specialist to the Laravel 12+ baseline and its current template forms (#374)

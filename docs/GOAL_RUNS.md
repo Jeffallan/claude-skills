@@ -24,7 +24,7 @@ Every launch command passes `--disallowedTools` for each write the run must not 
 - PR writes (`gh pr create`, `merge`, `comment`, `review`, `edit`, `close`, `reopen`, `ready`) and issue writes (`gh issue create`, `edit`, `close`, `comment`, `reopen`, `delete`, `transfer`)
 - `gh api` with a method flag, fields or `--input`, attached or not, which covers every way it sends a write, including GraphQL mutations. GraphQL reads are denied too; a goal run reads through `gh issue` and `gh pr`
 - every `gh project` write (reads such as `item-list` and `view` stay allowed) and `gh release`
-- `guard decide` and `guard decisions import`, because only you record owner decisions
+- `guard decide` and `guard decisions import`, because only you record owner decisions. The guard refuses both while a goal-mode marker exists, and it keeps refusing them in any session that held one, after the marker is cleared, blocked or resumed as attended. Record your decisions from a separate attended session
 - `git rebase`, `git reset` and `git commit --amend`, since a run never rewrites history
 - `ScheduleWakeup`, `CronCreate` and `RemoteTrigger`, so nothing starts work after the run ends
 - the tracker MCP write tools you list in `goal.deny`

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,13 @@ from ticket_guard.gitutil import (
 
 VERSION = 1
 MODES = ("attended", "goal")
+# Older Claude Code versions export no session id to Bash, so a caller can be unknown.
+SESSION_ENV = ("CLAUDE_SESSION_ID", "CLAUDE_CODE_SESSION_ID")
+
+
+def caller_sessions() -> list[str]:
+    """The session ids the environment gives the calling process."""
+    return [os.environ[k] for k in SESSION_ENV if os.environ.get(k)]
 
 
 def path(cwd: Path) -> Path:
@@ -63,7 +71,7 @@ def start(cwd: Path, spec: str, ticket: str, mode: str) -> dict[str, Any]:
     if current is not None:
         if current["ticket"] == ticket and current["branch"] == branch(cwd):
             data = update(cwd, session_id="", claimed_at=None, mode=mode)
-            evidence.append(cwd, ticket, "marker_resume", mode=mode)
+            evidence.append(cwd, ticket, "marker_resume", mode=mode, caller_sessions=caller_sessions())
             return data
         raise GuardError(
             f"a marker exists for ticket {current['ticket']} on branch {current['branch']} "
@@ -90,7 +98,9 @@ def start(cwd: Path, spec: str, ticket: str, mode: str) -> dict[str, Any]:
         "green_failed_at": None,
     }
     write_json(path(cwd), data)
-    evidence.append(cwd, ticket, "marker_start", mode=mode, start_sha=data["start_sha"])
+    evidence.append(
+        cwd, ticket, "marker_start", mode=mode, start_sha=data["start_sha"], caller_sessions=caller_sessions()
+    )
     return data
 
 

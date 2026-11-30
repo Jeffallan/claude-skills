@@ -69,7 +69,7 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     dec.add_argument("row", help="finding or ticket ID, such as F3 or T2")
     dec.add_argument("status", help=", ".join(decisions.STATUSES))
     dec.add_argument("--spec")
-    dec.add_argument("--session", help="session id (default: $CLAUDE_SESSION_ID, then the marker)")
+    dec.add_argument("--session", help="session id (default: the environment's, then the marker's)")
     dec.set_defaults(func=cmd_decide)
     dl = gsub.add_parser("decisions", help="carry owner decisions between clones through the spec's review/ folder")
     dlsub = dl.add_subparsers(dest="decisions_command", required=True)

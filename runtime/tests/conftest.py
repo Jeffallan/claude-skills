@@ -79,4 +79,6 @@ def git_repo(tmp_path, monkeypatch) -> GitRepo:
     repo = GitRepo(tmp_path / "work")
     monkeypatch.chdir(repo.root)
     monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    for name in ("CLAUDE_SESSION_ID", "CLAUDE_CODE_SESSION_ID"):  # a run inside Claude Code has one set
+        monkeypatch.delenv(name, raising=False)
     return repo
