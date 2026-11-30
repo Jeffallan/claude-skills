@@ -52,7 +52,16 @@ const CreatePostSchema = z.object({
   content: z.string().min(10),
 })
 
-export async function createPost(formData: FormData) {
+export type CreatePostState = {
+  errors?: { title?: string[]; content?: string[] }
+  success?: boolean
+}
+
+// useActionState passes the previous state as the first argument
+export async function createPost(
+  prevState: CreatePostState,
+  formData: FormData
+): Promise<CreatePostState> {
   const validatedFields = CreatePostSchema.safeParse({
     title: formData.get('title'),
     content: formData.get('content'),
@@ -81,10 +90,11 @@ export async function createPost(formData: FormData) {
 // components/create-post-form.tsx
 'use client'
 
-import { createPost } from '@/app/actions'
-import { useFormState, useFormStatus } from 'react-dom'
+import { createPost, type CreatePostState } from '@/app/actions'
+import { useActionState } from 'react'
+import { useFormStatus } from 'react-dom'
 
-const initialState = {
+const initialState: CreatePostState = {
   errors: {},
 }
 
@@ -99,7 +109,7 @@ function SubmitButton() {
 }
 
 export function CreatePostForm() {
-  const [state, formAction] = useFormState(createPost, initialState)
+  const [state, formAction] = useActionState(createPost, initialState)
 
   return (
     <form action={formAction}>
@@ -147,7 +157,7 @@ export async function createPost(formData: FormData) {
 // components/todo-list.tsx
 'use client'
 
-import { experimental_useOptimistic as useOptimistic } from 'react'
+import { useOptimistic } from 'react'
 import { toggleTodo } from '@/app/actions'
 
 export function TodoList({ todos }: { todos: Todo[] }) {
@@ -405,7 +415,8 @@ export function CreatePostForm() {
 import { cookies } from 'next/headers'
 
 export async function setTheme(theme: 'light' | 'dark') {
-  cookies().set('theme', theme, {
+  const cookieStore = await cookies()
+  cookieStore.set('theme', theme, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     maxAge: 60 * 60 * 24 * 365, // 1 year
@@ -414,7 +425,8 @@ export async function setTheme(theme: 'light' | 'dark') {
 }
 
 export async function getTheme() {
-  return cookies().get('theme')?.value ?? 'light'
+  const cookieStore = await cookies()
+  return cookieStore.get('theme')?.value ?? 'light'
 }
 ```
 
