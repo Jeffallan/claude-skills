@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- playwright-recording-processor: a new quality skill that turns raw Playwright codegen recordings into tests. It trims a recording at a marker URL, sorts it into a happy-path or bug-reproduction flow, swaps in the project's auth fixture and adds assertions; bug reproductions attach a `diagnostic-report` and a failure screenshot. Brings the pack to 72 skills and 396 reference files (#372, closing #175)
+
 ### Changed
 - laravel-specialist: the baseline moves from Laravel 10+ to Laravel 12+, the oldest major still getting security fixes. The Post model template uses the `#[Scope]` attribute (Laravel 12.4) and the `casts()` method, and the job template uses the single `Illuminate\Foundation\Queue\Queueable` trait (#374, closing #351)
 - laravel-specialist: a comment on the Post model's local scope says the `#[Scope]` attribute needs Laravel 12.4 or later, a correction after #374. The baseline wording stays "Laravel 12+"
@@ -30,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - @sgxcoffeecat: Added the `PhysicsState` class and `ComputeNextState` method to the game-developer ecs-patterns example (#383)
 - @OrkenSab: Fixed the game-developer `DeltaCompressor`, quaternion compression and `PredictivePlayer` examples (#379)
 - @MannXo: Recorded official docs and version baselines for kubernetes-specialist, postgres-pro and terraform-engineer (#396)
+- @dheerajc8073: Wrote the playwright-recording-processor skill (#372)
 - @agenticsymphony-tech: Moved three laravel-specialist reference files to the Laravel 12 forms (#387)
 - @chemouvski: Reported the older forms left in the laravel-specialist reference files (#384, #385)
 
