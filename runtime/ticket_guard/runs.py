@@ -134,6 +134,8 @@ def red(cwd: Path, command: list[str], kind: str = "test") -> dict[str, Any]:
             link = _test_link(command, output, tests)
             if link is None:
                 reason = "nothing in the command or its output shows the changed test files ran"
+            elif link == "unverified" and data["mode"] == "goal":
+                reason = "the output names none of the changed test files; a goal run needs a failure that names one"
     return evidence.append(
         cwd,
         ticket,

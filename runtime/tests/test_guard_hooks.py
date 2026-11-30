@@ -98,8 +98,8 @@ def test_red_is_invalid_when_the_runner_is_missing(git_repo, capsys, script, kin
 def test_red_accepts_a_missing_module_inside_a_test(git_repo, capsys):
     started(git_repo)
     git_repo.write("tests/test_sub.py", FAIL_TEST)
-    script = "import sys; print(\"E   ModuleNotFoundError: No module named 'src.app'\"); sys.exit(1)"
-    assert main(["run", "red", "--", sys.executable, "-c", script]) == 0
+    out = "tests/test_sub.py:1: in test_sub\nE   ModuleNotFoundError: No module named 'src.app'"
+    assert main(["run", "red", "--", *_exits_1(out)]) == 0
 
 
 def _exits_1(prints: str = "") -> list[str]:
@@ -131,8 +131,17 @@ def test_red_is_tied_to_a_changed_test_file_by_name(git_repo, capsys, cmd):
     assert "not tied" not in capsys.readouterr().err
 
 
-def test_red_from_a_runner_that_names_no_file_is_recorded_as_unverified(git_repo, capsys):
+def test_unverified_red_is_refused_in_a_goal_run(git_repo, capsys):
     started(git_repo)
+    git_repo.write("tests/test_sub.py", FAIL_TEST)
+    assert main(["run", "red", "--", *_exits_1("1 test failed")]) == 1
+    rec = evidence.records(git_repo.root, "T1")[-1]
+    assert (rec["valid"], rec["test_link"]) == (False, "unverified")
+    assert "goal run" in capsys.readouterr().err
+
+
+def test_red_from_a_runner_that_names_no_file_is_recorded_as_unverified(git_repo, capsys):
+    started(git_repo, mode="attended")
     git_repo.write("tests/test_sub.py", FAIL_TEST)
     assert main(["run", "red", "--", *_exits_1("1 test failed")]) == 0
     rec = evidence.records(git_repo.root, "T1")[-1]
