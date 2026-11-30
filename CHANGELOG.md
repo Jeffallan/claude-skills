@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - php-pro: the baseline moves from Laravel 11 and Symfony 7 to Laravel 12 and Symfony 7.4, in `metadata.baseline` and the Knowledge Reference (#403, closing #401)
 - golang-pro: the baseline moves from Go 1.21 to Go 1.26, and the reference examples use the current forms: range over an integer, `sync.WaitGroup.Go`, `b.Loop` in benchmarks, and `maps.Keys`, `maps.Values` and `slices.Contains` in place of hand-written helpers (#404, closing #399)
 - nextjs-developer: the baseline moves from Next.js 14 to Next.js 15. The examples await `params` and `cookies()`, treat `fetch` as uncached unless it opts in, and use `useActionState` and the stable `useOptimistic` (#406, closing #400)
+- Ticket guard: owner decisions are stored in the common git directory, so a decision recorded in one worktree counts in every worktree of the repository. The marker and the evidence stay per worktree. A worktree's earlier decisions file is moved into the shared store the first time the guard reads decisions there (#407, closing #391)
 - Ticket guard: spec and ticket names with a path separator, `.`, `..`, an empty value or a drive prefix are refused before they are joined into a path. An unreadable `marker.json` or evidence file gives a one-line error naming the file, and the hooks fail closed on it: edits and Bash calls are denied and a stop is blocked (#405, closing #393)
 - laravel-specialist: `references/eloquent.md` uses the `casts()` method and `#[Scope]` local scopes, `references/queues.md` uses the single `Illuminate\Foundation\Queue\Queueable` trait, and `references/routing.md` registers the middleware alias in `bootstrap/app.php`, the Laravel 12 forms that `SKILL.md` took in #374 (#387, closing #384)
 - Docs site: the Guides group in the sidebar listed Tracker Setup, Intake and Goal Runs twice
@@ -54,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - @ChitkulLakshya: Moved nextjs-developer to the Next.js 15 baseline and its async request APIs (#406)
 - @sanketpatel32: Added path checks for spec and ticket names and one-line errors for corrupt guard state (#405)
 - @chemouvski: Reported the older forms left in the laravel-specialist reference files (#384, #385)
+- @aloneangel45: Moved the ticket guard's owner decisions to a store shared across worktrees (#407)
 
 ## [0.5.3] - 2026-11-28
 
