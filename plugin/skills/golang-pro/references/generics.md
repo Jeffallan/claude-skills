@@ -151,33 +151,16 @@ func Reduce[T, U any](slice []T, initial U, fn func(U, T) U) U {
     return acc
 }
 
-// Keys from map
-func Keys[K comparable, V any](m map[K]V) []K {
-    keys := make([]K, 0, len(m))
-    for k := range m {
-        keys = append(keys, k)
-    }
-    return keys
-}
-
-// Values from map
-func Values[K comparable, V any](m map[K]V) []V {
-    values := make([]V, 0, len(m))
-    for _, v := range m {
-        values = append(values, v)
-    }
-    return values
-}
-
 // Usage
 numbers := []int{1, 2, 3, 4, 5, 6}
 evens := Filter(numbers, func(n int) bool { return n%2 == 0 })
 
 sum := Reduce(numbers, 0, func(acc, n int) int { return acc + n })
 
+// Keys and values from a map: maps.Keys and maps.Values return iterators (Go 1.23+)
 m := map[string]int{"a": 1, "b": 2}
-keys := Keys(m)     // []string{"a", "b"}
-values := Values(m) // []int{1, 2}
+keys := slices.Sorted(maps.Keys(m))      // []string{"a", "b"}
+values := slices.Collect(maps.Values(m)) // 1 and 2, in random map order
 ```
 
 ## Generic Pairs and Tuples
@@ -244,12 +227,6 @@ func Find[T comparable](slice []T, target T) (int, bool) {
     return -1, false
 }
 
-// Contains
-func Contains[T comparable](slice []T, target T) bool {
-    _, found := Find(slice, target)
-    return found
-}
-
 // Unique elements
 func Unique[T comparable](slice []T) []T {
     seen := make(map[T]struct{})
@@ -270,6 +247,7 @@ nums := []int{1, 2, 2, 3, 3, 4}
 unique := Unique(nums) // []int{1, 2, 3, 4}
 
 idx, found := Find([]string{"a", "b", "c"}, "b") // 1, true
+hasThree := slices.Contains(nums, 3)               // true; slices.Index gives the position
 ```
 
 ## Generic Interfaces
@@ -351,13 +329,11 @@ func Merge[T any](channels ...<-chan T) <-chan T {
     var wg sync.WaitGroup
 
     for _, ch := range channels {
-        wg.Add(1)
-        go func(c <-chan T) {
-            defer wg.Done()
-            for v := range c {
+        wg.Go(func() {
+            for v := range ch {
                 out <- v
             }
-        }(ch)
+        })
     }
 
     go func() {

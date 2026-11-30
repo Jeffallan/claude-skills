@@ -29,14 +29,12 @@ func NewWorkerPool(workers int) *WorkerPool {
 }
 
 func (wp *WorkerPool) start() {
-    for i := 0; i < wp.workers; i++ {
-        wp.wg.Add(1)
-        go func() {
-            defer wp.wg.Done()
+    for range wp.workers {
+        wp.wg.Go(func() {
             for task := range wp.tasks {
                 task()
             }
-        }()
+        })
     }
 }
 
@@ -58,7 +56,7 @@ func generateNumbers(ctx context.Context, max int) <-chan int {
     out := make(chan int)
     go func() {
         defer close(out)
-        for i := 0; i < max; i++ {
+        for i := range max {
             select {
             case out <- i:
             case <-ctx.Done():
@@ -72,7 +70,7 @@ func generateNumbers(ctx context.Context, max int) <-chan int {
 // Fan-out, fan-in pattern
 func fanOut(ctx context.Context, input <-chan int, workers int) []<-chan int {
     channels := make([]<-chan int, workers)
-    for i := 0; i < workers; i++ {
+    for i := range workers {
         channels[i] = process(ctx, input)
     }
     return channels
