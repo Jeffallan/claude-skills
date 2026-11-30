@@ -115,3 +115,72 @@ def test_a_refused_import_is_recorded(git_repo, capsys):
     assert main(["decisions", "import", "demo"]) == 1
     (rec,) = _refusals(git_repo)
     assert (rec["command"], rec["spec"]) == ("guard decisions import", "demo")
+
+
+def test_decisions_are_shared_across_worktrees_via_common_git_dir(git_repo, tmp_path, monkeypatch):
+    from ticket_guard import decisions, gitutil, review, specstatus
+
+    plan = "# Demo plan\n\n## Completion Status\n\n| Ticket | Status | Completed Date | Notes |\n|---|---|---|---|\n| T1 | Done | 2026-11-30 | - |\n"
+    rollup = "# Review rollup\n\n| ID | Tier | Suggested | Status | Claim |\n|---|---|---|---|---|\n| F1 | blocking | blocking | open | x |\n"
+    git_repo.write("docs/specs/todo/demo/implementation-plan.md", plan)
+    git_repo.write("docs/specs/todo/demo/review/rollup.md", rollup)
+    git_repo.commit("add done plan and blocking review rollup")
+    git_repo.git("branch", "spec/demo")
+
+    wt2 = tmp_path / "wt2"
+    git_repo.git("worktree", "add", "-q", "-b", "feat/wt2", str(wt2))
+
+    # Record owner decision inside the linked worktree wt2.
+    monkeypatch.chdir(wt2)
+    assert main(["decide", "F1", "wontfix", "--spec", "demo"]) == 0
+    assert (git_repo.guard / "decisions.jsonl").is_file()
+    assert not (gitutil.guard_dir(wt2) / "decisions.jsonl").exists()
+
+    # Main worktree sees the decision via decisions.latest, gate, and spec-status.
+    monkeypatch.chdir(git_repo.root)
+    assert decisions.latest(git_repo.root, "demo") == {"F1": "wontfix"}
+    refusals, _ = review.gate(git_repo.root, "demo")
+    assert refusals == []
+    by_spec = {r["spec"]: r for r in specstatus.collect(git_repo.root, pr_lookup=lambda _b: None)}
+    assert by_spec["demo"]["state"] == "Ready to complete"
+
+
+def test_marker_and_evidence_stay_isolated_per_worktree(git_repo, tmp_path, monkeypatch):
+    wt2 = tmp_path / "wt2"
+    git_repo.git("worktree", "add", "-q", "-b", "feat/wt2", str(wt2))
+
+    monkeypatch.chdir(wt2)
+    assert main(["marker", "start", "demo", "T1", "--mode", "attended"]) == 0
+    evidence.append(wt2, "T1", "red", command="pytest", exit_code=1)
+
+    assert marker.read(wt2) is not None
+    assert evidence.tickets(wt2) == ["T1"]
+    assert marker.read(git_repo.root) is None
+    assert evidence.tickets(git_repo.root) == []
+
+    monkeypatch.chdir(git_repo.root)
+    assert main(["marker", "start", "demo", "T2", "--mode", "attended"]) == 0
+    assert marker.read(git_repo.root)["ticket"] == "T2"
+    assert marker.read(wt2)["ticket"] == "T1"
+
+
+def test_legacy_per_worktree_decisions_migrate_once_to_common_store(git_repo, tmp_path):
+    from ticket_guard import decisions, gitutil
+
+    wt2 = tmp_path / "wt2"
+    git_repo.git("worktree", "add", "-q", "-b", "feat/wt2", str(wt2))
+
+    legacy = gitutil.guard_dir(wt2) / "decisions.jsonl"
+    legacy.parent.mkdir(parents=True, exist_ok=True)
+    legacy.write_text(
+        json.dumps({"row": "F1", "status": "wontfix", "spec": "demo", "at": "2026-11-30T00:00:00Z"}) + "\n",
+        encoding="utf-8",
+    )
+
+    assert decisions.latest(wt2, "demo") == {"F1": "wontfix"}
+    assert not legacy.exists()
+    assert decisions.latest(git_repo.root, "demo") == {"F1": "wontfix"}
+    # Reading from the main repo never unlinks the shared common store itself.
+    assert (git_repo.guard / "decisions.jsonl").is_file()
+    assert decisions.latest(git_repo.root, "demo") == {"F1": "wontfix"}
+    assert (git_repo.guard / "decisions.jsonl").is_file()

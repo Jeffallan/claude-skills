@@ -39,8 +39,30 @@ def git_dir(cwd: Path) -> Path | None:
     return Path(result.stdout.strip()) if result.returncode == 0 else None
 
 
+def common_git_dir(cwd: Path) -> Path | None:
+    """Common git directory shared across all worktrees of the repository."""
+    result = subprocess.run(
+        ["git", "rev-parse", "--git-common-dir"],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return None
+    found = Path(result.stdout.strip())
+    return found.resolve() if found.is_absolute() else (cwd / found).resolve()
+
+
 def guard_dir(cwd: Path) -> Path:
     found = git_dir(cwd)
+    if found is None:
+        raise NotARepo(f"not a git repository: {cwd}")
+    return found / GUARD_DIR
+
+
+def common_guard_dir(cwd: Path) -> Path:
+    found = common_git_dir(cwd)
     if found is None:
         raise NotARepo(f"not a git repository: {cwd}")
     return found / GUARD_DIR

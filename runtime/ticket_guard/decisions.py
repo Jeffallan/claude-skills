@@ -1,18 +1,21 @@
-"""Owner decisions: `<git-dir>/ticket-guard/decisions.jsonl`, the only source of owner-only statuses.
+"""Owner decisions: `<git-common-dir>/ticket-guard/decisions.jsonl`, the only source of owner-only statuses.
 
-`export` copies a spec's records to `<spec>/review/decisions.jsonl` for git history; the gate never reads
-that copy. `import` (attended only) is how the owner brings them into another clone's store.
+Stored in the common git directory so decisions are shared across every worktree of a repository,
+while markers and test evidence remain per worktree. `export` copies a spec's records to
+`<spec>/review/decisions.jsonl` for git history; the gate never reads that copy. `import`
+(attended only) is how the owner brings them into another repository clone's store.
 """
 
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 from ticket_guard import evidence, marker, settings
 from ticket_guard.errors import GuardError
-from ticket_guard.gitutil import append_jsonl, guard_dir, read_jsonl
+from ticket_guard.gitutil import append_jsonl, common_guard_dir, guard_dir, read_jsonl
 
 # answered: a PR-feedback question replied to with no code change (answer 83).
 # revoke: withdraws the row's earlier decision; it is appended like any record, so the history stays.
@@ -21,7 +24,29 @@ STATUSES = ("wontfix", "rejection-accepted", "accepted", "answered", REVOKE)
 
 
 def path(cwd: Path) -> Path:
+    return common_guard_dir(cwd) / "decisions.jsonl"
+
+
+def _legacy_path(cwd: Path) -> Path:
     return guard_dir(cwd) / "decisions.jsonl"
+
+
+def _same_path(a: Path, b: Path) -> bool:
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def _ensure_shared_store(cwd: Path) -> Path:
+    shared = path(cwd)
+    legacy = _legacy_path(cwd)
+    if not _same_path(legacy, shared) and legacy.is_file():
+        legacy_records = read_jsonl(legacy)
+        have = {_key(r) for r in read_jsonl(shared)}
+        for rec in legacy_records:
+            if _key(rec) not in have:
+                append_jsonl(shared, rec)
+                have.add(_key(rec))
+        legacy.unlink()
+    return shared
 
 
 def committed(cwd: Path, spec: str) -> Path:
@@ -102,7 +127,7 @@ def decide(
         "session_source": source if session else "unknown",
         "at": evidence.now(),
     }
-    append_jsonl(path(cwd), record)
+    append_jsonl(_ensure_shared_store(cwd), record)
     return record
 
 
@@ -119,13 +144,14 @@ def latest(cwd: Path, spec: str, records: list[dict[str, Any]] | None = None) ->
 
     A row whose most recent record is a revoke has no owner decision, so it is left out.
     """
-    rows = {r["row"]: r["status"] for r in for_spec(read_jsonl(path(cwd)) if records is None else records, spec)}
+    source = records if records is not None else read_jsonl(_ensure_shared_store(cwd))
+    rows = {r["row"]: r["status"] for r in for_spec(source, spec)}
     return {row: status for row, status in rows.items() if status != REVOKE}
 
 
 def export(cwd: Path, spec: str) -> tuple[Path, int]:
     """Overwrite `<spec>/review/decisions.jsonl` with every local record the gate reads for this spec."""
-    records = for_spec(read_jsonl(path(cwd)), spec)
+    records = for_spec(read_jsonl(_ensure_shared_store(cwd)), spec)
     out = committed(cwd, spec)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in records), encoding="utf-8")
@@ -146,13 +172,14 @@ def import_(cwd: Path, spec: str) -> list[dict[str, Any]]:
     for rec in incoming:  # check every record before appending any
         if rec.get("status") not in STATUSES or not rec.get("row"):
             raise GuardError(f"{source} holds a record that is not an owner decision: {rec}")
-    have = {_key(r) for r in read_jsonl(path(cwd))}
+    shared = _ensure_shared_store(cwd)
+    have = {_key(r) for r in read_jsonl(shared)}
     added = []
     for rec in incoming:
         if _key(rec) in have:
             continue
         rec = {**rec, "imported_from": str(source)}
-        append_jsonl(path(cwd), rec)
+        append_jsonl(shared, rec)
         have.add(_key(rec))
         added.append(rec)
     return added
