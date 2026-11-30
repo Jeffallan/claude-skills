@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - game-developer: in `references/multiplayer-networking.md`, `PredictivePlayer` declares `_moveSpeed`, `NetworkWriter` and `NetworkReader` gain a smallest-three `WriteQuaternionCompressed` and `ReadQuaternionCompressed` pair, and `DeltaCompressor` keeps a copy of the values it last sent, updating only the fields it sends, so later calls produce deltas. `SerializeFullState` is still not defined in the file (#379, closing #377; see #386)
 - game-developer: `references/multiplayer-networking.md` defines the `SerializeFullState` method that `DeltaCompressor` calls for its first send, the piece #379 left open. It writes position, rotation and health behind a flags byte with all three bits set, the same layout as a delta (#394, closing #386)
 - CI: `scripts/eol_check.py` reports a baseline whose end-of-support date from endoflife.date is malformed as not checked, and goes on to list the other products, where it used to stop with an error (#402, closing #389)
+- php-pro: the baseline moves from Laravel 11 and Symfony 7 to Laravel 12 and Symfony 7.4, in `metadata.baseline` and the Knowledge Reference (#403, closing #401)
+- golang-pro: the baseline moves from Go 1.21 to Go 1.26, and the reference examples use the current forms: range over an integer, `sync.WaitGroup.Go`, `b.Loop` in benchmarks, and `maps.Keys`, `maps.Values` and `slices.Contains` in place of hand-written helpers (#404, closing #399)
+- nextjs-developer: the baseline moves from Next.js 14 to Next.js 15. The examples await `params` and `cookies()`, treat `fetch` as uncached unless it opts in, and use `useActionState` and the stable `useOptimistic` (#406, closing #400)
 - laravel-specialist: `references/eloquent.md` uses the `casts()` method and `#[Scope]` local scopes, `references/queues.md` uses the single `Illuminate\Foundation\Queue\Queueable` trait, and `references/routing.md` registers the middleware alias in `bootstrap/app.php`, the Laravel 12 forms that `SKILL.md` took in #374 (#387, closing #384)
 - Docs site: the Guides group in the sidebar listed Tracker Setup, Intake and Goal Runs twice
 - Ticket guard: `guard decide` and `guard decisions import` stay refused for a session that held a goal-mode marker in the clone, after that marker is cleared, blocked or resumed as attended. The evidence records the calling session on `marker_start` and `marker_resume`, and each decision records where its session id came from (`session_source`). Once a clone has run in goal mode, a caller with no session id is refused; outside Claude Code the owner passes `guard decide --session`
@@ -43,6 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - @agenticsymphony-tech: Moved three laravel-specialist reference files to the Laravel 12 forms (#387)
 - @Apocalypse10110: Added the `SerializeFullState` method to the game-developer `DeltaCompressor` example (#394)
 - @sanketpatel32: Made the baseline end-of-support check survive a malformed date (#402)
+- @openagents-bot: Moved the php-pro baseline to Laravel 12 and Symfony 7.4 (#403)
+- @ADAMAMZAR: Moved golang-pro to the Go 1.26 baseline and current forms (#404)
+- @ChitkulLakshya: Moved nextjs-developer to the Next.js 15 baseline and its async request APIs (#406)
 - @chemouvski: Reported the older forms left in the laravel-specialist reference files (#384, #385)
 
 ## [0.5.3] - 2026-11-28
