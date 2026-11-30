@@ -303,7 +303,8 @@ def summary(cwd: Path, ticket: str | None = None, accept_lost: bool = False) -> 
     if red is None:
         missing.append("RED: no valid RED record")
     else:
-        parts.append(f"RED `{red['command']}` exit {red['exit_code']}")
+        unverified = " (not tied to the test files by name)" if red.get("test_link") == "unverified" else ""
+        parts.append(f"RED `{red['command']}` exit {red['exit_code']}{unverified}")
     if green is None or green["exit_code"] != 0 or green.get("tests_changed"):
         missing.append("GREEN: no passing GREEN record with the RED tests unchanged")
     else:

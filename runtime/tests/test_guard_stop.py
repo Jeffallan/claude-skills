@@ -10,7 +10,7 @@ FAIL_TEST = "def test_sub():\n    assert False\n"
 CHECK = [
     sys.executable,
     "-c",
-    "import pathlib, sys; sys.exit(0 if pathlib.Path('ok').exists() else 1)",
+    "import pathlib, sys; sys.exit(0 if pathlib.Path('ok').exists() else print('FAILED tests/test_sub.py') or 1)",
 ]
 
 

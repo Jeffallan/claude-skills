@@ -25,6 +25,24 @@ COLLECTION_ERROR = re.compile(
 # "not found". A test's own import error prints the module quoted, so it still counts as RED.
 RUNNER_EXITS = frozenset({126, 127})
 RUNNER_MISSING = re.compile(r"(?m): No module named [\w.]+$|: command not found$|^sh: \d+: \S+: not found$")
+# Words a runner prints when a test fails, in a report that may name no file.
+FAILURE_REPORT = re.compile(r"fail|error|assert|not ok", re.IGNORECASE)
+
+
+def _test_link(command: list[str], output: str, tests: list[str]) -> str | None:
+    """How the run is tied to the changed test files.
+
+    "verified" when the command or its output names one (repo path, file name, or the name without its
+    extension, as a module or class appears), "unverified" when the output reports a failure and names
+    none, None when nothing shows a test ran.
+
+    shortcut: a name match, not proof that the named file's own tests failed; upgrade to parsing each
+    runner's report if a run is found recording RED for tests that never failed.
+    """
+    seen = " ".join(command) + "\n" + output
+    if any(name in seen for rel in tests for name in (rel, Path(rel).name, Path(rel).stem)):
+        return "verified"
+    return "unverified" if FAILURE_REPORT.search(output) else None
 
 
 def active(cwd: Path) -> dict[str, Any]:
@@ -99,6 +117,7 @@ def red(cwd: Path, command: list[str], kind: str = "test") -> dict[str, Any]:
     elif kind == "refactor":
         tests = files.all_tests(cwd)
     run: dict[str, Any] = {}
+    link = None
     if reason is None:
         run = execute(cwd, ticket, "red", command)
         output = run.pop("output")
@@ -111,6 +130,10 @@ def red(cwd: Path, command: list[str], kind: str = "test") -> dict[str, Any]:
             reason = "the test runner did not start (missing command or module), so nothing failed"
         elif kind == "test" and (run["exit_code"] in COLLECTION_EXITS or COLLECTION_ERROR.search(output)):
             reason = "the failure looks like a collection or import error, not a failing test"
+        elif kind == "test":
+            link = _test_link(command, output, tests)
+            if link is None:
+                reason = "nothing in the command or its output shows the changed test files ran"
     return evidence.append(
         cwd,
         ticket,
@@ -120,6 +143,7 @@ def red(cwd: Path, command: list[str], kind: str = "test") -> dict[str, Any]:
         test_files=tests,
         test_files_digest=files.digest(cwd, tests),
         test_file_digests={rel: files.digest(cwd, [rel]) for rel in tests},
+        test_link=link,
         valid=reason is None,
         reason=reason,
     )

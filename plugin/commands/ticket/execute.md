@@ -65,7 +65,7 @@ Write the failing test before any implementation edit.
    guard run red -- <command that runs the new tests>
    ```
 
-   It counts as RED only when the command fails, no non-test file has changed since the start SHA, and the failure is not a collection or import error. When it doesn't count, fix the test (not the code) and run it again.
+   It counts as RED only when the command fails, no non-test file has changed since the start SHA, the failure is not a collection or import error, and the run is tied to the new tests: the command or its output names at least one changed test file. When the runner reports a failure and names no file, RED is recorded with `test_link: unverified` and the summary says so; pass the test files to the command to avoid that. When it doesn't count, fix the test (not the code) and run it again.
 
    Every script a RED or GREEN command runs lives in the repo and is committed with the ticket, never a scratch path (`/tmp`, `$TMPDIR`, a session scratchpad), which a reboot or cleanup deletes along with the evidence. Put a new helper script with the ticket's tests, where the guard treats it as a test file and freezes it at RED. A fix ticket from `spec:review` runs its frozen reproduction from the spec's `review/repro/`, already committed.
 4. Other ticket types:

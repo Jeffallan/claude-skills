@@ -250,6 +250,8 @@ def cmd_run_red(args) -> int:
     if not rec["valid"]:
         print(f"RED not recorded as valid: {rec['reason']}", file=sys.stderr)
         return EXIT_REFUSED
+    if rec["test_link"] == "unverified":
+        print("note: the output names none of the changed test files; RED is recorded as unverified", file=sys.stderr)
     print(f"RED recorded for {', '.join(rec['test_files']) or rec['command']}")
     return EXIT_OK
 

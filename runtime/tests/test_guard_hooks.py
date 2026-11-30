@@ -8,7 +8,7 @@ from ticket_guard import evidence, marker
 from ticket_guard.__main__ import main
 
 FAIL_TEST = "def test_sub():\n    from src.app import sub\n    assert sub(3, 1) == 2\n"
-RED_CMD = [sys.executable, "-c", "import sys; sys.exit(1)"]
+RED_CMD = [sys.executable, "-c", "import sys; print('FAILED tests/test_sub.py::test_sub'); sys.exit(1)"]
 
 
 def hook(capsys, monkeypatch, name, payload):
@@ -100,6 +100,44 @@ def test_red_accepts_a_missing_module_inside_a_test(git_repo, capsys):
     git_repo.write("tests/test_sub.py", FAIL_TEST)
     script = "import sys; print(\"E   ModuleNotFoundError: No module named 'src.app'\"); sys.exit(1)"
     assert main(["run", "red", "--", sys.executable, "-c", script]) == 0
+
+
+def _exits_1(prints: str = "") -> list[str]:
+    return [sys.executable, "-c", f"import sys; print({prints!r}); sys.exit(1)"]
+
+
+def test_red_is_invalid_when_nothing_shows_the_changed_tests_ran(git_repo, capsys):
+    started(git_repo)
+    git_repo.write("tests/test_sub.py", FAIL_TEST)
+    assert main(["run", "red", "--", *_exits_1()]) == 1
+    assert "shows the changed test files ran" in capsys.readouterr().err
+    assert evidence.records(git_repo.root, "T1")[-1]["valid"] is False
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        _exits_1("FAILED tests/test_sub.py::test_sub - assert 1 == 2"),
+        _exits_1("FAIL: test_sub (tests.test_sub.SubTest)"),
+        [*_exits_1(), "tests/test_sub.py"],
+    ],
+    ids=["path in the output", "module in the output", "path in the command"],
+)
+def test_red_is_tied_to_a_changed_test_file_by_name(git_repo, capsys, cmd):
+    started(git_repo)
+    git_repo.write("tests/test_sub.py", FAIL_TEST)
+    assert main(["run", "red", "--", *cmd]) == 0
+    assert evidence.records(git_repo.root, "T1")[-1]["test_link"] == "verified"
+    assert "not tied" not in capsys.readouterr().err
+
+
+def test_red_from_a_runner_that_names_no_file_is_recorded_as_unverified(git_repo, capsys):
+    started(git_repo)
+    git_repo.write("tests/test_sub.py", FAIL_TEST)
+    assert main(["run", "red", "--", *_exits_1("1 test failed")]) == 0
+    rec = evidence.records(git_repo.root, "T1")[-1]
+    assert (rec["valid"], rec["test_link"]) == (True, "unverified")
+    assert "names none of the changed test files" in capsys.readouterr().err
 
 
 def test_red_stand_in_needs_only_a_failure(git_repo, capsys):
