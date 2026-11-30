@@ -527,6 +527,22 @@ public class DeltaCompressor
 
         return result;
     }
+
+    // Full state uses the same layout as a delta with all flag bits set,
+    // so the receiver can decode it with the same read path.
+    private byte[] SerializeFullState(NetworkPlayer player)
+    {
+        NetworkWriter writer = new NetworkWriter();
+        writer.WriteVector3Compressed(player.Position, -1000f, 1000f);
+        writer.WriteQuaternionCompressed(player.Rotation);
+        writer.WriteFloat(player.Health);
+
+        byte[] data = writer.ToArray();
+        byte[] result = new byte[data.Length + 1];
+        result[0] = 0x07; // Position, rotation and health bits set
+        Array.Copy(data, 0, result, 1, data.Length);
+        return result;
+    }
 }
 ```
 
