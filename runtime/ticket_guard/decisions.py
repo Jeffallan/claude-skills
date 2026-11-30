@@ -39,12 +39,18 @@ def _ensure_shared_store(cwd: Path) -> Path:
     shared = path(cwd)
     legacy = _legacy_path(cwd)
     if not _same_path(legacy, shared) and legacy.is_file():
-        legacy_records = read_jsonl(legacy)
-        have = {_key(r) for r in read_jsonl(shared)}
-        for rec in legacy_records:
+        merged = read_jsonl(shared)
+        have = {_key(r) for r in merged}
+        for rec in read_jsonl(legacy):
             if _key(rec) not in have:
-                append_jsonl(shared, rec)
+                merged.append(rec)
                 have.add(_key(rec))
+        # The last record for a row wins, so moved records go in by time, not at the end.
+        merged.sort(key=lambda r: str(r.get("at", "")))
+        shared.parent.mkdir(parents=True, exist_ok=True)
+        tmp = shared.with_suffix(".tmp")
+        tmp.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in merged), encoding="utf-8")
+        tmp.replace(shared)
         legacy.unlink()
     return shared
 

@@ -72,7 +72,7 @@ The commands, the plugin's guard hooks and the runtime check each other.
 | RED replay | `ticket:complete` | New tests that would pass without the change |
 | Tamper scan | `ticket:complete` | Deleted tests, added skips, changed snapshots, assertion-free tests |
 
-All of this state lives under `.git/ticket-guard/`, so nothing is committed and each worktree has its own.
+All of this state lives under `.git/ticket-guard/`, so nothing is committed. Each worktree has its own marker and evidence. Owner decisions are the exception: they sit in the repository's common git directory, so every worktree reads the same ones.
 
 ## Checking a run
 

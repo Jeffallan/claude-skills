@@ -184,3 +184,17 @@ def test_legacy_per_worktree_decisions_migrate_once_to_common_store(git_repo, tm
     assert (git_repo.guard / "decisions.jsonl").is_file()
     assert decisions.latest(git_repo.root, "demo") == {"F1": "wontfix"}
     assert (git_repo.guard / "decisions.jsonl").is_file()
+
+
+def test_moved_records_keep_time_order_so_a_newer_shared_decision_wins(git_repo, tmp_path):
+    from ticket_guard import decisions, gitutil
+
+    wt2 = tmp_path / "wt2"
+    git_repo.git("worktree", "add", "-q", "-b", "feat/wt2", str(wt2))
+    old = {"row": "F1", "status": "wontfix", "spec": "demo", "at": "2026-11-01T00:00:00Z"}
+    new = {"row": "F1", "status": "revoke", "spec": "demo", "at": "2026-11-20T00:00:00Z"}
+    gitutil.append_jsonl(gitutil.guard_dir(wt2) / "decisions.jsonl", old)
+    gitutil.append_jsonl(git_repo.guard / "decisions.jsonl", new)
+
+    assert decisions.latest(wt2, "demo") == {}
+    assert gitutil.read_jsonl(git_repo.guard / "decisions.jsonl") == [old, new]
