@@ -9,10 +9,11 @@ from typing import Any
 
 from ticket_guard import evidence, marker, plan
 from ticket_guard.errors import GuardError
-from ticket_guard.gitutil import git, guard_dir, head, top
+from ticket_guard.gitutil import git, guard_dir, head, require_path_segment, top
 
 
 def _save_and_restore(cwd: Path, ticket: str, start_sha: str, plan_file: Path) -> dict[str, Any]:
+    require_path_segment(ticket, "ticket")
     root = top(cwd)
     rel_plan = plan_file.relative_to(root).as_posix()
     out = guard_dir(cwd) / "blocked"
@@ -57,6 +58,9 @@ def block(
     start: str | None = None,
     question: str | None = None,
 ) -> dict[str, Any]:
+    require_path_segment(ticket, "ticket")
+    if spec is not None:
+        require_path_segment(spec, "spec")
     data = marker.read(cwd)
     own = data is not None and data["ticket"] == ticket
     if own:

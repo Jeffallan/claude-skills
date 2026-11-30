@@ -8,13 +8,14 @@ from pathlib import Path
 from typing import Any
 
 from ticket_guard import evidence, settings
-from ticket_guard.errors import GuardError
+from ticket_guard.errors import CorruptGuardFile, GuardError
 from ticket_guard.gitutil import (
     branch,
     git,
     git_dir,
     guard_dir,
     head,
+    require_path_segment,
     top,
     write_json,
 )
@@ -33,9 +34,18 @@ def read(cwd: Path) -> dict[str, Any] | None:
         return None
     file = found / "ticket-guard" / "marker.json"
     try:
-        return json.loads(file.read_text(encoding="utf-8"))
+        text = file.read_text(encoding="utf-8")
     except FileNotFoundError:
         return None
+    except (OSError, UnicodeDecodeError) as exc:
+        raise CorruptGuardFile(f"corrupt marker file {file}: {exc}") from exc
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise CorruptGuardFile(f"corrupt marker file {file}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise CorruptGuardFile(f"corrupt marker file {file}: the top-level value is not a JSON object")
+    return data
 
 
 def update(cwd: Path, **fields: Any) -> dict[str, Any]:
@@ -57,6 +67,8 @@ def _dirty(cwd: Path, spec: str) -> list[str]:
 
 def start(cwd: Path, spec: str, ticket: str, mode: str) -> dict[str, Any]:
     """Write the marker for a clean start, or resume the same ticket on the same branch."""
+    require_path_segment(spec, "spec")
+    require_path_segment(ticket, "ticket")
     if mode not in MODES:
         raise GuardError(f"mode must be one of: {', '.join(MODES)}")
     current = read(cwd)

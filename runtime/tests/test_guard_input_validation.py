@@ -34,7 +34,7 @@ def test_marker_start_rejects_a_ticket_with_path_parts(git_repo, capsys, ticket)
     err = capsys.readouterr().err
     assert "ticket" in err and "single path segment" in err
     assert not (git_repo.guard / "marker.json").exists()
-    assert not (git_repo.root / ".git" / "outside.jsonl").exists()
+    assert not (git_repo.guard / "outside.jsonl").exists()
 
 
 def test_execute_rejects_a_ticket_with_path_parts_before_running(git_repo):

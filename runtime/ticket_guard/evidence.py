@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ticket_guard.gitutil import append_jsonl, guard_dir, read_jsonl
+from ticket_guard.gitutil import append_jsonl, guard_dir, read_jsonl, require_path_segment
 
 
 def now() -> str:
@@ -14,7 +14,7 @@ def now() -> str:
 
 
 def path(cwd: Path, ticket: str) -> Path:
-    return guard_dir(cwd) / "evidence" / f"{ticket}.jsonl"
+    return guard_dir(cwd) / "evidence" / f"{require_path_segment(ticket, 'ticket')}.jsonl"
 
 
 def append(cwd: Path, ticket: str, event: str, /, **fields: Any) -> dict[str, Any]:
