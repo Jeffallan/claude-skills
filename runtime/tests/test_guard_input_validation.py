@@ -91,6 +91,7 @@ def test_pre_tool_use_denies_edits_when_the_marker_is_unreadable(git_repo, capsy
     assert decision["permissionDecision"] == "deny"
     assert str(bad) in decision["permissionDecisionReason"]
     assert "BLOCKED: guard state unreadable" in decision["permissionDecisionReason"]
+    assert "relaunches with the current /goal line" in decision["permissionDecisionReason"]
 
 
 def test_stop_blocks_when_the_marker_is_unreadable(git_repo, capsys, monkeypatch):

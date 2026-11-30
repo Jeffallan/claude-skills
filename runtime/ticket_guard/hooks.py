@@ -58,7 +58,8 @@ def corrupt_state_output(event: str, exc: Exception, cwd: Path | None = None) ->
     """
     message = (
         f"ticket-guard: {exc}; the owner repairs the file and retries (removing marker.json discards the ticket). "
-        "In a goal run, end your turn with `BLOCKED: guard state unreadable` and name this file"
+        "In a goal run, end your turn with `BLOCKED: guard state unreadable` and name this file; "
+        "a goal line that rejects that stop is out of date, so the owner relaunches with the current /goal line"
     )
     if event == "pre-tool-use":
         return _decision("deny", message)

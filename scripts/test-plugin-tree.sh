@@ -137,7 +137,7 @@ export CLAUDE_PLUGIN_ROOT="$OUT"
         err=$(cd "$RES" && edit S1 | env -i PATH="$NOUV/bin" HOME="$NOUV/home" CLAUDE_PROJECT_DIR="$RES" CLAUDE_PLUGIN_ROOT="$OUT" "$NOUV/bin/sh" -c "$(hook_cmd "$event")" 2>&1 >/dev/null)
         rc=$?
         set -e
-        if [ "$rc" -eq 2 ] && printf '%s' "$err" | grep -q "uv not found"; then
+        if [ "$rc" -eq 2 ] && printf '%s' "$err" | grep -q "uv not found" && printf '%s' "$err" | grep -q "BLOCKED: guard could not run"; then
             pass "the $event hook fails closed without uv while a ticket is in progress"
         else
             fail "the $event hook fails closed without uv while a ticket is in progress (rc $rc: $err)"
@@ -150,7 +150,7 @@ export CLAUDE_PLUGIN_ROOT="$OUT"
     rm -f "$GDIR"/uv-missing-stop.*
     nouv_stop() { printf '{"session_id":"S1","hook_event_name":"Stop","stop_hook_active":true,"cwd":"%s"}' "$RES" | (cd "$RES" && env -i PATH="$NOUV/bin" HOME="$NOUV/home" CLAUDE_PROJECT_DIR="$RES" CLAUDE_PLUGIN_ROOT="$OUT" "$NOUV/bin/sh" -c "$(hook_cmd Stop)" 2>"$NOUV/err"); }
     stop_rc() { set +e; out=$(nouv_stop); rc=$?; set -e; }
-    let_through() { [ "$rc" -eq 0 ] && printf '%s' "$out" | python3 -c "import json,sys; m=json.load(sys.stdin)['systemMessage']; sys.exit(0 if 'uv not found' in m and 'did not run' in m else 1)"; }
+    let_through() { [ "$rc" -eq 0 ] && printf '%s' "$out" | python3 -c "import json,sys; m=json.load(sys.stdin)['systemMessage']; sys.exit(0 if 'uv not found' in m and 'did not run' in m and 'BLOCKED: guard could not run' in m else 1)"; }
     stop_rc
     if [ "$rc" -eq 2 ] && grep -q "uv not found" "$NOUV/err"; then pass "the first stop without uv blocks, even with stop_hook_active true"; else fail "the first stop without uv blocks, even with stop_hook_active true (rc $rc)"; fi
     stop_rc
