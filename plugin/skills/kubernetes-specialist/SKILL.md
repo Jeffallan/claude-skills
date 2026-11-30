@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: infrastructure
   output-format: manifests
+  upstream-docs: https://kubernetes.io/docs/home/
+  baseline: "Kubernetes 1.35"
   related-skills: devops-engineer, cloud-architect, sre-engineer, terraform-engineer, security-reviewer, chaos-engineer
 ---
 
@@ -40,6 +42,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://kubernetes.io/docs/home/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Workloads | `references/workloads.md` | Deployments, StatefulSets, DaemonSets, Jobs, CronJobs |
 | Networking | `references/networking.md` | Services, Ingress, NetworkPolicies, DNS |
 | Configuration | `references/configuration.md` | ConfigMaps, Secrets, environment variables |
