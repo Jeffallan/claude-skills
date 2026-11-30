@@ -281,10 +281,14 @@ class EnsureUserIsAdmin
     }
 }
 
-// Register in app/Http/Kernel.php
-protected $middlewareAliases = [
-    'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
-];
+// Register in bootstrap/app.php
+use Illuminate\Foundation\Configuration\Middleware;
+
+->withMiddleware(function (Middleware $middleware) {
+    $middleware->alias([
+        'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+    ]);
+})
 
 // Use in routes
 Route::middleware('admin')->group(function () {
