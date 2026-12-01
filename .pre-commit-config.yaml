@@ -16,8 +16,11 @@ repos:
         entry: prettier --write --ignore-unknown
         language: node
         files: ^(site/|assets/).*\.(js|mjs|ts|css)$
+        # Keep at the prettier version site/package-lock.json resolves. The
+        # handbook sets that version, so bump this when a handbook update
+        # changes it; scripts/test-prettier-pin.sh fails until they match.
         additional_dependencies:
-          - prettier@3.5.3
+          - prettier@3.10.1
 
       - id: pyright
         name: pyright type check

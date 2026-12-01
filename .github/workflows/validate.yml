@@ -50,6 +50,8 @@ jobs:
         with:
           node-version: "22"
       - run: npm ci --prefix site
+      - name: Check that the prettier hook matches the site's prettier
+        run: bash scripts/test-prettier-pin.sh
       - uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1
       - name: Check Astro formatting
         run: cd site && npx prettier --plugin prettier-plugin-astro --check "src/**/*.astro"
