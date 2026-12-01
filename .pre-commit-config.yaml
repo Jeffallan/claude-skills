@@ -15,6 +15,8 @@ repos:
         name: prettier
         entry: prettier --write --ignore-unknown
         language: node
+        # Without a system npm, pre-commit installs Node itself; "lts" keeps it off pre-release builds.
+        language_version: lts
         files: ^(site/|assets/).*\.(js|mjs|ts|css)$
         # Keep at the prettier version site/package-lock.json resolves. The
         # handbook sets that version, so bump this when a handbook update
