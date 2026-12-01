@@ -3,7 +3,7 @@
 ## Standalone Component Pattern
 
 ```typescript
-import { Component, signal, computed, effect } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
