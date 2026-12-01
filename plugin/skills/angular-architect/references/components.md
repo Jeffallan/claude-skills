@@ -9,7 +9,6 @@ import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-user-profile',
-  standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './user-profile.component.html',
   styleUrl: './user-profile.component.scss',
@@ -40,7 +39,6 @@ import { Component, input, output, model } from '@angular/core';
 
 @Component({
   selector: 'app-search-box',
-  standalone: true,
   template: `
     <input
       [value]="query()"
@@ -90,7 +88,6 @@ export class ParentComponent {
 // Smart Component (Container)
 @Component({
   selector: 'app-users-container',
-  standalone: true,
   imports: [UserListComponent],
   template: `
     <app-user-list
@@ -125,8 +122,6 @@ export class UsersContainerComponent {
 // Dumb Component (Presentational)
 @Component({
   selector: 'app-user-list',
-  standalone: true,
-  imports: [CommonModule],
   template: `
     @if (loading()) {
       <div>Loading...</div>
@@ -153,7 +148,6 @@ export class UserListComponent {
 // Card component with multiple slots
 @Component({
   selector: 'app-card',
-  standalone: true,
   template: `
     <div class="card">
       <div class="card-header">
@@ -191,7 +185,6 @@ import { UserService } from './user.service';
 
 @Component({
   selector: 'app-user-dashboard',
-  standalone: true
 })
 export class UserDashboardComponent {
   // Modern inject() API
@@ -264,8 +257,6 @@ export class ModernControlFlowComponent {
 ```typescript
 @Component({
   selector: 'app-product-list',
-  standalone: true,
-  imports: [CommonModule],
   template: `
     @for (product of products(); track trackByProductId($index, product)) {
       <app-product-card [product]="product" />
@@ -285,7 +276,7 @@ export class ProductListComponent {
 
 ## Quick Reference
 
-| Pattern | Angular 17+ Approach |
+| Pattern | Angular 21+ Approach |
 |---------|---------------------|
 | Component | Standalone by default |
 | State | Signals (`signal()`, `computed()`) |

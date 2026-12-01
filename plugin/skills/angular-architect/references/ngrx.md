@@ -297,7 +297,6 @@ import {
 
 @Component({
   selector: 'app-users-list',
-  standalone: true,
   template: `
     @if (loading()) {
       <div>Loading...</div>
@@ -369,7 +368,6 @@ export class UsersFacade {
 // Usage in component
 @Component({
   selector: 'app-users',
-  standalone: true
 })
 export class UsersComponent {
   private facade = inject(UsersFacade);
