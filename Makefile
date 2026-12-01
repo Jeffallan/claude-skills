@@ -70,6 +70,7 @@ test: guard-check guard-test scripts-test
 	bash scripts/test-eval-intake.sh
 	bash scripts/test-eval-loop.sh
 	bash scripts/test-eval-severity.sh
+	bash scripts/test-prettier-pin.sh
 
 EXPECT_UPSTREAM ?= 0
 RETIRED ?= spec:reopen\|create-epic\|complete-sprint\|execute-ticket\|discovery:synthesize\|--roadmap\|commands/intake/
