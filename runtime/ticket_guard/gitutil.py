@@ -22,7 +22,15 @@ def require_path_segment(name: str, kind: str) -> str:
 
 
 def git(cwd: Path, *args: str, check: bool = True) -> str:
-    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
     if check and result.returncode != 0:
         raise GuardError(f"git {' '.join(args)} failed: {result.stderr.strip()}")
     return result.stdout.rstrip()  # keep leading spaces: porcelain status columns
@@ -34,6 +42,8 @@ def git_dir(cwd: Path) -> Path | None:
         cwd=cwd,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     return Path(result.stdout.strip()) if result.returncode == 0 else None
@@ -46,6 +56,8 @@ def common_git_dir(cwd: Path) -> Path | None:
         cwd=cwd,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     if result.returncode != 0:

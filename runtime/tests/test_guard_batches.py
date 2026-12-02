@@ -36,9 +36,16 @@ sys.exit(code)
 
 
 def fake_claude(tmp_path, monkeypatch, mode="ok"):
-    path = tmp_path / "claude"
-    path.write_text(FAKE.replace("PYTHON", sys.executable))
-    path.chmod(path.stat().st_mode | stat.S_IEXEC)
+    body = FAKE.replace("PYTHON", sys.executable)
+    if sys.platform == "win32":
+        py_path = tmp_path / "claude.py"
+        py_path.write_text(body, encoding="utf-8")
+        path = tmp_path / "claude.cmd"
+        path.write_text(f'@echo off\r\n"{sys.executable}" "{py_path}" %*\r\n', encoding="utf-8")
+    else:
+        path = tmp_path / "claude"
+        path.write_text(body, encoding="utf-8")
+        path.chmod(path.stat().st_mode | stat.S_IEXEC)
     log = tmp_path / "calls.jsonl"
     monkeypatch.setenv("FAKE_LOG", str(log))
     monkeypatch.setenv("FAKE_MODE", mode)

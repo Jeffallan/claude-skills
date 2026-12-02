@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import stat
 import sys
 
@@ -248,8 +249,15 @@ def test_gate_labels_a_ticket_blocked_during_a_run_as_blocked(git_repo, capsys, 
 
 
 def fake_tool(bin_dir, name, output, code=0):
+    body = f"#!{sys.executable}\nprint({output!r})\nraise SystemExit({code})\n"
+    if sys.platform == "win32":
+        py_path = bin_dir / f"{name}.py"
+        py_path.write_text(body, encoding="utf-8")
+        path = bin_dir / f"{name}.cmd"
+        path.write_text(f'@echo off\r\n"{sys.executable}" "{py_path}" %*\r\n', encoding="utf-8")
+        return str(path)
     path = bin_dir / name
-    path.write_text(f"#!{sys.executable}\nprint({output!r})\nraise SystemExit({code})\n")
+    path.write_text(body, encoding="utf-8")
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
     return str(path)
 
@@ -300,7 +308,7 @@ def test_metrics_json_names_each_tools_outcome(git_repo, capsys, monkeypatch, tm
     got = json.loads(capsys.readouterr().out)
     assert got["tools"] == {"jscpd": "missing", "knip": "no-files", "vulture": "missing", "lizard": "ran"}
     assert got["ran"] == ["lizard"] and got["missing"] == ["jscpd", "vulture"]
-    assert got["path"].endswith("review/metrics.md")
+    assert Path(got["path"]).as_posix().endswith("review/metrics.md")
     monkeypatch.setattr(metrics.shutil, "which", lambda name: None)
     assert main(["metrics", "demo", "--base", base, "--json"]) == 3
     got = json.loads(capsys.readouterr().out)

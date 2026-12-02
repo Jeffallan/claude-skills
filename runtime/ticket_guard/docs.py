@@ -109,13 +109,12 @@ def _ignored(cwd: Path, paths: list[str]) -> set[str]:
     if not paths:
         return set()
     out = subprocess.run(
-        ["git", "check-ignore", "--no-index", "--stdin"],
+        ["git", "check-ignore", "--no-index", "-z", "--stdin"],
         cwd=top(cwd),
-        input="\n".join(paths),
+        input="\0".join(paths).encode("utf-8"),
         capture_output=True,
-        text=True,
     ).stdout
-    return set(out.split())
+    return {item.decode("utf-8", errors="replace") for item in out.split(b"\0") if item}
 
 
 def _is_commit(cwd: Path, rev: str) -> bool:

@@ -194,9 +194,16 @@ def test_run_refuses_an_unquoted_shell_c_command(git_repo, capsys, phase, shell)
 
 
 def test_run_accepts_a_quoted_shell_string_and_sh_c_with_one_script(git_repo, capsys):
+    import shutil
+
     started(git_repo)
-    assert main(["run", "red", "--type", "stand-in", "--", "test -f docs/units.md && grep -q x docs/units.md"]) == 0
-    assert main(["run", "red", "--type", "stand-in", "--", "sh", "-c", "test -f docs/units.md"]) == 0
+    quoted_cmd = (
+        f'"{sys.executable}" -c '
+        '"import pathlib; p = pathlib.Path(\'docs/units.md\'); assert p.is_file() and b\'x\' in p.read_bytes()"'
+    )
+    assert main(["run", "red", "--type", "stand-in", "--", quoted_cmd]) == 0
+    if shutil.which("sh") is not None:
+        assert main(["run", "red", "--type", "stand-in", "--", "sh", "-c", "test -f docs/units.md"]) == 0
 
 
 def test_run_needs_a_marker(git_repo, capsys):

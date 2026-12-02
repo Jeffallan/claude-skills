@@ -428,7 +428,7 @@ def cmd_docs_check(args) -> int:
 
 
 def cmd_current_state(args) -> int:
-    print(f"wrote {currentstate.write(Path.cwd()).relative_to(top(Path.cwd()))}")
+    print(f"wrote {currentstate.write(Path.cwd()).relative_to(top(Path.cwd())).as_posix()}")
     return EXIT_OK
 
 
