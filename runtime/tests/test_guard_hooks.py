@@ -199,7 +199,7 @@ def test_run_accepts_a_quoted_shell_string_and_sh_c_with_one_script(git_repo, ca
     started(git_repo)
     quoted_cmd = (
         f'"{sys.executable}" -c '
-        '"import pathlib; p = pathlib.Path(\'docs/units.md\'); assert p.is_file() and b\'x\' in p.read_bytes()"'
+        "\"import pathlib; p = pathlib.Path('docs/units.md'); assert p.is_file() and b'x' in p.read_bytes()\""
     )
     assert main(["run", "red", "--type", "stand-in", "--", quoted_cmd]) == 0
     if shutil.which("sh") is not None:

@@ -59,7 +59,7 @@ def setup_config(git_repo, tmp_path, setup_exit=0):
     """A setup command that records where it ran, and a verify command that needs it."""
     seen = tmp_path / "setup-ran"
     setup = (
-        f'"{sys.executable}" -c "import os; open(\'ready\', \'w\');'
+        f"\"{sys.executable}\" -c \"import os; open('ready', 'w');"
         f" open({str(seen)!r}, 'a').write(os.getcwd() + '\\n');"
         f' raise SystemExit({setup_exit})"'
     )
