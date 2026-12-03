@@ -128,7 +128,15 @@ def _state(plan_file: Path) -> dict[str, str]:
 
 
 def _claude(cwd: Path, argv: list[str]) -> dict[str, Any]:
-    proc = subprocess.run(argv, cwd=top(cwd), capture_output=True, text=True, check=False)
+    proc = subprocess.run(
+        argv,
+        cwd=top(cwd),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
     try:
         data = json.loads(proc.stdout.strip().splitlines()[-1])
     except (IndexError, json.JSONDecodeError) as exc:

@@ -59,11 +59,11 @@ def setup_config(git_repo, tmp_path, setup_exit=0):
     """A setup command that records where it ran, and a verify command that needs it."""
     seen = tmp_path / "setup-ran"
     setup = (
-        f"{sys.executable} -c \"import os; open('ready', 'w');"
+        f"\"{sys.executable}\" -c \"import os; open('ready', 'w');"
         f" open({str(seen)!r}, 'a').write(os.getcwd() + '\\n');"
         f' raise SystemExit({setup_exit})"'
     )
-    verify = f"{sys.executable} -c \"import os; raise SystemExit(0 if os.path.exists('ready') else 3)\""
+    verify = f'"{sys.executable}" -c "import os; raise SystemExit(0 if os.path.exists(\'ready\') else 3)"'
     git_repo.write(
         ".claude/workflow-config.json",
         json.dumps({"setup": [setup], "verify": [verify]}),
@@ -308,7 +308,8 @@ def test_tamper_scan_refuses_reasons_in_goal_mode(git_repo, capsys):
 
 
 def test_rerun_spec_runs_without_a_marker_and_records_under_the_spec(git_repo, capsys):
-    git_repo.write(".claude/workflow-config.json", json.dumps({"verify": [" ".join(PYTEST)]}))
+    verify_cmd = f'"{PYTEST[0]}" ' + " ".join(PYTEST[1:])
+    git_repo.write(".claude/workflow-config.json", json.dumps({"verify": [verify_cmd]}))
     git_repo.commit("config")
     assert marker.read(git_repo.root) is None
     assert main(["rerun", "--spec", "demo"]) == 0
