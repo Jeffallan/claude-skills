@@ -82,3 +82,44 @@ def git_repo(tmp_path, monkeypatch) -> GitRepo:
     for name in ("CLAUDE_SESSION_ID", "CLAUDE_CODE_SESSION_ID"):  # a run inside Claude Code has one set
         monkeypatch.delenv(name, raising=False)
     return repo
+
+
+# --- intake:testing-setup: safety guard and the integration layer's helper ---
+
+LOCAL_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+PYZ = Path(__file__).resolve().parents[2] / "plugin" / "runtime" / "guard.pyz"
+
+
+def refuse_non_local(address: object) -> None:
+    """Raise unless a socket address is a loopback host; an address of unknown shape counts as not local."""
+    host = address[0] if isinstance(address, tuple) and address else None
+    if host not in LOCAL_HOSTS:
+        raise RuntimeError(f"BLOCKED by the intake safety guard: tests may only reach local hosts, not {address!r}")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def safety_guard():
+    """Fail closed on any network connection a test makes to a non-local host.
+
+    shortcut: covers this Python process only, not the programs a test starts (git, a fake claude); upgrade to a
+    network namespace if a test ever starts a real client.
+    """
+    import socket
+
+    real = socket.socket.connect
+
+    def connect(self, address):
+        if self.family != getattr(socket, "AF_UNIX", None):
+            refuse_non_local(address)
+        return real(self, address)
+
+    socket.socket.connect = connect
+    yield
+    socket.socket.connect = real
+
+
+def guard_cli(*args: str, cwd: Path, stdin: str | None = None) -> subprocess.CompletedProcess[str]:
+    """Run the shipped archive the way the hooks and commands do: a separate process, `guard <args>`."""
+    import sys
+
+    return subprocess.run([sys.executable, str(PYZ), *args], cwd=cwd, input=stdin, capture_output=True, text=True)

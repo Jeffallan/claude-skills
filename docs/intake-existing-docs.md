@@ -1,0 +1,70 @@
+---
+command: intake:existing-docs
+verified: 4ce3681
+sources: []
+related: []
+---
+# Existing Docs
+
+The project tracked 95 Markdown docs outside `plugin/` and `site/` before intake. Most of them explain the plugin to its users. A few (`CLAUDE.md`, `CONTRIBUTING.md`, `evals/README.md`, `docs/local_skill_development.md`) explain this repository to the people who maintain it, and the intake docs link to those where they already cover a topic.
+
+The 550 files under `plugin/` (skills, commands, references, agents) are the product this repository ships. Intake treats them as source and does not list them here. The exception is `plugin/README.md`, the plugin's own readme.
+
+## Inventory
+
+A row covers one doc, or one folder whose docs share a purpose. "Claims checked" counts the claims about this repository that were compared with the code. Usage instructions for an installed plugin were not counted.
+
+| Doc | Topics covered | Coverage | Claims checked | Wrong (finding ids) | Unverified |
+|-----|----------------|----------|----------------|---------------------|------------|
+| `README.md` | features, onboarding | partial | 4 | none | 0 |
+| `QUICKSTART.md` | onboarding (plugin users) | mention | 0 | none | 0 |
+| `CONTRIBUTING.md` | onboarding, configuration (lint and format) | partial | 9 | none | 0 |
+| `CLAUDE.md` | file tree, configuration (release, stamping), glossary (frontmatter fields) | partial | 9 | F-001 | 1 |
+| `MODELCLAUDE.md` | none (a template users copy) | none | 0 | none | 0 |
+| `SKILLS_GUIDE.md` | features (the skill catalogue) | partial | 1 | none | 0 |
+| `ROADMAP.md` | none (plans) | none | 0 | none | 0 |
+| `plugin/README.md` | features, security (what the plugin reads, writes and runs) | partial | 3 | none | 1 |
+| `evals/README.md`, `evals/*/EVAL.md`, `evals/intake/SEVERITY.md` | features (the eval scorers), configuration (`eval.json`) | partial | 15 | none | 0 |
+| `docs/WORKFLOW_COMMANDS.md` | features, user flow (the workflow commands) | partial | 1 | none | 0 |
+| `docs/workflow/*.md` (39 files) | features, user flow (one page per command or phase) | partial | 0 | none | 0 |
+| `docs/INTAKE.md`, `docs/GOAL_RUNS.md`, `docs/COMMON_GROUND.md` | features, security (the guard hooks) | partial | 2 | none | 0 |
+| `docs/TRACKER_SETUP.md`, `docs/ATLASSIAN_MCP_SETUP.md` | integrations (trackers a plugin user connects), configuration | partial | 0 | none | 0 |
+| `docs/local_skill_development.md` | onboarding (running a working copy) | partial | 3 | none | 0 |
+| `docs/SUPPORTED_AGENTS.md`, `docs/CODE_REVIEW_SKILL.md` | features | mention | 0 | none | 0 |
+| `docs/v0.5.0-*.md`, `docs/ideas/`, `docs/prompts/`, `docs/skill-ideas/`, `docs/specs/` | none (planning notes and history) | none | 0 | none | 0 |
+| `examples/*.md`, `research/*.md`, `specs/*.md` | none (examples, research, old specs) | none | 0 | none | 0 |
+| `.claude/old-commands/legacy/*.md` | none (retired commands) | none | 0 | none | 0 |
+
+`guard docs-check` lists three owner docs, `docs/WORKFLOW_COMMANDS.md`, `docs/v0.5.0-restructure-plan.md` and `docs/workflow/spec-complete.md`. Each one shows the citation format with a placeholder (the literal words path and symbol, or a file under src/ that only exists in the example), which the check reads as a citation into this repository. They are examples for plugin users and no finding was raised. The check exits 1 on this repository for that reason alone.
+
+`docs/specs/` already exists and holds planning notes. The baseline spec that `intake:create-system-description` writes goes under the same folder.
+
+## Coverage gaps
+
+| Intake topic | Covered by | What the intake doc must add |
+|--------------|------------|------------------------------|
+| Data model | nothing | The files the guard and the scorers read and write |
+| File tree | `CLAUDE.md` (mentions) | The whole map |
+| Integrations | `docs/TRACKER_SETUP.md` (for plugin users) | What this repository's own code and CI call |
+| API | nothing | The guard's commands and hook entry points |
+| User model | nothing | Whether the code has accounts at all |
+| Features | `README.md`, `docs/WORKFLOW_COMMANDS.md` (the product) | What the repository's own code does |
+| Glossary | `CLAUDE.md` (frontmatter fields) | The repository's terms |
+| Security | `plugin/README.md`, `docs/GOAL_RUNS.md` | The controls in the code |
+| Authorization | nothing | Whether any exists |
+| User flow | `docs/WORKFLOW_COMMANDS.md`, `docs/workflow/` | The maintainer's flows |
+| Configuration | `CLAUDE.md`, `CONTRIBUTING.md` | Every setting the code reads |
+| Analytics | nothing | Whether any exists |
+| Onboarding | `CONTRIBUTING.md`, `docs/local_skill_development.md` | The index of the intake docs |
+
+## Unverified claims
+
+| Doc | Claim | Why no code can settle it |
+|-----|-------|---------------------------|
+| `CLAUDE.md` | "Marketplace users get whatever `main` holds when they update" | It describes how the Claude Code marketplace behaves, which this repository does not hold |
+| `plugin/README.md` | "The plugin itself sends nothing anywhere" | Checked for the guard runtime in `intake:document-integrations`; the Markdown skills cannot be checked by reading code |
+
+## Accuracy audit
+
+- 2026-11-28, at 4ce3681. Re-read the one Wrong row: F-001 exists in the tracker, `plugin/agents/` exists with eight files, and the quoted sentence matches `CLAUDE.md` ("Plugin Folder") as written. The claims counted as holding were checked against `Makefile`, `.pre-commit-config.yaml`, `.github/workflows/validate.yml`, `plugin/hooks/hooks.json`, `.claude-plugin/marketplace.json`, `version.json`, `scripts/` and `plugin/agents/`. Findings raised: F-001.
+- 2026-12-03, at a5d98bc, after the merge with `main`: the one Wrong row is history. F-001 was fixed in f0bd7ca, and the list in `CLAUDE.md` now names `agents/`. The inventory was not re-checked.

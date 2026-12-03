@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Repo: docs for this repository's own code, written by running `/intake` on it and indexed in `docs/README.md`: a system description, the guard's command inventory and data model, an authorization matrix, security notes, configuration, integrations and a glossary. `docs/intake-findings.md` tracks the 13 findings of that run; all are fixed on `main`, two with a stated limit. Regression tests for the findings and for the access matrix sit in `runtime/tests/test_intake_*.py` and `scripts/tests/test_intake_*.py`. None of this ships in the plugin
 - playwright-recording-processor: a new quality skill that turns raw Playwright codegen recordings into tests. It trims a recording at a marker URL, sorts it into a happy-path or bug-reproduction flow, swaps in the project's auth fixture and adds assertions; bug reproductions attach a `diagnostic-report` and a failure screenshot. Brings the pack to 72 skills and 396 reference files (#372, closing #175)
 
 ### Changed

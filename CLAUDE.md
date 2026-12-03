@@ -331,6 +331,12 @@ The plugin ships from the `plugin/` folder on `main`: `.claude-plugin/marketplac
 
 ---
 
+## Codebase Docs
+
+The docs for this repository's own code (the guard runtime, the scripts and the site) are indexed in [docs/README.md](docs/README.md). Known problems and open questions are in [docs/intake-findings.md](docs/intake-findings.md).
+
+---
+
 ## Attribution
 
 Behavioral patterns and process discipline adapted from:
