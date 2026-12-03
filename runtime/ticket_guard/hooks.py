@@ -148,7 +148,7 @@ def pre_tool_use(payload: dict[str, Any]) -> str | None:
     data = marker.for_hook(cwd, payload.get("session_id", ""))
     key = EDIT_TOOLS.get(payload.get("tool_name", ""))
     # Checked before the repo-relative path: a linked worktree's guard folders lie outside its tree.
-    # shortcut: edit tools only, a shell write is not seen here; the launch permission rules cover Bash.
+    # shortcut: edit tools only, a shell write is not seen here and no launch rule names these files; upgrade when Bash targets can be judged.
     if data and key and data["mode"] == "goal" and _guard_file(cwd, (payload.get("tool_input") or {}).get(key, "")):
         return _decision(
             "deny",
