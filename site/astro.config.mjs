@@ -58,36 +58,6 @@ export default defineConfig({
             title: 'LLM-friendly content',
           },
         },
-        {
-          tag: 'script',
-          attrs: {
-            type: 'module',
-          },
-          content: `
-            import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
-            mermaid.initialize({ startOnLoad: false, theme: 'dark' });
-
-            function renderMermaid() {
-              document.querySelectorAll('pre[data-language="mermaid"]').forEach((pre, i) => {
-                const lines = pre.querySelectorAll('.ec-line');
-                const code = Array.from(lines).map(line => line.textContent).join('\\n');
-                const div = document.createElement('div');
-                div.className = 'mermaid';
-                div.id = 'mermaid-' + i;
-                div.textContent = code;
-                const block = pre.closest('.expressive-code');
-                // Expressive Code puts its one stylesheet and script inside the first
-                // code block on the page. Keep them when that block is a diagram.
-                block.querySelectorAll('link, script').forEach((el) => document.head.append(el));
-                block.replaceWith(div);
-              });
-              mermaid.run();
-            }
-
-            renderMermaid();
-            document.addEventListener('astro:page-load', renderMermaid);
-          `,
-        },
       ],
       components: {
         SocialIcons: './src/components/SocialIcons.astro',
