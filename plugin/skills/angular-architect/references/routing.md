@@ -126,7 +126,7 @@ export const canDeactivateGuard: CanDeactivateFn<FormComponent> = (component) =>
 
 ```typescript
 // resolvers/user.resolver.ts
-import { inject } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { ResolveFn } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { User } from '../models/user.model';
@@ -145,7 +145,7 @@ export const userResolver: ResolveFn<User | null> = (route, state) => {
 @Component({
   selector: 'app-user-detail',
   template: `
-    @if (user) {
+    @if (user(); as user) {
       <h1>{{ user.name }}</h1>
     } @else {
       <p>User not found</p>
