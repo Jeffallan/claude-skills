@@ -1,18 +1,26 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Lite envelope",
-  "description": "Hand-written notes and published content (D-005). Keys are snake_case (D-010); a field that does not apply is left out, never written empty (D-027). Unknown fields are allowed.",
+  "description": "Hand-written notes and published content (D-005). Keys are snake_case (D-010); a field that does not apply is left out, never written empty (D-027), except that the link fields informs, depends_on and constrained_by may be [] (D-049). Unknown fields are allowed.",
   "type": "object",
   "required": ["id", "type", "created", "updated"],
   "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
-  "patternProperties": { "": { "not": { "enum": ["", null, []] } } },
+  "patternProperties": { "^(?!(informs|depends_on|constrained_by)$)": { "not": { "enum": ["", null, []] } } },
   "properties": {
     "id": { "type": "string", "description": "Stable identifier; a slug or hash" },
     "type": { "type": "string" },
     "created": { "$ref": "#/$defs/date" },
-    "updated": { "$ref": "#/$defs/date" }
+    "updated": { "$ref": "#/$defs/date" },
+    "informs": { "$ref": "#/$defs/links", "description": "Ids of records this one informs" },
+    "depends_on": { "$ref": "#/$defs/links", "description": "Ids of records this one depends on" },
+    "constrained_by": { "$ref": "#/$defs/links", "description": "Ids of records that constrain this one" }
   },
   "$defs": {
+    "links": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Ids of other records; [] means none (D-049)"
+    },
     "date": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})?)?$",
