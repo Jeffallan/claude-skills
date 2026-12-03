@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - playwright-recording-processor: a new quality skill that turns raw Playwright codegen recordings into tests. It trims a recording at a marker URL, sorts it into a happy-path or bug-reproduction flow, swaps in the project's auth fixture and adds assertions; bug reproductions attach a `diagnostic-report` and a failure screenshot. Brings the pack to 72 skills and 396 reference files (#372, closing #175)
 
 ### Changed
+- Handbook: updated to v0.7.0. The lite note schema accepts `informs`, `depends_on` and `constrained_by` as lists of record ids, which may be empty (#413)
 - Ticket guard: git output that is not valid UTF-8 stops the command with an error again, a correction after #418. With the bytes replaced, `guard block` on a diff holding such text reset the files and saved a patch that could not be applied, so the ticket's uncommitted work was lost. The test of a quoted shell string with `&&` is back for systems that have `sh`
 - CI: a new job runs `make test` on every pull request: the guard archive check, the guard's and the scripts' pytest suites and the shell suites. Before, no workflow ran them, so a stale `guard.pyz` or a broken guard test could reach `main` (#415, closing #388)
 - laravel-specialist: the baseline moves from Laravel 10+ to Laravel 12+, the oldest major still getting security fixes. The Post model template uses the `#[Scope]` attribute (Laravel 12.4) and the `casts()` method, and the job template uses the single `Illuminate\Foundation\Queue\Queueable` trait (#374, closing #351)
@@ -28,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Workflow: a goal run that meets unreadable guard state ends with `BLOCKED: guard state unreadable` and the file's name. The hook message says so, the `/goal` lines in `launch.md` and `guard run-batches` accept that stop, and the goal prompt template and the unattended rules list it. Without it the goal condition had no exit and a run looped until Claude Code's limit ended it with an empty result
 
 ### Fixed
+- angular-architect: two reference examples compile. The `UserDetailComponent` template in `routing.md` calls its signal input (`@if (user(); as user)`) and the block imports `Component` and `input`; the first example in `components.md` imports `ChangeDetectionStrategy` (#412, closing #409)
+- Docs site: mermaid is bundled with the site at an exact version, 11.17.2, instead of loaded from a CDN by major version only. Diagrams look the same, and a page without a diagram no longer downloads mermaid (#417, closing #390)
 - Ticket guard: a `.claude/workflow-config.json` that does not parse no longer makes the hooks stand down while a ticket is in progress. They treat it as unreadable guard state: edits are denied and a stop is blocked once, with a message naming the file. Before, the hook printed an error and let the call through, so a frozen test was unprotected for as long as the file stayed broken
 - Ticket guard: in goal mode the edit hook denies writes to the guard's own files, the worktree's `ticket-guard/` folder and the shared one that holds owner decisions. Only guard commands write them. The hook covers edit tools; the launch permission rules still cover Bash
 - Ticket guard: the guard and its test suite work on Windows. Git and `claude` output is decoded as UTF-8 instead of the system code page, paths go to `git check-ignore` separated by NUL bytes (a path with a space was split in two before), and `guard current-state` prints its path with forward slashes (#418)
@@ -73,6 +76,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - @ADAMAMZAR: Pinned the prettier commit hook to the site's prettier version and added a check that keeps them in step (#411)
 - @ADAMAMZAR: Added the CI job that runs `make test` (#415)
 - @dheerajc8073: Made the ticket guard and its tests work on Windows (#418)
+- @Beehtrix: Fixed the two angular-architect examples that did not compile (#412)
+- @ADAMAMZAR: Bundled mermaid with the docs site at a pinned version (#417)
+- @dheerajc8073: Also sent a fix for the mermaid CDN import (#416)
 
 ## [0.5.3] - 2026-11-28
 
