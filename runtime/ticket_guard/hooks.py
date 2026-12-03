@@ -11,7 +11,7 @@ from typing import Any
 
 from ticket_guard import evidence, marker, runs, settings
 from ticket_guard.errors import GuardError
-from ticket_guard.gitutil import git, guard_dir, top
+from ticket_guard.gitutil import common_guard_dir, git, guard_dir, top
 from ticket_guard.specstatus import default_branch
 
 EDIT_TOOLS = {
@@ -137,7 +137,24 @@ def post_tool_use(payload: dict[str, Any]) -> str | None:
     return None
 
 
+def _guard_file(cwd: Path, file_path: str) -> bool:
+    """Whether an edit targets the guard's own state: this worktree's folder or the shared one."""
+    path = (Path(cwd) / file_path).resolve()  # an absolute file_path replaces cwd
+    return any(path.is_relative_to(d.resolve()) for d in (guard_dir(cwd), common_guard_dir(cwd)))
+
+
 def pre_tool_use(payload: dict[str, Any]) -> str | None:
+    cwd = project_dir(payload)
+    data = marker.for_hook(cwd, payload.get("session_id", ""))
+    key = EDIT_TOOLS.get(payload.get("tool_name", ""))
+    # Checked before the repo-relative path: a linked worktree's guard folders lie outside its tree.
+    # shortcut: edit tools only, a shell write is not seen here; the launch permission rules cover Bash.
+    if data and key and data["mode"] == "goal" and _guard_file(cwd, (payload.get("tool_input") or {}).get(key, "")):
+        return _decision(
+            "deny",
+            f"goal mode: the guard's files are written only by guard commands (ticket {data['ticket']}). "
+            "If the guard's state is wrong, end your turn with a BLOCKED: line that says so.",
+        )
     target = _edit_target(payload)
     if target is None:
         return None

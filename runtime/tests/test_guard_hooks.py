@@ -523,3 +523,36 @@ def test_summary_names_the_amended_tests(git_repo, capsys, monkeypatch):
     notes, missing = boundary.summary(git_repo.root)
     assert not [m for m in missing if m.startswith("GREEN")]
     assert "tests amended after RED with approval: tests/test_sub.py" in notes
+
+
+# The guard's own state --------------------------------------------------------------
+
+
+def _edit(path, tool="Write", session="s1"):
+    return {"session_id": session, "tool_name": tool, "tool_input": {"file_path": str(path)}}
+
+
+@pytest.mark.parametrize("name", ["marker.json", "decisions.jsonl", "evidence/T1.jsonl"])
+def test_a_goal_run_cannot_edit_the_guards_own_files(git_repo, capsys, monkeypatch, name):
+    started(git_repo)
+    code, out = hook(capsys, monkeypatch, "pre-tool-use", {**_edit(git_repo.guard / name), "cwd": str(git_repo.root)})
+    decision = json.loads(out)["hookSpecificOutput"]
+    assert (code, decision["permissionDecision"]) == (0, "deny")
+    assert "written only by guard commands" in decision["permissionDecisionReason"]
+
+
+def test_a_goal_run_in_a_linked_worktree_cannot_edit_the_shared_guard_files(git_repo, tmp_path, capsys, monkeypatch):
+    wt2 = tmp_path / "wt2"
+    git_repo.git("worktree", "add", "-q", "-b", "feat/wt2", str(wt2))
+    marker.start(wt2, "demo", "T1", "goal")
+    marker.claim(wt2, "s1")
+    monkeypatch.chdir(wt2)
+    for target in (git_repo.guard / "decisions.jsonl", marker.path(wt2)):
+        _, out = hook(capsys, monkeypatch, "pre-tool-use", {**_edit(target), "cwd": str(wt2)})
+        assert json.loads(out)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_an_attended_session_may_edit_the_guards_files(git_repo, capsys, monkeypatch):
+    started(git_repo, "attended")
+    payload = {**_edit(git_repo.guard / "decisions.jsonl"), "cwd": str(git_repo.root)}
+    assert hook(capsys, monkeypatch, "pre-tool-use", payload) == (0, "")

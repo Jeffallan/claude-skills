@@ -123,3 +123,34 @@ def test_stop_is_blocked_once_per_unreadable_state_then_let_through(git_repo, ca
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
     assert main(["hook", "stop"]) == 0
     assert json.loads(capsys.readouterr().out)["decision"] == "block"
+
+
+def test_pre_tool_use_denies_edits_when_the_workflow_config_does_not_parse(git_repo, capsys, monkeypatch):
+    marker.start(git_repo.root, "demo", "T1", "goal")
+    marker.claim(git_repo.root, "s1")
+    git_repo.write(".claude/workflow-config.json", "{not json")
+    payload = {
+        "session_id": "s1",
+        "cwd": str(git_repo.root),
+        "tool_name": "Edit",
+        "tool_input": {"file_path": str(git_repo.root / "tests/test_app.py")},
+    }
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
+    assert main(["hook", "pre-tool-use"]) == 0
+    decision = json.loads(capsys.readouterr().out)["hookSpecificOutput"]
+    assert decision["permissionDecision"] == "deny"
+    assert "workflow-config.json" in decision["permissionDecisionReason"]
+
+
+def test_stop_blocks_when_green_fails_and_the_workflow_config_does_not_parse(git_repo, capsys, monkeypatch):
+    marker.start(git_repo.root, "demo", "T1", "goal")
+    marker.claim(git_repo.root, "s1")
+    git_repo.write("tests/test_sub.py", "def test_sub():\n    assert False\n")
+    failing = "import sys; print('FAILED tests/test_sub.py::test_sub'); sys.exit(1)"
+    assert main(["run", "red", "--", sys.executable, "-c", failing]) == 0
+    git_repo.write(".claude/workflow-config.json", "{not json")
+    capsys.readouterr()
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"session_id": "s1", "cwd": str(git_repo.root)})))
+    assert main(["hook", "stop"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["decision"] == "block" and "workflow-config.json" in out["reason"]

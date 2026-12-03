@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ticket_guard.errors import GuardError
+from ticket_guard.errors import CorruptGuardFile
 from ticket_guard.gitutil import require_path_segment, top
 
 CONFIG = ".claude/workflow-config.json"
@@ -29,7 +29,8 @@ def load(cwd: Path) -> dict[str, Any]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        raise GuardError(f"{CONFIG} does not parse: {exc}") from exc
+        # Corrupt, not a plain error: the hooks fail safe on it instead of standing down.
+        raise CorruptGuardFile(f"{path} does not parse: {exc}") from exc
     return data if isinstance(data, dict) else {}
 
 
