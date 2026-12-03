@@ -203,6 +203,8 @@ def test_run_accepts_a_quoted_shell_string_and_sh_c_with_one_script(git_repo, ca
     )
     assert main(["run", "red", "--type", "stand-in", "--", quoted_cmd]) == 0
     if shutil.which("sh") is not None:
+        # The only test of one quoted string that holds a shell operator.
+        assert main(["run", "red", "--type", "stand-in", "--", "test -f docs/units.md && grep -q x docs/units.md"]) == 0
         assert main(["run", "red", "--type", "stand-in", "--", "sh", "-c", "test -f docs/units.md"]) == 0
 
 

@@ -201,3 +201,22 @@ def test_block_question_refuses_without_an_open_questions_table(git_repo, capsys
     assert "Open questions" in capsys.readouterr().err
     assert rows(git_repo)["T3"][1] == "Pending"
     assert git_repo.head() == before
+
+
+def test_block_never_discards_work_it_could_not_save(git_repo, capsys):
+    """A diff holding bytes that are not UTF-8 cannot be saved as text; the work must stay in place."""
+    legacy = git_repo.root / "src/legacy.py"
+    legacy.write_bytes(b"# caf\xe9\nX = 1\n")
+    git_repo.commit("a Latin-1 source file")
+    marker.start(git_repo.root, "demo", "T1", "goal")
+    work = b"# caf\xe9 au lait\nX = 2\n"
+    legacy.write_bytes(work)
+
+    try:
+        code = main(["block", "T1", "stuck"])
+    except UnicodeDecodeError:
+        code = None
+
+    if code == 0:  # block claimed success, so its patch must bring the work back
+        git_repo.git("apply", str(git_repo.guard / "blocked" / "T1.patch"))
+    assert legacy.read_bytes() == work

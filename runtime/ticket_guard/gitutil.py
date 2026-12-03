@@ -22,13 +22,13 @@ def require_path_segment(name: str, kind: str) -> str:
 
 
 def git(cwd: Path, *args: str, check: bool = True) -> str:
+    # Strict UTF-8: a replaced byte would give `block` a patch that cannot restore the work it resets.
     result = subprocess.run(
         ["git", *args],
         cwd=cwd,
         capture_output=True,
         text=True,
         encoding="utf-8",
-        errors="replace",
         check=False,
     )
     if check and result.returncode != 0:
@@ -43,7 +43,6 @@ def git_dir(cwd: Path) -> Path | None:
         capture_output=True,
         text=True,
         encoding="utf-8",
-        errors="replace",
         check=False,
     )
     return Path(result.stdout.strip()) if result.returncode == 0 else None
@@ -57,7 +56,6 @@ def common_git_dir(cwd: Path) -> Path | None:
         capture_output=True,
         text=True,
         encoding="utf-8",
-        errors="replace",
         check=False,
     )
     if result.returncode != 0:
