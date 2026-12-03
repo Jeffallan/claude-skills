@@ -174,7 +174,7 @@ describe('RxJS Operators', () => {
   it('should delay emissions', () => {
     testScheduler.run(({ cold, expectObservable }) => {
       const source$ = cold('--a--b--|', { a: 1, b: 2 });
-      const expected = '    ----a--b--|';
+      const expected = '22ms a 2ms (b|)';
       const result$ = source$.pipe(delay(20));
 
       expectObservable(result$).toBe(expected, { a: 1, b: 2 });
