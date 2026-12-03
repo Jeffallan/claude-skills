@@ -296,14 +296,14 @@ flowchart TD
     P2 --> I1[Access token: 15min]
     P2 --> I2[Refresh token: 7 days]
 
-    style D1 fill:#ffcc00,stroke:#333
-    style D2 fill:#ffcc00,stroke:#333
-    style P1 fill:#90EE90,stroke:#333
-    style P2 fill:#90EE90,stroke:#333
-    style A1 fill:#cccccc,stroke:#333
-    style U1 fill:#FFB366,stroke:#333
-    style I1 fill:#87CEEB,stroke:#333
-    style I2 fill:#87CEEB,stroke:#333
+    style D1 fill:#ffcc00,stroke:#333,color:#111
+    style D2 fill:#ffcc00,stroke:#333,color:#111
+    style P1 fill:#90EE90,stroke:#333,color:#111
+    style P2 fill:#90EE90,stroke:#333,color:#111
+    style A1 fill:#cccccc,stroke:#333,color:#111
+    style U1 fill:#FFB366,stroke:#333,color:#111
+    style I1 fill:#87CEEB,stroke:#333,color:#111
+    style I2 fill:#87CEEB,stroke:#333,color:#111
 ```
 
 ### Node Colors
