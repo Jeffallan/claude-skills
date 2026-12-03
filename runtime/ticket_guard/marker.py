@@ -73,6 +73,31 @@ def _dirty(cwd: Path, spec: str) -> list[str]:
     return [line for line in lines if line[3:] != plan.as_posix()]
 
 
+def refuse_goal_session(cwd: Path, data: dict[str, Any], action: str, way_out: str) -> None:
+    """Refuse a session that ran this ticket in goal mode when it tries to lift the mode itself.
+
+    The edit hook's goal-mode denies hang on the marker, so the session they bind must not resume it as
+    attended or clear it mid-ticket. The owner does either from another session or a terminal.
+
+    shortcut: the session id comes from the caller's environment, so this stops a run that follows the
+    commands, not one that hides its id; upgrade when Claude Code can attest the session to a command.
+    """
+    if data["mode"] != "goal":
+        return
+    sessions, goal = {data.get("session_id")}, False
+    for rec in evidence.records(cwd, data["ticket"]):
+        if rec["event"] in ("marker_start", "marker_resume"):
+            goal = rec.get("mode") == "goal"
+        elif rec["event"] != "marker_claim":
+            continue
+        if goal:
+            sessions |= {rec.get("session_id"), *rec.get("caller_sessions", [])}
+    mine = sorted(set(caller_sessions()) & (sessions - {None, ""}))
+    if mine:
+        evidence.append(cwd, data["ticket"], "marker_refused", action=action, sessions=mine)
+        raise GuardError(f"{action} is refused: this session runs ticket {data['ticket']} in goal mode; {way_out}")
+
+
 def start(cwd: Path, spec: str, ticket: str, mode: str) -> dict[str, Any]:
     """Write the marker for a clean start, or resume the same ticket on the same branch."""
     require_path_segment(spec, "spec")
@@ -82,6 +107,10 @@ def start(cwd: Path, spec: str, ticket: str, mode: str) -> dict[str, Any]:
     current = read(cwd)
     if current is not None:
         if current["ticket"] == ticket and current["branch"] == branch(cwd):
+            if mode != "goal":
+                refuse_goal_session(
+                    cwd, current, f"a resume in {mode} mode", "the owner resumes it from another session"
+                )
             data = update(cwd, session_id="", claimed_at=None, mode=mode)
             evidence.append(cwd, ticket, "marker_resume", mode=mode, caller_sessions=caller_sessions())
             return data
@@ -141,10 +170,21 @@ def for_hook(cwd: Path, session_id: str) -> dict[str, Any] | None:
     return data if data["session_id"] == session_id else None
 
 
-def clear(cwd: Path) -> dict[str, Any] | None:
+def clear(cwd: Path, by_command: bool = False) -> dict[str, Any] | None:
+    """Remove the marker. `by_command` is the bare `guard marker clear`, which ticket:complete runs after the commit."""
     data = read(cwd)
     if data is None:
         return None
+    if by_command and not git(
+        cwd, "log", "--format=%H", "--grep", f"^Ticket: {data['ticket']}$", f"{data['start_sha']}..HEAD"
+    ):
+        refuse_goal_session(
+            cwd,
+            data,
+            "guard marker clear",
+            f"no commit carries `Ticket: {data['ticket']}` since the ticket started. "
+            "Finish it with ticket:complete or run `guard block`; the owner clears a stale marker from another session",
+        )
     evidence.append(cwd, data["ticket"], "marker_clear")
     path(cwd).unlink()
     return data

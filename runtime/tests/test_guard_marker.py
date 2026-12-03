@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 import json
 
 import pytest
-from ticket_guard import marker
+from ticket_guard import evidence, marker
 from ticket_guard.__main__ import main
 from ticket_guard.errors import GuardError
 
@@ -131,3 +131,60 @@ def test_cli_outside_a_git_repo_exits_2(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     assert main(["marker", "status"]) == 2
     assert "not a git repository" in capsys.readouterr().err
+
+
+# A goal session cannot lift its own goal mode -----------------------------------------
+
+RESUME_ATTENDED = ["marker", "start", "demo", "T1", "--mode", "attended"]
+
+
+def _goal_run(monkeypatch, session="goal-1"):
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", session)
+    assert main(["marker", "start", "demo", "T1", "--mode", "goal"]) == 0
+
+
+def test_a_goal_session_cannot_resume_its_ticket_as_attended(git_repo, capsys, monkeypatch):
+    _goal_run(monkeypatch)
+    assert main(RESUME_ATTENDED) == 1
+    assert "the owner resumes it from another session" in capsys.readouterr().err
+    assert marker.read(git_repo.root)["mode"] == "goal"
+    assert evidence.records(git_repo.root, "T1")[-1]["event"] == "marker_refused"
+
+
+def test_the_session_the_hooks_claimed_a_goal_marker_for_cannot_resume_it_as_attended(git_repo, capsys, monkeypatch):
+    marker.start(git_repo.root, "demo", "T1", "goal")
+    marker.claim(git_repo.root, "s1")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s1")
+    assert main(RESUME_ATTENDED) == 1
+
+
+@pytest.mark.parametrize("owner", ["owner-1", None], ids=["another session", "a terminal"])
+def test_the_owner_resumes_a_goal_ticket_as_attended(git_repo, capsys, monkeypatch, owner):
+    _goal_run(monkeypatch)
+    if owner:
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", owner)
+    else:
+        monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")
+    assert main(RESUME_ATTENDED) == 0
+    assert marker.read(git_repo.root)["mode"] == "attended"
+
+
+def test_a_goal_session_cannot_clear_its_marker_before_the_ticket_commit(git_repo, capsys, monkeypatch):
+    _goal_run(monkeypatch)
+    assert main(["marker", "clear"]) == 1
+    assert "no commit carries `Ticket: T1`" in capsys.readouterr().err
+    assert marker.read(git_repo.root) is not None
+
+
+def test_a_goal_session_clears_its_marker_after_the_ticket_commit(git_repo, capsys, monkeypatch):
+    _goal_run(monkeypatch)
+    git_repo.write("src/app.py", "def add(a, b):\n    return b + a\n")
+    git_repo.commit("fix(app): swap the operands\n\nTicket: T1")
+    assert main(["marker", "clear"]) == 0
+    assert marker.read(git_repo.root) is None
+
+
+def test_the_owner_clears_a_goal_marker_from_another_session(git_repo, capsys, monkeypatch):
+    _goal_run(monkeypatch)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "owner-1")
+    assert main(["marker", "clear"]) == 0

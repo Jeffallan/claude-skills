@@ -1,6 +1,8 @@
 """Owner decisions are recorded only by a session that never held a goal-mode marker in this clone."""
 
 import json
+import os
+from unittest import mock
 
 import pytest
 from ticket_guard import evidence, marker
@@ -20,9 +22,15 @@ def _decisions(repo) -> list[dict]:
     return [json.loads(line) for line in store.read_text().splitlines()] if store.is_file() else []
 
 
+def _end(ending: str) -> None:
+    """The owner ends the marker from their own session: a goal session may not lift its own goal mode."""
+    with mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "owner-ending"}):
+        assert main(ENDINGS[ending]) == 0
+
+
 def _goal_marker_then(ending: str) -> None:
     assert main(["marker", "start", "demo", "T1", "--mode", "goal"]) == 0
-    assert main(ENDINGS[ending]) == 0
+    _end(ending)
 
 
 @pytest.mark.parametrize("ending", ENDINGS)
@@ -209,7 +217,7 @@ def test_a_goal_session_cannot_decide_from_another_worktree(git_repo, tmp_path, 
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "goal-1")
     assert main(["marker", "start", "demo", "T1", "--mode", "goal"]) == 0
     if ending:
-        assert main(ENDINGS[ending]) == 0
+        _end(ending)
     if session is None:
         monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")
 

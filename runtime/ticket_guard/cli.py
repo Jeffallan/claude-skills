@@ -227,7 +227,7 @@ def cmd_marker_status(args) -> int:
 
 
 def cmd_marker_clear(args) -> int:
-    data = marker.clear(Path.cwd())
+    data = marker.clear(Path.cwd(), by_command=True)
     print(f"cleared marker for {data['ticket']}" if data else "no marker")
     return EXIT_OK
 
