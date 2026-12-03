@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - playwright-recording-processor: a new quality skill that turns raw Playwright codegen recordings into tests. It trims a recording at a marker URL, sorts it into a happy-path or bug-reproduction flow, swaps in the project's auth fixture and adds assertions; bug reproductions attach a `diagnostic-report` and a failure screenshot. Brings the pack to 72 skills and 396 reference files (#372, closing #175)
 
 ### Changed
+- Docs site: the privacy page no longer says jsDelivr loads the Mermaid library on every page, a correction after #417. Mermaid is bundled with the site; jsDelivr still serves one icon image on pages that show the README
 - Handbook: updated to v0.7.0. The lite note schema accepts `informs`, `depends_on` and `constrained_by` as lists of record ids, which may be empty (#413)
 - Ticket guard: git output that is not valid UTF-8 stops the command with an error again, a correction after #418. With the bytes replaced, `guard block` on a diff holding such text reset the files and saved a patch that could not be applied, so the ticket's uncommitted work was lost. The test of a quoted shell string with `&&` is back for systems that have `sh`
 - CI: a new job runs `make test` on every pull request: the guard archive check, the guard's and the scripts' pytest suites and the shell suites. Before, no workflow ran them, so a stale `guard.pyz` or a broken guard test could reach `main` (#415, closing #388)
