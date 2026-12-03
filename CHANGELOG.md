@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Workflow: a goal run that meets unreadable guard state ends with `BLOCKED: guard state unreadable` and the file's name. The hook message says so, the `/goal` lines in `launch.md` and `guard run-batches` accept that stop, and the goal prompt template and the unattended rules list it. Without it the goal condition had no exit and a run looped until Claude Code's limit ended it with an empty result
 
 ### Fixed
+- Ticket guard: the guard and its test suite work on Windows. Git and `claude` output is decoded as UTF-8 instead of the system code page, paths go to `git check-ignore` separated by NUL bytes (a path with a space was split in two before), and `guard current-state` prints its path with forward slashes (#418)
 - Ticket guard: a refused `guard decide` or `guard decisions import` is appended to the ticket's evidence as a `decision_refused` record, with the row and status asked for, the spec, the reason and the caller's session ids
 - Ticket guard: `guard run red` for a `test` ticket counts only when the command or its output names a changed test file. A run whose output reports a failure and names no file is still recorded, with `test_link: unverified` in the evidence and a note in the summary line, and a goal run refuses it; a failing command that shows no sign of a test run is refused. `stand-in` and `refactor` are unchanged
 - game-developer: in `references/performance-optimization.md`, `OcclusionCheck` caches its `Renderer` in `Start`, the Memory Optimization block declares the fields it uses and no longer calls a `Vector3` subtraction an allocation, and `DistanceBasedUpdate` takes `_player` as a serialized field (#380, closing #375)
@@ -68,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - @ADAMAMZAR: Moved angular-architect to the Angular 21 baseline and its current forms (#408)
 - @ADAMAMZAR: Pinned the prettier commit hook to the site's prettier version and added a check that keeps them in step (#411)
 - @ADAMAMZAR: Added the CI job that runs `make test` (#415)
+- @dheerajc8073: Made the ticket guard and its tests work on Windows (#418)
 
 ## [0.5.3] - 2026-11-28
 
