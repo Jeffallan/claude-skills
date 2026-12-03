@@ -300,6 +300,8 @@ This runs [skill-linter](https://pypi.org/project/skill-linter/), configured in 
 - `skill-linter release` checks the shipped plugin tree (manifest, commands map, marketplace entry), then runs every other rule: frontmatter, names and descriptions, sections and references, Markdown syntax (unclosed fences, table separators, comments and column counts), commands, the changelog and stamped counts
 - `skill-linter stamp --check` fails when a stamped count or version is stale
 
+CI also runs `make test` (in `.github/workflows/validate.yml`): `make guard-check` fails when `plugin/runtime/guard.pyz` was not rebuilt after a change under `runtime/`, then the guard's and the scripts' pytest suites and the shell suites run.
+
 **Options:**
 ```bash
 uvx skill-linter@0.5.1 check --skill react-expert   # One skill's rules only
