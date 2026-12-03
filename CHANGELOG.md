@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - playwright-recording-processor: a new quality skill that turns raw Playwright codegen recordings into tests. It trims a recording at a marker URL, sorts it into a happy-path or bug-reproduction flow, swaps in the project's auth fixture and adds assertions; bug reproductions attach a `diagnostic-report` and a failure screenshot. Brings the pack to 72 skills and 396 reference files (#372, closing #175)
 
 ### Changed
+- CI: a new job runs `make test` on every pull request: the guard archive check, the guard's and the scripts' pytest suites and the shell suites. Before, no workflow ran them, so a stale `guard.pyz` or a broken guard test could reach `main` (#415, closing #388)
 - laravel-specialist: the baseline moves from Laravel 10+ to Laravel 12+, the oldest major still getting security fixes. The Post model template uses the `#[Scope]` attribute (Laravel 12.4) and the `casts()` method, and the job template uses the single `Illuminate\Foundation\Queue\Queueable` trait (#374, closing #351)
 - laravel-specialist: a comment on the Post model's local scope says the `#[Scope]` attribute needs Laravel 12.4 or later, a correction after #374. The baseline wording stays "Laravel 12+"
 - CI: lint and stamp run on skill-linter 0.5.1. When `claude plugin validate` fails locally (rule `P15`), the message names the installed Claude Code version and the oldest one known to pass, 2.1.145; older versions reject the `documentationUrl`, `supportUrl` and `privacyPolicyUrl` keys in `plugin.json`
@@ -66,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - @aloneangel45: Moved the ticket guard's owner decisions to a store shared across worktrees (#407)
 - @ADAMAMZAR: Moved angular-architect to the Angular 21 baseline and its current forms (#408)
 - @ADAMAMZAR: Pinned the prettier commit hook to the site's prettier version and added a check that keeps them in step (#411)
+- @ADAMAMZAR: Added the CI job that runs `make test` (#415)
 
 ## [0.5.3] - 2026-11-28
 
