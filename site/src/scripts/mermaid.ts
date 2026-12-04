@@ -3,7 +3,7 @@ async function renderMermaid(): Promise<void> {
   if (blocks.length === 0) return;
 
   const { default: mermaid } = await import('mermaid');
-  mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+  mermaid.initialize({ startOnLoad: false, theme: 'dark', layout: 'dagre', look: 'classic' });
 
   blocks.forEach((pre, i) => {
     const lines = pre.querySelectorAll('.ec-line');

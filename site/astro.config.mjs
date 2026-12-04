@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
@@ -12,6 +13,15 @@ const DESCRIPTION =
 export default defineConfig({
   site: 'https://jeffallan.github.io',
   base: '/claude-skills',
+  vite: {
+    resolve: {
+      alias: {
+        'elkjs/lib/elk.bundled.js': fileURLToPath(
+          new URL('./src/scripts/no-elk.ts', import.meta.url),
+        ),
+      },
+    },
+  },
   integrations: [
     starlight({
       title: 'Claude Skills',
