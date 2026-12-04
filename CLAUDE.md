@@ -282,10 +282,16 @@ The social preview embeds skill, workflow, and reference counts but **not** the 
 When regeneration is needed:
 
 ```bash
-npx -y -p puppeteer node ./assets/capture-screenshot.js
+npx -y -p puppeteer sh -c 'NODE_PATH="$(dirname "$(dirname "$(command -v puppeteer)")")" node ./assets/capture-screenshot.js'
 ```
 
 This creates `assets/social-preview.png` from `assets/social-preview.html`.
+
+The GitHub repository description carries the skill count as well, and `stamp` cannot reach it. When `skillCount` changed, update it in the same release:
+
+```bash
+gh repo edit --description "<N> Specialized Skills for Full-Stack Developers. Transform Claude Code into your expert pair programmer."
+```
 
 ### 5. Validate
 
