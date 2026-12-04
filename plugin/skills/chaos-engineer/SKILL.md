@@ -69,12 +69,18 @@ When implementing chaos engineering, provide:
 
 The following shows a complete experiment — from hypothesis to rollback — using Litmus Chaos on Kubernetes.
 
-### Step 1 — Define steady state and apply the experiment
+### Step 1 — Create a disposable sample and define steady state
+
+Use a dedicated `chaos-demo` namespace and the sample deployment below. Do not point `appns` at `production`.
 
 ```bash
+kubectl create namespace chaos-demo --dry-run=client -o yaml | kubectl apply -f -
+kubectl create deployment my-service --image=nginx:1.27.5 --replicas=3 -n chaos-demo
+kubectl rollout status deployment/my-service -n chaos-demo
+
 # Verify baseline: p99 latency < 200ms, error rate < 0.1%
-kubectl get deploy my-service -n production
-kubectl top pods -n production -l app=my-service
+kubectl get deploy my-service -n chaos-demo
+kubectl top pods -n chaos-demo -l app=my-service
 ```
 
 ### Step 2 — Create and apply a Litmus ChaosEngine manifest
@@ -85,13 +91,13 @@ apiVersion: litmuschaos.io/v1alpha1
 kind: ChaosEngine
 metadata:
   name: my-service-pod-delete
-  namespace: production
+  namespace: chaos-demo
 spec:
   appinfo:
-    appns: production
+    appns: chaos-demo
     applabel: "app=my-service"
     appkind: deployment
-  # Limit blast radius: only 1 replica at a time
+  # Limit blast radius: only the sample pods in chaos-demo are eligible.
   engineState: active
   chaosServiceAccount: litmus-admin
   experiments:
@@ -114,19 +120,19 @@ spec:
 kubectl apply -f chaos-pod-delete.yaml
 
 # Watch experiment status
-kubectl describe chaosengine my-service-pod-delete -n production
-kubectl get chaosresult my-service-pod-delete-pod-delete -n production -w
+kubectl describe chaosengine my-service-pod-delete -n chaos-demo
+kubectl get chaosresult my-service-pod-delete-pod-delete -n chaos-demo -w
 ```
 
 ### Step 3 — Monitor during the experiment
 
 ```bash
 # Tail application logs for errors
-kubectl logs -l app=my-service -n production --since=2m -f
+kubectl logs -l app=my-service -n chaos-demo --since=2m -f
 
 # Check ChaosResult verdict when complete
 kubectl get chaosresult my-service-pod-delete-pod-delete \
-  -n production -o jsonpath='{.status.experimentStatus.verdict}'
+  -n chaos-demo -o jsonpath='{.status.experimentStatus.verdict}'
 ```
 
 ### Step 4 — Rollback / abort if steady state is violated
@@ -134,10 +140,13 @@ kubectl get chaosresult my-service-pod-delete-pod-delete \
 ```bash
 # Immediately stop the experiment
 kubectl patch chaosengine my-service-pod-delete \
-  -n production --type merge -p '{"spec":{"engineState":"stop"}}'
+  -n chaos-demo --type merge -p '{"spec":{"engineState":"stop"}}'
 
-# Confirm all pods are healthy
-kubectl rollout status deployment/my-service -n production
+# Confirm all sample pods are healthy
+kubectl rollout status deployment/my-service -n chaos-demo
+
+# Delete the disposable sample namespace when finished
+kubectl delete namespace chaos-demo
 ```
 
 ## Concrete Example: Network Latency with toxiproxy

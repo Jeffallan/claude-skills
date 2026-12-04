@@ -93,7 +93,11 @@ kubectl get configmap app-config -n production -o yaml
 
 kubectl get secret -n production
 kubectl describe secret app-secrets -n production
-kubectl get secret app-secrets -n production -o jsonpath='{.data.password}' | base64 -d
+
+# Report whether the password key exists without printing its value.
+# Requires jq; the Secret data is not written to stdout.
+kubectl get secret app-secrets -n production -o json \
+  | jq -r 'if (.data // {} | has("password")) then "password key present" else "password key missing" end'
 
 # Get PVCs and PVs
 kubectl get pvc -n production
