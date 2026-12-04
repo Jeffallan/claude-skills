@@ -465,16 +465,23 @@ def cmd_commit_plan(args) -> int:
 
 
 def cmd_hook(args) -> int:
-    """Hooks exit 0; unreadable guard state fails safe through the hook's own blocking output."""
+    """Hooks exit 0; unreadable guard state, and any hook error in a goal run, fail safe through the hook's own blocking output."""
+    payload = None
     try:
         payload = json.load(sys.stdin)
-        out = args.hook(payload) if isinstance(payload, dict) else None
+        if not isinstance(payload, dict):
+            raise ValueError("the hook payload is not a JSON object")
+        out = args.hook(payload)
     except CorruptGuardFile as exc:
         cwd = payload.get("cwd")
         out = hooks.corrupt_state_output(args.hook_command, exc, Path(cwd) if cwd else None)
     except Exception as exc:
-        print(f"ticket-guard hook error: {exc}", file=sys.stderr)
-        return EXIT_OK
+        payload = payload if isinstance(payload, dict) else {}
+        # Nobody watches a goal run, so an error there blocks; an attended owner sees it and keeps their edits.
+        if not hooks.goal_run(payload):
+            print(f"ticket-guard hook error: {exc}", file=sys.stderr)
+            return EXIT_OK
+        out = hooks.corrupt_state_output(args.hook_command, exc, hooks.project_dir(payload), hook_error=True)
     if out:
         print(out)
     return EXIT_OK

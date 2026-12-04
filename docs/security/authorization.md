@@ -65,7 +65,7 @@ Deviations with intent evidence:
 |---|---|---|---|
 | INV-1 | every RPC operation | anonymous | The guard is a local tool run with the user's rights: `plugin/README.md` ("What the plugin reads, writes and runs") says the hooks run the bundled guard on the user's machine and record under `.git/ticket-guard/`. A caller with a shell in the repository can already change every file the guard changes |
 | INV-6 | OP-003 | anonymous, attended | `runtime/ticket_guard/hooks.py::CLEAR` and the deny messages in `runtime/ticket_guard/hooks.py::pre_tool_use` tell the user to clear a stale marker with this command |
-| INV-10 over INV-8 | OP-027, OP-028 | claiming session | `runtime/ticket_guard/cli.py::cmd_hook` exits 0 on an error of the hook's own, so such an error lets an edit to a frozen test through; the digest at GREEN is the backstop. Unreadable guard state is not such an error: the hook denies the edit |
+| INV-10 over INV-8 | OP-027, OP-028 | claiming session | In an attended session, `runtime/ticket_guard/cli.py::cmd_hook` exits 0 on an error of the hook's own, so such an error lets an edit to a frozen test through; the digest at GREEN is the backstop. In a goal run the same error denies the edit (`runtime/ticket_guard/hooks.py::goal_run`), as unreadable guard state does in either mode |
 
 Deviations without intent evidence were filed as findings: F-006 on OP-001, OP-003, OP-006, OP-007, OP-009 and OP-012 in the `goal` column (INV-4, INV-9), and F-007 on OP-004 in the `attended` and `goal` columns (INV-7). Both are fixed, each with one stated limit; the [tracker](../intake-findings.md) names the changes and the limits.
 

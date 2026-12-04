@@ -49,17 +49,39 @@ def _decision(kind: str, reason: str) -> str:
     )
 
 
-def corrupt_state_output(event: str, exc: Exception, cwd: Path | None = None) -> str:
-    """Fail safe when guard state exists but cannot be read.
+def goal_run(payload: dict[str, Any]) -> bool:
+    """Whether a hook error must block: a goal-mode marker this session holds or could claim.
+
+    What is unknown counts: a marker that cannot be read, and a payload that names no session.
+    """
+    try:
+        data = marker.read(project_dir(payload))
+    except Exception:
+        return True
+    session = payload.get("session_id")
+    return bool(data) and data.get("mode") == "goal" and (not session or data.get("session_id") in (None, "", session))
+
+
+def corrupt_state_output(event: str, exc: Exception, cwd: Path | None = None, hook_error: bool = False) -> str:
+    """Fail safe when guard state exists but cannot be read, or (`hook_error`) a hook failed in a goal run.
 
     PreToolUse denies the edit and Stop blocks the stop. PostToolUse cannot undo the edit
     that already ran, so it and SessionStart surface the same one-line warning instead.
     Stop blocks once per fault: a session can't repair the file, so a second block only loops it.
     """
-    message = (
-        f"ticket-guard: {exc}; the owner repairs the file and retries (removing marker.json discards the ticket). "
-        "In a goal run, end your turn with `BLOCKED: guard state unreadable` and name this file; "
-        "a goal line that rejects that stop is out of date, so the owner relaunches with the current /goal line"
+    if hook_error:
+        message = (
+            f"ticket-guard: hook error: {exc!r}. A goal run is in progress, so the guard blocks this instead of "
+            "letting it through unchecked. End your turn with `BLOCKED: guard could not run` and quote this message; "
+            "the owner reports the error and reruns the ticket"
+        )
+    else:
+        message = (
+            f"ticket-guard: {exc}; the owner repairs the file and retries (removing marker.json discards the ticket). "
+            "In a goal run, end your turn with `BLOCKED: guard state unreadable` and name this file"
+        )
+    message += (
+        "; a goal line that rejects that stop is out of date, so the owner relaunches with the current /goal line"
     )
     if event == "pre-tool-use":
         return _decision("deny", message)

@@ -91,7 +91,7 @@ Every page loads the Google Analytics script. Mermaid is bundled with the site a
 
 - The frozen-test gate does not see Bash. A shell command that rewrites a test file is caught only at the next GREEN and by the tamper scan.
 - The owner-decision refusal reads the marker and the goal-mode history in the evidence. In a repository that has never run in goal mode it does not apply, by design: that is the attended case.
-- Hooks fail open on errors of their own, though not on unreadable guard state, and the stop check gives up after the limit. A report from a run where either happened is unverified, as the owner's `docs/GOAL_RUNS.md` says.
+- In an attended session hooks fail open on errors of their own; in a goal run they block, as they do on unreadable guard state in either mode. A blocked stop is blocked once, and the stop check gives up after the limit. A report from a run where either happened is unverified, as the owner's `docs/GOAL_RUNS.md` says.
 - The deny list is passed only to sessions that `guard run-batches` starts. A goal run started another way gets its denies from the launch command the owner's docs give, which no code here enforces.
 
 ## Accuracy audit

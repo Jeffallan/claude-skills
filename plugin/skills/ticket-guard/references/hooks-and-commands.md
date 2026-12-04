@@ -29,6 +29,8 @@ The runtime then stands down (prints nothing, exits 0) when the marker belongs t
 
 Unreadable guard state is different from a missing marker: when `marker.json`, a guard JSONL file or `.claude/workflow-config.json` exists but does not parse, the hooks fail safe rather than standing down. `PreToolUse` denies the tool call and `Stop` blocks the stop, each with a one-line message naming the file. `Stop` blocks once per fault: the next stop goes through with a warning that the guard did not run and GREEN was not checked, because a session cannot repair the file and would only loop; `PostToolUse` cannot undo a write that already ran, so it and `SessionStart` surface the same warning. Repair the file and retry; remove `marker.json` by hand only when discarding the in-progress ticket is safe.
 
+An error inside a hook is handled by mode. In a goal run it fails safe the same way, with a message that quotes the error and tells the session to end with `BLOCKED: guard could not run`: nobody is watching, so the call is not let through unchecked. A marker that cannot be read counts as a goal run. In an attended session the hook prints `ticket-guard hook error` and lets the call through, so a guard bug cannot lock the owner out of their own edits.
+
 In goal mode, `PreToolUse` also denies an edit-tool call that targets the guard's own files: the worktree's `ticket-guard/` folder and the shared one that holds `decisions.jsonl`. Guard commands are the only writers. The hook sees edit tools only. A shell command that writes those files is outside the guard.
 
 When `uv` is missing or can't get a Python 3.11 or later, the hook exits non-zero, Claude Code treats that as a non-blocking error, and the edit goes through. The boundary checks in `ticket:complete` still catch what the hook missed.
@@ -77,7 +79,7 @@ All four hooks ship in the plugin's `hooks/hooks.json` (F11, 2026-11-11). They u
 | Finish | `guard marker clear` | Called by `ticket:complete` after the commit. From the session that ran the ticket in goal mode it is refused until a commit since the start carries `Ticket: <id>`; the owner clears a stale marker from another session or a terminal |
 | Owner decisions | `guard decisions export <spec>`, `guard decisions import <spec>` | Not a ticket step: `spec:review` and `spec:complete` call them. `export` overwrites the spec's `review/decisions.jsonl` with every local decision the gate reads for that spec, sorted by time. `import` is attended only. It refuses in goal mode and in a session that held a goal-mode marker in this clone, as `guard decide` does. Once a clone has run in goal mode, both also refuse a caller whose session id is unknown; outside Claude Code the owner names the session with `guard decide --session`. Each decision records where its session id came from (`session_source`). `import` appends each exported record the local log lacks, tagged `imported_from`, and prints them |
 
-Exit codes: 0 success, 1 refusal, 2 outside a git repo. Hooks always exit 0.
+Exit codes: 0 success, 1 refusal, 2 outside a git repo. Hooks always exit 0 and block through their output.
 
 ## Evidence record
 

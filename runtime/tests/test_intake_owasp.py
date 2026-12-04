@@ -120,10 +120,19 @@ def test_A09_the_owner_resuming_and_clearing_a_goal_marker_are_recorded_with_the
 
 
 @pytest.mark.parametrize("stdin", ["", "not json", "[1, 2]", '"text"'], ids=["empty", "garbage", "list", "string"])
-def test_A10_INV10_a_hook_given_a_malformed_payload_exits_0_and_decides_nothing(git_repo, stdin):
+def test_A10_INV10_a_hook_given_a_malformed_payload_exits_0_and_denies_in_a_goal_run(git_repo, stdin):
     _red(git_repo)
     result = guard_cli("hook", "pre-tool-use", cwd=git_repo.root, stdin=stdin)
-    assert (result.returncode, result.stdout) == (0, "")
+    assert result.returncode == 0
+    decision = json.loads(result.stdout)["hookSpecificOutput"]
+    assert decision["permissionDecision"] == "deny" and "hook error" in decision["permissionDecisionReason"]
+
+
+@pytest.mark.parametrize("stdin", ["", "[1, 2]"], ids=["empty", "list"])
+def test_A10_INV10_a_hook_given_a_malformed_payload_decides_nothing_in_an_attended_session(git_repo, stdin):
+    assert _start(git_repo, mode="attended").returncode == 0
+    result = guard_cli("hook", "pre-tool-use", cwd=git_repo.root, stdin=stdin)
+    assert (result.returncode, result.stdout) == (0, "") and "ticket-guard hook error" in result.stderr
 
 
 def test_A10_a_block_that_cannot_run_changes_nothing(git_repo):

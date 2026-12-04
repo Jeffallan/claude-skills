@@ -154,3 +154,55 @@ def test_stop_blocks_when_green_fails_and_the_workflow_config_does_not_parse(git
     assert main(["hook", "stop"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["decision"] == "block" and "workflow-config.json" in out["reason"]
+
+
+def _hook(monkeypatch, capsys, event, root, tool=True):
+    payload = {"session_id": "s1", "cwd": str(root)}
+    if tool:
+        payload |= {"tool_name": "Edit", "tool_input": {"file_path": str(root / "tests/test_app.py")}}
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
+    assert main(["hook", event]) == 0
+    return capsys.readouterr()
+
+
+def _boom(*_args, **_kwargs):
+    raise RuntimeError("boom")
+
+
+def test_a_hook_error_in_a_goal_run_denies_the_edit(git_repo, capsys, monkeypatch):
+    marker.start(git_repo.root, "demo", "T1", "goal")
+    marker.claim(git_repo.root, "s1")
+    monkeypatch.setattr(marker, "for_hook", _boom)
+    decision = json.loads(_hook(monkeypatch, capsys, "pre-tool-use", git_repo.root).out)["hookSpecificOutput"]
+    assert decision["permissionDecision"] == "deny"
+    assert "boom" in decision["permissionDecisionReason"]
+    assert "BLOCKED: guard could not run" in decision["permissionDecisionReason"]
+
+
+def test_a_hook_error_in_a_goal_run_blocks_the_stop_once(git_repo, capsys, monkeypatch):
+    marker.start(git_repo.root, "demo", "T1", "goal")
+    marker.claim(git_repo.root, "s1")
+    monkeypatch.setattr(marker, "for_hook", _boom)
+    first = json.loads(_hook(monkeypatch, capsys, "stop", git_repo.root, tool=False).out)
+    assert first["decision"] == "block" and "boom" in first["reason"]
+    second = json.loads(_hook(monkeypatch, capsys, "stop", git_repo.root, tool=False).out)
+    assert "decision" not in second and "GREEN was not checked" in second["systemMessage"]
+
+
+def test_a_hook_error_counts_as_a_goal_run_when_the_marker_cannot_be_read(git_repo, capsys, monkeypatch):
+    marker.start(git_repo.root, "demo", "T1", "goal")
+    monkeypatch.setattr(marker, "read", _boom)
+    out = json.loads(_hook(monkeypatch, capsys, "pre-tool-use", git_repo.root).out)
+    assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+@pytest.mark.parametrize("session", ["s1", "other"])
+def test_a_hook_error_outside_this_sessions_goal_run_still_lets_the_call_through(
+    git_repo, capsys, monkeypatch, session
+):
+    marker.start(git_repo.root, "demo", "T1", "attended" if session == "s1" else "goal")
+    marker.claim(git_repo.root, session)
+    monkeypatch.setattr(marker, "for_hook", _boom)
+    for event in ("pre-tool-use", "stop"):
+        got = _hook(monkeypatch, capsys, event, git_repo.root)
+        assert got.out == "" and "ticket-guard hook error: boom" in got.err

@@ -123,7 +123,7 @@ INV-1 to INV-6 are the intake defaults; the project's own start at INV-7.
 | INV-7 | A run counts as RED only when the new tests ran and failed | `runtime/ticket_guard/runs.py::red` (the reasons it records) | OP-004 | F-007, fixed with one stated limit |
 | INV-8 | Test files frozen at RED do not change before GREEN without a recorded, owner-approved amendment | `runtime/ticket_guard/hooks.py::pre_tool_use`, `runtime/ticket_guard/runs.py::_changed_and_amended` | OP-005, OP-027, OP-028, OP-030 | none |
 | INV-9 | Owner decisions are never recorded during a goal run | `runtime/ticket_guard/decisions.py::_refuse_goal`, the `decide` entries of `runtime/ticket_guard/batches.py::DENY` | OP-007, OP-009, OP-025 | F-006, fixed with one stated limit |
-| INV-10 | A hook exits 0, and on unreadable guard state it blocks through its own output | the docstring of `runtime/ticket_guard/cli.py::cmd_hook` | OP-027 to OP-030 | none |
+| INV-10 | A hook exits 0, and on unreadable guard state, or on any error of its own in a goal run, it blocks through its own output | the docstring of `runtime/ticket_guard/cli.py::cmd_hook` | OP-027 to OP-030 | none |
 | INV-11 | The shipped archive always matches `runtime/` | `scripts/build-guard.py::main` with `--check`, run first by `make test` | the build | none |
 | INV-12 | One product's fetch or payload error does not stop the baseline check | the comment in `scripts/eol_check.py::check` | the weekly job | none (F-002, fixed in #402) |
 

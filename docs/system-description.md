@@ -73,7 +73,7 @@ The guard's data stays in the user's repository, most of it under `.git` and nev
 
 - **Authentication:** none. The guard is a local program and the site is static.
 - **Authorization:** decisions read the marker's mode, session and branch. The refusal of owner decisions also compares the caller's session id with the sessions that ran in goal mode. The matrix of all 30 operations is in [authorization.md](security/authorization.md).
-- **Guardrails on unattended work:** the edit hook on frozen tests, the tool deny list for headless batches, the edit hook's goal-mode deny on the guard's own files, the refusal of owner decisions for a goal run, the digest check at GREEN, the tamper scan and the review gate. Hooks fail open on errors of their own and fail safe on unreadable guard state.
+- **Guardrails on unattended work:** the edit hook on frozen tests, the tool deny list for headless batches, the edit hook's goal-mode deny on the guard's own files, the refusal of owner decisions for a goal run, the digest check at GREEN, the tamper scan and the review gate. Hooks fail safe on unreadable guard state and, in a goal run, on errors of their own; in an attended session such an error lets the call through.
 - **Secrets:** none in the repository or the code. CI reads two repository secrets by name, for the handbook update only.
 - **Encryption:** none of its own. Outbound calls use https.
 - **Supply chain:** every third-party action is pinned to a commit; the site's dependencies are locked; the guard imports the standard library only.

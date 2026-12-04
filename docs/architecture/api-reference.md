@@ -164,7 +164,7 @@ All four hooks go through `runtime/ticket_guard/cli.py::cmd_hook`, which catches
 
 ## Gotchas for implementers
 
-- The hooks fail open on an internal error, which lets the tool call through with a message on stderr. They fail safe on unreadable guard state.
+- In an attended session the hooks fail open on an internal error, which lets the tool call through with a message on stderr. In a goal run they fail safe on it, and in either mode on unreadable guard state.
 - When `uv` is missing, the shell line in `plugin/hooks/hooks.json` blocks edits (exit 2) and blocks one stop per ticket, then lets the next stop through.
 - `guard run red` and `guard run green` execute whatever command they are given, as a shell string when it is one argument.
 - The hooks depend on the marker. The session that runs a ticket in goal mode cannot resume it as attended, or clear it before the ticket's commit; the owner does either from another session or a terminal.
