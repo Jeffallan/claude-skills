@@ -134,10 +134,16 @@ spec:
 ### CIS Benchmark Scanning
 
 ```bash
-# Docker CIS benchmark
-docker run --net host --pid host --cap-add audit_control \
-  -v /var/lib:/var/lib -v /var/run/docker.sock:/var/run/docker.sock \
-  docker/docker-bench-security
+# Docker CIS benchmark: safe container-local checks only. This default has no
+# host network, host PID namespace, Docker socket, or /var/lib access.
+docker run --rm --network none \
+  docker/docker-bench-security@sha256:ddbdf4f86af4405da4a8a7b7cc62bb63bfeb75e85bf22d2ece70c204d7cfabb8
+
+# Host-level checks require explicit opt-in on a disposable, authorized audit
+# host. Uncomment only the privileges those checks need; mounts are read-only.
+# docker run --rm --net host --pid host --cap-add audit_control \
+#   -v /var/lib:/var/lib:ro -v /var/run/docker.sock:/var/run/docker.sock:ro \
+#   docker/docker-bench-security@sha256:ddbdf4f86af4405da4a8a7b7cc62bb63bfeb75e85bf22d2ece70c204d7cfabb8
 
 # Kubernetes CIS benchmark
 kube-bench run --targets master,node

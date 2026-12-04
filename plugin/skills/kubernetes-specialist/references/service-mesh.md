@@ -5,9 +5,16 @@
 ## Istio Installation
 
 ```bash
-# Install Istio CLI
-curl -L https://istio.io/downloadIstio | sh -
-export PATH=$PWD/istio-*/bin:$PATH
+set -euo pipefail
+
+# Install a specific Istio CLI release on Linux and verify its SHA-256 digest.
+export ISTIO_VERSION=1.32.1
+export ISTIO_ARCH=linux-amd64
+export ISTIO_TARBALL="istio-${ISTIO_VERSION}-${ISTIO_ARCH}.tar.gz"
+curl -fL "https://github.com/istio/istio/releases/download/${ISTIO_VERSION}/${ISTIO_TARBALL}" -o "${ISTIO_TARBALL}"
+printf '%s  %s\n' '8bacf029d2aa34503d0af3ed90e4fb1d2721d461840aa4557c0e858a0e3abb50' "${ISTIO_TARBALL}" | sha256sum -c -
+tar -xzf "${ISTIO_TARBALL}"
+export PATH="$PWD/istio-${ISTIO_VERSION}/bin:$PATH"
 
 # Install Istio with default profile
 istioctl install --set profile=default -y
@@ -318,9 +325,17 @@ spec:
 ## Linkerd Installation
 
 ```bash
-# Install Linkerd CLI
-curl --proto '=https' --tlsv1.2 -sSfL https://run.linkerd.io/install | sh
-export PATH=$HOME/.linkerd2/bin:$PATH
+set -euo pipefail
+
+# Install a specific Linkerd CLI release on Linux and verify its SHA-256 digest.
+export LINKERD_VERSION=edge-26.12.1
+mkdir -p "$HOME/.linkerd2/bin"
+curl --proto '=https' --tlsv1.2 -fL \
+  "https://github.com/linkerd/linkerd2/releases/download/${LINKERD_VERSION}/linkerd2-cli-${LINKERD_VERSION}-linux-amd64" \
+  -o "$HOME/.linkerd2/bin/linkerd"
+printf '%s  %s\n' 'e21201d84a4181dfbde7153a57df97072ee5dc3a548430fe033ab65f21f312ea' "$HOME/.linkerd2/bin/linkerd" | sha256sum -c -
+chmod +x "$HOME/.linkerd2/bin/linkerd"
+export PATH="$HOME/.linkerd2/bin:$PATH"
 
 # Validate cluster
 linkerd check --pre
