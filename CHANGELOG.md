@@ -7,11 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-04
+
 ### Added
 - Repo: docs for this repository's own code, written by running `/intake` on it and indexed in `docs/README.md`: a system description, the guard's command inventory and data model, an authorization matrix, security notes, configuration, integrations and a glossary. `docs/intake-findings.md` tracks the 13 findings of that run; all are fixed on `main`, two with a stated limit. Regression tests for the findings and for the access matrix sit in `runtime/tests/test_intake_*.py` and `scripts/tests/test_intake_*.py`. None of this ships in the plugin
 - playwright-recording-processor: a new quality skill that turns raw Playwright codegen recordings into tests. It trims a recording at a marker URL, sorts it into a happy-path or bug-reproduction flow, swaps in the project's auth fixture and adds assertions; bug reproductions attach a `diagnostic-report` and a failure screenshot. Brings the pack to 72 skills and 396 reference files (#372, closing #175)
 
 ### Changed
+- Repo: the release checklist in `CLAUDE.md` gains a step to update the GitHub repository description when the skill count changes, since `stamp` cannot reach it. The social preview command sets `NODE_PATH`, because the script could not find puppeteer under npx on current Node
 - angular-architect: the testing reference uses Vitest, the test runner Angular 21 sets up by default, instead of Jasmine. Spies are `vi.fn()` and `vi.spyOn()`, and the `delay(20)` marble test expects `22ms a 2ms (b|)`, the frames RxJS 7 emits. The examples in #421 still fail as written (#414, closing #410)
 - Docs site: the privacy page no longer says jsDelivr loads the Mermaid library on every page, a correction after #417. Mermaid is bundled with the site; jsDelivr still serves one icon image on pages that show the README
 - Handbook: updated to v0.7.0. The lite note schema accepts `informs`, `depends_on` and `constrained_by` as lists of record ids, which may be empty (#413)
@@ -806,7 +809,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Monitoring: Prometheus, Grafana, ELK, DataDog
 - Security: OWASP Top 10, SAST tools
 
-[Unreleased]: https://github.com/jeffallan/claude-skills/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/jeffallan/claude-skills/compare/v0.5.4...HEAD
+[0.5.4]: https://github.com/jeffallan/claude-skills/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/jeffallan/claude-skills/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/jeffallan/claude-skills/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/jeffallan/claude-skills/compare/v0.5.0...v0.5.1
