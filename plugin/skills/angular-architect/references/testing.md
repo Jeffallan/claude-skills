@@ -6,11 +6,10 @@ Angular 21 creates new projects with Vitest, and these examples use it. Jasmine 
 
 ```typescript
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
 import { vi, type Mocked } from 'vitest';
 import { UserListComponent } from './user-list.component';
 import { UsersService } from './users.service';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 
 describe('UserListComponent', () => {
   let component: UserListComponent;
@@ -52,6 +51,7 @@ describe('UserListComponent', () => {
   });
 
   it('should display users in template', () => {
+    usersService.getAll.mockReturnValue(NEVER);  // ngOnInit subscribes; NEVER keeps the users set below
     component.users.set(mockUsers);
     fixture.detectChanges();
 
@@ -71,6 +71,7 @@ describe('UserListComponent', () => {
   });
 
   it('should show loading state', () => {
+    usersService.getAll.mockReturnValue(NEVER);  // the load never finishes, so loading stays true
     component.loading.set(true);
     fixture.detectChanges();
 
@@ -186,7 +187,7 @@ describe('RxJS Operators', () => {
 ## Testing with Signals
 
 ```typescript
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 
 describe('Counter Component', () => {
   it('should update signal value', () => {
@@ -216,11 +217,12 @@ describe('Counter Component', () => {
 ## Testing NgRx
 
 ```typescript
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideMockStore, MockStore } from '@ngrx/store/testing';
 import { vi } from 'vitest';
 import { UsersComponent } from './users.component';
-import { selectAllUsers, selectUsersLoading } from './store/users.selectors';
+import { UsersActions } from './store/users.actions';
+import { selectAllUsers } from './store/users.selectors';
 
 describe('UsersComponent with NgRx', () => {
   let component: UsersComponent;
@@ -231,8 +233,8 @@ describe('UsersComponent with NgRx', () => {
     users: {
       ids: ['1', '2'],
       entities: {
-        '1': { id: '1', name: 'John' },
-        '2': { id: '2', name: 'Jane' }
+        '1': { id: '1', name: 'John', email: 'john@example.com' },
+        '2': { id: '2', name: 'Jane', email: 'jane@example.com' }
       },
       loading: false
     }
@@ -253,8 +255,8 @@ describe('UsersComponent with NgRx', () => {
 
   it('should select users from store', () => {
     store.overrideSelector(selectAllUsers, [
-      { id: '1', name: 'John' },
-      { id: '2', name: 'Jane' }
+      { id: '1', name: 'John', email: 'john@example.com' },
+      { id: '2', name: 'Jane', email: 'jane@example.com' }
     ]);
 
     fixture.detectChanges();
@@ -311,7 +313,7 @@ describe('UsersEffects', () => {
   });
 
   it('should load users successfully', () => {
-    const users = [{ id: '1', name: 'John' }];
+    const users = [{ id: '1', name: 'John', email: 'john@example.com' }];
     const action = UsersActions.loadUsers();
     const outcome = UsersActions.loadUsersSuccess({ users });
 
