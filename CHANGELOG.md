@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - playwright-recording-processor: a new quality skill that turns raw Playwright codegen recordings into tests. It trims a recording at a marker URL, sorts it into a happy-path or bug-reproduction flow, swaps in the project's auth fixture and adds assertions; bug reproductions attach a `diagnostic-report` and a failure screenshot. Brings the pack to 72 skills and 396 reference files (#372, closing #175)
 
 ### Changed
+- angular-architect: the testing reference uses Vitest, the test runner Angular 21 sets up by default, instead of Jasmine. Spies are `vi.fn()` and `vi.spyOn()`, and the `delay(20)` marble test expects `22ms a 2ms (b|)`, the frames RxJS 7 emits. The examples in #421 still fail as written (#414, closing #410)
 - Docs site: the privacy page no longer says jsDelivr loads the Mermaid library on every page, a correction after #417. Mermaid is bundled with the site; jsDelivr still serves one icon image on pages that show the README
 - Handbook: updated to v0.7.0. The lite note schema accepts `informs`, `depends_on` and `constrained_by` as lists of record ids, which may be empty (#413)
 - Ticket guard: git output that is not valid UTF-8 stops the command with an error again, a correction after #418. With the bytes replaced, `guard block` on a diff holding such text reset the files and saved a patch that could not be applied, so the ticket's uncommitted work was lost. The test of a quoted shell string with `&&` is back for systems that have `sh`
@@ -82,6 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - @Beehtrix: Fixed the two angular-architect examples that did not compile (#412)
 - @ADAMAMZAR: Bundled mermaid with the docs site at a pinned version (#417)
 - @dheerajc8073: Also sent a fix for the mermaid CDN import (#416)
+- @ADAMAMZAR: Converted the angular-architect testing reference from Jasmine to Vitest (#414)
 
 ## [0.5.3] - 2026-11-28
 
