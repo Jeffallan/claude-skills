@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Repo: the release checklist in `CLAUDE.md` gains a last step, announcing the release in an Announcements discussion that thanks the contributors and links the social posts, with a template taken from the v0.5.4 announcement
+
 ## [0.5.4] - 2026-12-04
 
 ### Added
