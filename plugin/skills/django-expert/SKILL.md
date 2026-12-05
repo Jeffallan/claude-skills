@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://docs.djangoproject.com/en/stable/
+  baseline: "Django 5.0"
   related-skills: fullstack-guardian, fastapi-expert, test-master, django-storages-s3, flask-expert
 ---
 
@@ -42,6 +44,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://docs.djangoproject.com/en/stable/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Models | `references/models-orm.md` | Creating models, ORM queries, optimization |
 | Serializers | `references/drf-serializers.md` | DRF serializers, validation |
 | ViewSets | `references/viewsets-views.md` | Views, viewsets, async views |

@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://docs.spring.io/spring-boot/
+  baseline: "Spring Boot 3.x, Spring Security 6"
   related-skills: java-architect, database-optimizer, microservices-architect, devops-engineer
 ---
 
@@ -31,6 +33,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://docs.spring.io/spring-boot/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Web Layer | `references/web.md` | Controllers, REST APIs, validation, exception handling |
 | Data Access | `references/data.md` | Spring Data JPA, repositories, transactions, projections |
 | Security | `references/security.md` | Spring Security 6, OAuth2, JWT, method security |
