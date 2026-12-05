@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://nuxt.com/docs
+  baseline: "Nuxt 4.6, Vue 3.5, Nitro 2"
   related-skills: vue-expert, nextjs-developer, typescript-pro, fullstack-guardian, secure-code-guardian, playwright-expert
 ---
 
@@ -39,6 +41,7 @@ Senior Nuxt engineer for Nuxt 4.6 on Vue 3.5 and Nitro 2: SSR-first apps that fe
 
 | Topic | Reference | Load When |
 | --- | --- | --- |
+| Official docs | https://nuxt.com/docs | An API or behaviour not covered here; read the docs for the version the project pins |
 | Project structure | `references/project-structure.md` | `app/` layout, routing, layouts, middleware, plugins, config, modules, layers, Nuxt 3 to 4 and 5 upgrades |
 | Data fetching | `references/data-fetching.md` | `useFetch`, `useAsyncData`, `$fetch`, keys, `createUseFetch`, `useState`, Pinia, errors |
 | Server routes | `references/server-routes.md` | `server/api`, `nuxt/server`, validation, sessions, server middleware, caching, storage, typed `$fetch` |
