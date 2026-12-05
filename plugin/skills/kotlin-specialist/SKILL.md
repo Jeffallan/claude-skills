@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://kotlinlang.org/docs/home.html
+  baseline: "Kotlin 1.9"
   related-skills: test-master
 ---
 
@@ -35,6 +37,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://kotlinlang.org/docs/home.html | An API or behaviour not covered here; read the docs for the version the project pins |
 | Coroutines & Flow | `references/coroutines-flow.md` | Async operations, structured concurrency, Flow API |
 | Multiplatform | `references/multiplatform-kmp.md` | Shared code, expect/actual, platform setup |
 | Android & Compose | `references/android-compose.md` | Jetpack Compose, ViewModel, Material3, navigation |

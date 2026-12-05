@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://doc.rust-lang.org/
+  baseline: "Rust 2021"
   related-skills: test-master
 ---
 
@@ -32,6 +34,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://doc.rust-lang.org/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Ownership | `references/ownership.md` | Lifetimes, borrowing, smart pointers, Pin |
 | Traits | `references/traits.md` | Trait design, generics, associated types, derive |
 | Error Handling | `references/error-handling.md` | Result, Option, ?, custom errors, thiserror |
