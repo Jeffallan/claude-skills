@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://vuejs.org/guide/introduction.html
+  baseline: "Vue 3"
   related-skills: typescript-pro, fullstack-guardian, nuxt-expert
 ---
 
@@ -33,6 +35,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://vuejs.org/guide/introduction.html | An API or behaviour not covered here; read the docs for the version the project pins |
 | Composition API | `references/composition-api.md` | ref, reactive, computed, watch, lifecycle |
 | Components | `references/components.md` | Props, emits, slots, provide/inject |
 | State Management | `references/state-management.md` | Pinia stores, actions, getters |
