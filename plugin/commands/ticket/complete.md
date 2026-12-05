@@ -63,11 +63,11 @@ In the spec's `implementation-plan.md`, set the ticket's Completion Status row:
 | Completed Date | Today, `YYYY-MM-DD` |
 | Notes | The `guard summary` line, plus approved deviations in a few words |
 
-The table holds no SHAs: the row is committed with the ticket, so `git log --grep "Ticket: <id>"` finds it. Leave Proposed tracker changes and Open questions entries from `ticket:execute` in place; they go in the same commit.
+The table holds no SHAs: the row is committed with the ticket, so `git log --grep "Ticket: <id>"` finds it. Leave Proposed tracker changes and Open questions entries from `ticket:execute` in place, and any row it added to `## Changed during the run` in the spec's `assumptions.md`; they go in the same commit.
 
 ## Step 5: Commit
 
-Stage the ticket's changes and the plan, and commit them in the same commit:
+Stage the ticket's changes, the plan and the spec's `assumptions.md` when `ticket:execute` added a row to it, and commit them in the same commit:
 
 ```
 <type>(<scope>): <summary>

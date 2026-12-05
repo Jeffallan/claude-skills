@@ -71,7 +71,7 @@ Deviations without intent evidence were filed as findings: F-006 on OP-001, OP-0
 
 ## Access matrix
 
-Rows: 30 operations from the [inventory](../architecture/api-reference.md#operations) (all of them). Cells: expected outcome, then status. `deny 1` means the command exits 1 with the refusal on stderr.
+Rows: 31 operations from the [inventory](../architecture/api-reference.md#operations) (all of them). Cells: expected outcome, then status. `deny 1` means the command exits 1 with the refusal on stderr.
 
 | Op | anonymous | attended | goal | claiming session | other session | Fields written | List scope |
 |----|-----------|----------|------|------------------|---------------|----------------|------------|
@@ -96,7 +96,7 @@ Rows: 30 operations from the [inventory](../architecture/api-reference.md#operat
 | OP-019 | allow [n: needs review or spec inputs the harness does not build] | allow [n: needs review or spec inputs the harness does not build] | allow [n: needs review or spec inputs the harness does not build] | n/a | n/a | `review/docs-waivers.md` | none |
 | OP-020 | allow [t] | allow [n: same code path as the tested column, no mode check] | allow [n: same code path as the tested column, no mode check] | n/a | n/a | none | all docs under the docs root |
 | OP-021 | allow [t] | allow [n: same code path as the tested column, no mode check] | allow [n: same code path as the tested column, no mode check] | n/a | n/a | none | all docs under the docs root |
-| OP-022 | allow [n: needs review or spec inputs the harness does not build] | allow [n: needs review or spec inputs the harness does not build] | allow [n: needs review or spec inputs the harness does not build] | n/a | n/a | `current-state.json` | none |
+| OP-022 | allow [n: needs review or spec inputs the harness does not build] | allow [n: needs review or spec inputs the harness does not build] | allow [n: needs review or spec inputs the harness does not build] | n/a | n/a | `current-state.json` unless `--check` | none |
 | OP-023 | allow [n: starts an external program (claude or gh)] | allow [n: starts an external program (claude or gh)] | allow [n: starts an external program (claude or gh)] | n/a | n/a | none | every spec on every spec branch |
 | OP-024 | allow [n: needs review or spec inputs the harness does not build] | allow [n: needs review or spec inputs the harness does not build] | allow [n: needs review or spec inputs the harness does not build] | n/a | n/a | `INDEX.md` unless `--check` | none |
 | OP-025 | allow [n: starts an external program (claude or gh)] | allow [n: starts an external program (claude or gh)] | allow [n: starts an external program (claude or gh)] | n/a | n/a | starts sessions; commits the plan | none |
@@ -105,6 +105,7 @@ Rows: 30 operations from the [inventory](../architecture/api-reference.md#operat
 | OP-028 | n/a | n/a | n/a | allow: records [t] | n/a: stands down [t] | evidence `amendment_applied` | none |
 | OP-029 | n/a | n/a | n/a | allow: prints the recovery note after a compaction [t] | n/a: stands down [t] | none | none |
 | OP-030 | n/a | n/a | n/a | allow: runs the stop check in goal mode [t] | n/a: stands down [t] | marker `green_failures`, `blocked_stop`; evidence | none |
+| OP-031 | allow [t] | allow [n: same code path as the tested column, no mode check] | allow [n: same code path as the tested column, no mode check] | n/a | n/a | none | the one file named |
 
 Row notes:
 

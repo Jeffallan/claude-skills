@@ -147,6 +147,15 @@ def readiness_blocked(spec_dir: Path) -> list[str]:
     return out
 
 
+def changed_assumptions(spec_dir: Path) -> list[list[str]]:
+    """The rows a goal run appended under `## Changed during the run` in the spec's assumptions.md."""
+    path = spec_dir / "assumptions.md"
+    if not path.is_file():
+        return []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [plan.cells(lines[i]) for i in plan._table(lines, "Changed during the run")]
+
+
 def gate(cwd: Path, spec: str, spec_dir: Path | None = None) -> tuple[list[str], list[str]]:
     """(refusals, notes). No refusals means spec:complete may continue past its step 1.
 
@@ -225,5 +234,11 @@ def _refusals(spec_dir: Path, owner: dict[str, str]) -> list[str]:
                 )
         elif state not in FINISHED:
             refusals.append(f"{ticket}: {state or 'no status'}, not Done")
+    for row in changed_assumptions(spec_dir):
+        if row and owner.get(row[0]) != "accepted":
+            refusals.append(
+                f"{row[0]}: the run changed an assumption ({row[3] if len(row) > 3 else ''}); "
+                f"rule on it in spec:review, then `guard decide {row[0]} accepted`"
+            )
     refusals += docs.gate_refusals(spec_dir, plan_md.read_text(encoding="utf-8"))
     return refusals

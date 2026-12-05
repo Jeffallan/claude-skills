@@ -82,6 +82,7 @@ Follow the ticket's steps until the new tests and the existing suite pass. Reuse
 - **Blocker** (missing access or prerequisite, a denied action, three failed attempts at the same problem, a contradiction with the spec): attended, report and wait; goal mode, `guard block`, then block each dependent with `"depends on <ticket>"`. A blocker that leaves a question for the owner passes `--question "<question>"` too.
 - **A question only someone else can answer:** attended, add it to the plan's Open questions table and ask the owner; goal mode `guard block <ticket> "question: <question>" --question "<question>"`, which writes the Open questions row in the same commit as the Blocked row. Don't edit the plan by hand first.
 - **A test added after RED:** allowed only for coverage the RED tests couldn't hold, such as a helper's own unit test or a regression the implementation exposed. A missing acceptance-criterion test is a deviation, handled as above, because RED can't be rerun once implementation has started. The guard doesn't freeze a file added after RED, so list each one with its reason under **Tests added after RED** in the summary. Show each one failing without the fix, in a scratch worktree (`git worktree add --detach "$(mktemp -d)" <start-sha>`), and record the baseline and exit code next to the reason, then remove the worktree. The baseline is the start SHA for a regression in code that existed before the ticket, or the start SHA plus the ticket's earlier implementation for a flaw in the ticket's own code fixed after RED (that flaw never existed at the start SHA). When it can run at neither (it tests a helper the ticket created), say that instead.
+- **An assumption turns out wrong:** the code shows that a row of the spec's `assumptions.md` is false, or that the spec relied on something nobody listed. When the ticket can still be finished inside its steps, append a row to `## Changed during the run` in `<specsRoot>/todo/<spec-name>/assumptions.md` (format in `${CLAUDE_PLUGIN_ROOT}/references/specs/assumptions.md`) saying what the code shows and what you did, then continue; the row goes in the ticket's commit. When the steps would have to change, it is a Deviation, handled as above, and in goal mode the block reason names the assumption: `guard block <ticket> "assumption <ID> is false: <what the code shows>"`. Never adapt to a wrong assumption without recording it.
 - **New issue found:** never work it. Append it to the plan's Proposed tracker changes (title, plain example, files, duplicate check against open tickets) and continue.
 
 ## Step 6: GREEN
@@ -127,6 +128,7 @@ Show this summary, then run `ticket:complete <ticket>` (goal mode: at once; atte
 **Docs:** each affected doc, updated or checked with its reason, or none
 **Deviations:** <approved deviations, or none>
 **Tests added after RED:** <file: reason, baseline and exit code, or none>
+**Assumptions changed:** <`Changed during the run` rows added, or none>
 **Proposed tracker changes added:** <titles, or none>
 **Suggested commit subject:** <type(scope): summary>
 ```

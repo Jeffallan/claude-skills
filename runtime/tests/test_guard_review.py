@@ -502,3 +502,67 @@ def test_revoke_is_refused_in_goal_mode(git_repo, capsys):
     assert main(["decide", "F7", "revoke", "--spec", "demo"]) == 1
     assert "attended" in capsys.readouterr().err
     assert len((git_repo.guard / "decisions.jsonl").read_text().splitlines()) == 1
+
+
+# assumptions a goal run changed -----------------------------------------------------
+
+ASSUMPTIONS = """# Assumptions: demo
+
+**Checked:** 2026-12-05 against `docs/current-state.json` built at abc1234
+
+| ID | Ticket | Kind | Assumption | Quoted from | Checked against | Verdict | Source | Decision |
+|----|--------|------|------------|-------------|-----------------|---------|--------|----------|
+| demo:A1 | T1 | component | The worker is wired | overview.md | components: Worker | holds | components: Worker | - |
+| demo:A2 | T2 | interface | `add` takes two ints | overview.md | src/app.py::add | unknown | - | - |
+"""
+CHANGED = """
+## Changed during the run
+
+| ID | Ticket | Assumption | Found | Did |
+|----|--------|------------|-------|-----|
+| demo:R1 | T1 | demo:A1 | The worker has no caller | Called it from the scheduler, inside T1's steps |
+| demo:R2 | T3 | new | The config key is `units`, not `unit` | Read `units` |
+"""
+
+
+def ready_for_gate(git_repo, capsys, assumptions):
+    done_plan(git_repo)
+    rollup(git_repo, capsys, [dict(FINDINGS[0], status="fixed-verified")])
+    if assumptions is not None:
+        git_repo.write("docs/specs/todo/demo/assumptions.md", assumptions)
+
+
+def test_gate_refuses_an_assumption_the_run_changed_until_the_owner_accepts_it(git_repo, capsys):
+    ready_for_gate(git_repo, capsys, ASSUMPTIONS + CHANGED)
+    code, out = gate(capsys)
+    assert code == 1
+    assert "demo:R1" in out and "demo:R2" in out and "The worker has no caller" in out
+    assert "demo:A1:" not in out and "demo:A2" not in out  # checked at planning, not the run's rows
+    main(["decide", "demo:R1", "accepted", "--spec", "demo"])
+    capsys.readouterr()  # drop decide's own line, which names the row
+    code, out = gate(capsys)
+    assert code == 1 and "demo:R2" in out and "demo:R1" not in out
+    main(["decide", "demo:R2", "accepted", "--spec", "demo"])
+    assert gate(capsys)[0] == 0
+
+
+def test_gate_ignores_an_acceptance_written_into_the_assumptions_file(git_repo, capsys):
+    edited = CHANGED.replace("| Did |", "| Did | Review |").replace("|-----|\n", "|-----|---|\n")
+    edited = edited.replace("T1's steps |", "T1's steps | accepted |").replace(
+        "Read `units` |", "Read `units` | accepted |"
+    )
+    ready_for_gate(git_repo, capsys, ASSUMPTIONS + edited)
+    code, out = gate(capsys)
+    assert code == 1 and "demo:R1" in out
+
+
+def test_gate_passes_when_the_run_changed_no_assumption(git_repo, capsys):
+    ready_for_gate(git_repo, capsys, ASSUMPTIONS)
+    assert gate(capsys)[0] == 0
+    ready_for_gate(git_repo, capsys, ASSUMPTIONS + "\n## Changed during the run\n\nNone.\n")
+    assert gate(capsys)[0] == 0
+
+
+def test_gate_passes_a_spec_planned_before_the_assumptions_file_existed(git_repo, capsys):
+    ready_for_gate(git_repo, capsys, None)
+    assert gate(capsys)[0] == 0

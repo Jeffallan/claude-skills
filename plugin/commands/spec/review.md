@@ -13,7 +13,7 @@ Review a finished spec branch once, over its whole diff, before `spec:complete` 
 
 ## Unattended guard
 
-The panel and verifiers can run in any session, but the owner triage (Step 6) is attended only. Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`. When a goal is active, stop after Step 5, record no decisions and add no fix tickets, and end with `BLOCKED: spec:review triage needs the owner`, followed by `git status --short`. When `AskUserQuestion` is unavailable and no goal is active, stop after Step 5 the same way, through that file's wrong-session stop.
+The panel and verifiers can run in any session, but the owner triage (Step 6) is attended only. Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`. When a goal is active, stop after Step 5, record no decisions and add no fix tickets, print the `Changed during the run` rows of the spec's `assumptions.md` with the rollup, and end with `BLOCKED: spec:review triage needs the owner`, followed by `git status --short`. When `AskUserQuestion` is unavailable and no goal is active, stop after Step 5 the same way, through that file's wrong-session stop.
 
 ## Step 0: Start clean
 
@@ -79,7 +79,7 @@ flowchart TD
   r --> t[Step 6: owner triage, attended]
 ```
 
-Start one `fullstack-dev-skills:reviewer` agent per row, naming the row's skill in its brief. Reviewers only read and write their own file: start every reviewer in one message so they run together. Give each reviewer the spec's overview, the diff **without commit messages** (`git diff <merge-base>..HEAD`, never `git log -p`), and the repository at `head_sha`. Strip PR text and ticket status blocks. Brief:
+Start one `fullstack-dev-skills:reviewer` agent per row, naming the row's skill in its brief. Reviewers only read and write their own file: start every reviewer in one message so they run together. Give each reviewer the spec's overview, its `assumptions.md` when it has rows under `## Changed during the run` (the places where the run departed from what was planned), the diff **without commit messages** (`git diff <merge-base>..HEAD`, never `git log -p`), and the repository at `head_sha`. Strip PR text and ticket status blocks. Brief:
 
 ```
 Use the fullstack-dev-skills:<skill> skill to review this diff for defects in your area.
@@ -112,7 +112,17 @@ Add one `--transcripts` folder per session that ran verifiers (a recheck spans s
 
 ## Step 6: Owner triage
 
-Attended only. Show the rollup, blocking rows first. For each blocking and warning row that is confirmed, unresolved or rejected, ask the owner with `AskUserQuestion`: fix (one of the four types below), won't fix, or, for a rejected row, accept the rejection. Record owner statuses only through the runtime, never by editing markdown:
+Attended only.
+
+**Changed assumptions first.** When the spec's `assumptions.md` has rows under `## Changed during the run`, a ticket found the plan's picture of the system wrong and adapted. Show each row (what was assumed, what the code showed, what the ticket did) and ask the owner with `AskUserQuestion`, one row at a time: accept what the run did, or fix it. For a fix, add a fix ticket as below. Either way the ruling is recorded through the runtime, and `guard gate` refuses `spec:complete` until every row has one:
+
+```bash
+guard decide <R-id> accepted --spec <spec-name>
+```
+
+Never write the ruling into `assumptions.md`: the gate reads only the decision store. A ticket the run blocked over an assumption has no row there; it is a Blocked ticket and is ruled on as one. When a row shows the compiled state was wrong, tell the owner to run `spec:current` after the spec merges.
+
+Then show the rollup, blocking rows first. For each blocking and warning row that is confirmed, unresolved or rejected, ask the owner with `AskUserQuestion`: fix (one of the four types below), won't fix, or, for a rejected row, accept the rejection. Record owner statuses only through the runtime, never by editing markdown:
 
 ```bash
 guard decide <F-id> wontfix --spec <spec-name>

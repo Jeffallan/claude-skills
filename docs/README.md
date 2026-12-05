@@ -39,7 +39,7 @@ Everything that ships is under `plugin/`. The guard's source is `runtime/`, the 
 - [File tree](architecture/file-tree.md): where each kind of file lives and where new ones go
 - [Data model](architecture/data-model.md): the files the guard keeps under `.git/ticket-guard/`
 - [External integrations](architecture/external-integrations.md): what the site, CI and the guard talk to
-- [API reference](architecture/api-reference.md): the guard's 30 subcommands and hooks, OP-001 to OP-030
+- [API reference](architecture/api-reference.md): the guard's 31 subcommands and hooks, OP-001 to OP-031
 
 ### Domain
 - [Caller model](domain/user-model.md): no accounts; how the guard tells callers apart

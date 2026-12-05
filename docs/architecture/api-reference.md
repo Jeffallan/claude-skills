@@ -24,7 +24,7 @@ The repository has no network API: no HTTP server, no GraphQL schema, no RPC ser
 
 ## Operations
 
-Route listing: the snippet below, run from `runtime/` (30 subcommands at 7aaea08).
+Route listing: the snippet below, run from `runtime/` (30 subcommands at 7aaea08, 31 since `guard tally` was added).
 
 ```bash
 python3 -c "
@@ -72,6 +72,7 @@ Authentication is `none` on every row: the guard is a local process, and its cal
 | OP-028 | EVENT | `guard hook post-tool-use` (PostToolUse on Write, Edit, MultiEdit, NotebookEdit) | app | `runtime/ticket_guard/hooks.py::post_tool_use` | none | same as OP-027 |
 | OP-029 | EVENT | `guard hook session-start` (SessionStart, matcher `compact`) | app | `runtime/ticket_guard/hooks.py::session_start` | none | same as OP-027 |
 | OP-030 | EVENT | `guard hook stop` (Stop) | app | `runtime/ticket_guard/hooks.py::stop` | none | same as OP-027 |
+| OP-031 | RPC | `guard tally` | app | `runtime/ticket_guard/cli.py::cmd_tally` | none | none |
 
 ## Shared policy constants
 
@@ -131,11 +132,15 @@ Each entry gives what `runtime/ticket_guard/cli.py` and the handler it calls pro
 - **Side effects:** `rerun` and `red-replay` create and remove a temporary git worktree and append `boundary` records. `tamper-scan` appends a `tamper_scan` record.
 
 ### OP-014 `guard metrics <spec>`, OP-015 `guard rollup <spec> --verdicts`, OP-016 `guard gate <spec>`
-- **Steps:** review support. `metrics` runs the installed metric tools on the files the spec branch changed and writes `review/metrics.md`. `rollup` writes `review/rollup.md` from the verifier verdicts. `gate` refuses while a blocking review row or a Blocked ticket is open, reading owner decisions from the guard's store only, never from the committed copy.
+- **Steps:** review support. `metrics` runs the installed metric tools on the files the spec branch changed and writes `review/metrics.md`. `rollup` writes `review/rollup.md` from the verifier verdicts. `gate` refuses while a blocking review row or a Blocked ticket is open, or while a row under `## Changed during the run` in the spec's `assumptions.md` has no `accepted` decision, reading owner decisions from the guard's store only, never from the committed copy.
 - **Returns:** `metrics` exits 3 when code changed and no tool ran. `gate` exits 1 when refused and 2 on a `GateError`.
 
 ### OP-017 to OP-022 the docs commands
 - `docs-affected` lists the docs a diff touches through a cited symbol or a `related:` link. `docs-checked` records a waiver in the ticket's evidence. `docs-waivers` writes `review/docs-waivers.md`. `docs-drift` lists docs whose code changed since their `verified:` commit. `docs-check` lists broken `related:` links and citations and exits 1 when it lists any. `current-state` writes `current-state.json` under the docs root. All live in `runtime/ticket_guard/docs.py` and `runtime/ticket_guard/currentstate.py`.
+
+### OP-031 `guard tally <file> --allowed <verdicts> [--column] [--sequence <prefix> | --expected <file>]`
+- **Steps:** reads the first table in the file that has an `ID` column and the verdict column, and writes nothing. It prints `<n> rows: <count> <verdict>, ...` and exits 0, or lists the problems on stderr and exits 1: an ID that repeats, an ID missing from the sequence or the expected list, an ID outside them, or a verdict outside the allowed set. `common-ground`, `spec:create` and `spec:triage` quote their assumption counts from this output.
+- `guard current-state --check` (OP-022) writes nothing either: it prints `fresh`, `stale` or `missing`, with what to run on a second line, and exits 1 unless fresh.
 
 ### OP-023 `guard spec-status`, OP-024 `guard spec-index [--check]`, OP-026 `guard commit-plan <spec>`
 - `spec-status` prints where each spec stands, read from each spec branch. `spec-index` writes `<specsRoot>/INDEX.md`; with `--check` it writes nothing and exits 1 when the index is stale. `commit-plan` commits the Blocked rows `guard block` left in the plan.

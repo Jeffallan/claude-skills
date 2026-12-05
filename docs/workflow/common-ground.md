@@ -31,6 +31,10 @@ Claude often operates on assumptions about project context, technology choices, 
 - `docs/current-state.json` from `spec:current`, for the spec assumptions check
 - No external tooling required
 
+## In planning
+
+You don't have to run it by hand before a goal run. `spec:triage` runs the spec assumptions check on the groupings it proposes and shows the result as flags. `spec:create` runs it on the spec it is planning, asks you about each conflict before you approve the overview, and records the result in the spec's `assumptions.md`. During the run, a ticket that finds one of those assumptions wrong records it in the same file, and `spec:review` asks you to rule on it before `spec:complete` can go ahead. Neither planning command writes the ground file. Every count this command and those two show comes from `guard tally`, which refuses a table with a missing, repeated or unknown row.
+
 ## Goal runs
 
 `common-ground` is attended. Inside a goal run only `--list` runs as usual. Every other mode writes nothing and asks nothing: it prints the spec assumptions check as a read-only report and stops with `BLOCKED: common-ground needs the owner`.

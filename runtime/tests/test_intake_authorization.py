@@ -46,6 +46,7 @@ OPERATIONS = {
     "hook post-tool-use": "OP-028",
     "hook session-start": "OP-029",
     "hook stop": "OP-030",
+    "tally": "OP-031",
 }
 
 
@@ -69,7 +70,7 @@ def _resolved_subcommands() -> list[str]:
 def test_route_ratchet_every_subcommand_has_an_operation_id():
     """A new subcommand with no row here has no access decision: add it to the inventory and the matrix first."""
     assert sorted(_resolved_subcommands()) == sorted(OPERATIONS)
-    assert len(set(OPERATIONS.values())) == 30
+    assert len(set(OPERATIONS.values())) == 31
 
 
 # --- principals: the state of the marker when the caller runs a command ---

@@ -23,6 +23,7 @@ from ticket_guard import (
     runs,
     specindex,
     specstatus,
+    tally,
 )
 from ticket_guard.errors import CorruptGuardFile, GuardError, NotARepo
 from ticket_guard.gitutil import top
@@ -159,7 +160,18 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     cs = gsub.add_parser(
         "current-state", help="compile <docs root>/current-state.json: components, open findings, drift"
     )
+    cs.add_argument(
+        "--check", action="store_true", help="write nothing; print fresh, stale or missing, and exit 1 unless fresh"
+    )
     cs.set_defaults(func=cmd_current_state)
+    tl = gsub.add_parser("tally", help="count a table's verdict rows; refuse a missing, repeated or unknown one")
+    tl.add_argument("file", type=Path, help="a Markdown file whose first table with ID and verdict columns is counted")
+    tl.add_argument("--allowed", required=True, help="the verdicts a row may carry, comma-separated")
+    tl.add_argument("--column", default="Verdict", help="the verdict column (default: Verdict)")
+    ids = tl.add_mutually_exclusive_group()
+    ids.add_argument("--sequence", help="IDs must run <prefix>1, <prefix>2, ... with none skipped")
+    ids.add_argument("--expected", type=Path, help="a file naming every expected ID, one per line")
+    tl.set_defaults(func=cmd_tally)
 
     ss = gsub.add_parser("spec-status", help="where every spec stands, read from each spec branch")
     ss.add_argument("--all", action="store_true", help="include completed specs")
@@ -428,7 +440,25 @@ def cmd_docs_check(args) -> int:
 
 
 def cmd_current_state(args) -> int:
+    if args.check:
+        state = currentstate.check(Path.cwd())
+        print(state)
+        return EXIT_OK if state == "fresh" else EXIT_REFUSED
     print(f"wrote {currentstate.write(Path.cwd()).relative_to(top(Path.cwd())).as_posix()}")
+    return EXIT_OK
+
+
+def cmd_tally(args) -> int:
+    allowed = [a.strip() for a in args.allowed.split(",") if a.strip()]
+    expected = args.expected.read_text(encoding="utf-8").split() if args.expected else None
+    found = tally.rows(args.file, args.column)
+    counts, problems = tally.tally(found, args.column, allowed, args.sequence, expected)
+    if problems:
+        print(f"{args.file}: the table is not complete, so it has no totals:", file=sys.stderr)
+        for problem in problems:
+            print(f"  {problem}", file=sys.stderr)
+        return EXIT_REFUSED
+    print(f"{len(found)} rows: " + ", ".join(f"{counts[a]} {a}" for a in allowed))
     return EXIT_OK
 
 

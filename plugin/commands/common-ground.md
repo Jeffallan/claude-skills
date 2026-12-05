@@ -70,8 +70,8 @@ The ground file lives in the repository next to the system description, so it is
 
 Runs first in the default mode and is the core of `--check`, whenever an outstanding spec exists: any state `guard spec-status` lists but Completed, `Unbranched` (any branch) included, matched by its prefix since the state reads `Unbranched (on <branch>)`. Here `guard` is `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz"`.
 
-1. **Ground it.** Read `docs/current-state.json`. When it is missing, or its `built_at.system_description` doesn't match the `Last updated` SHA in `docs/system-description.md`, stop and suggest `spec:current`: checking against a stale state flags the wrong specs.
-2. **List the assumptions** of the specs in scope, in order, with `${CLAUDE_PLUGIN_ROOT}/references/specs/assumptions.md`. Start one `fullstack-dev-skills:code-reader` agent for the list when there are more than three specs.
+1. **Ground it.** Run `guard current-state --check`. It prints `missing` when `docs/current-state.json` was never compiled and `stale` when its `built_at.system_description` doesn't match the `Last updated` SHA in `docs/system-description.md`. On either, stop and suggest `spec:current`: checking against a stale state flags the wrong specs. On `fresh`, read `docs/current-state.json`.
+2. **List the assumptions** of the specs in scope, in order, with `${CLAUDE_PLUGIN_ROOT}/references/specs/assumptions.md`. Save every ID to a file outside the repository (`mktemp`), one per line, for the tally in step 4. Start one `fullstack-dev-skills:code-reader` agent for the list when there are more than three specs.
 3. **Check them.** Start one `fullstack-dev-skills:assumption-checker` agent with the list, the path of `docs/current-state.json`, and section 3 of `docs/system-description.md` for flow assumptions:
 
    ```
@@ -95,7 +95,9 @@ Runs first in the default mode and is the core of `--check`, whenever an outstan
 
    The Fix for a conflict is `spec:create <spec>` to rework the spec, or `spec:current` when the state itself is wrong.
 
-The agent only reads; this session presents the result and asks the owner, because agents can't. A conflict the owner accepts as intended (the spec will change that part of the system) becomes a WORKING assumption in the ground file with the spec named.
+   Before printing the table, save it to a second file outside the repository and run `guard tally <table-file> --allowed holds,conflicts,unknown --expected <ids-file>`. When it refuses, a row is missing, repeated, outside the list or carries something other than the three verdicts: rerun the checker for the rows it names and tally again. Every count you state, in this report, a summary or a question to the owner, is quoted from its output; never count the rows yourself.
+
+The agent only reads; this session presents the result and asks the owner, because agents can't. A conflict the owner accepts as intended (the spec will change that part of the system) becomes a WORKING assumption in the ground file with the spec named. `spec:create` runs this same check on the spec it plans and records the owner's answers in that spec's `assumptions.md`; for a spec that has one, point to it and don't add the assumption a second time.
 
 ---
 

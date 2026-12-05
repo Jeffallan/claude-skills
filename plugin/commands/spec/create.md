@@ -6,7 +6,7 @@ argument-hint: "<spec-name>"
 
 # Spec Create
 
-Plan one spec that `spec:triage` grouped. Write `overview.md` first, with a Readiness table that checks every ticket against the code; after the owner approves it, write `implementation-plan.md` and `goal-prompt.md`, commit all three on the spec branch, and print the two launch commands. Rerunning picks up at the plan when an approved `overview.md` already exists, so plans can be regenerated.
+Plan one spec that `spec:triage` grouped. Write `overview.md` first, with a Readiness table that checks every ticket against the code; it also checks what the spec assumes about the current system and records the result in `assumptions.md`. After the owner approves the overview, write `implementation-plan.md` and `goal-prompt.md`, commit them all on the spec branch, and print the two launch commands. Rerunning picks up at the plan when an approved `overview.md` already exists, so plans can be regenerated.
 
 ## Unattended guard
 
@@ -21,6 +21,7 @@ Attended only. Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`. When
 3. Read the group's `After:` line. When the predecessor has not merged into the default branch, refuse and name it, unless the owner overrides.
 4. Check out `spec/<spec-name>` (made by `spec:triage`; when missing, send the owner back to triage). The working tree must be clean. When the predecessor has merged, rebase onto the current default branch first: `git fetch origin && git rebase origin/<default-branch>`.
 5. List the spec's tickets with `list-spec-tickets` and `read` each one.
+6. Run `guard current-state --check` and keep its first word for Step 3. On `stale`, stop before any agent starts: the compiled state no longer matches the system description, and a check against it flags the wrong tickets. Tell the owner to run `spec:current` on the default branch, rebase this branch onto it (it has no plan commit yet) and rerun. `fresh` and `missing` continue.
 
 ## Step 1: Codebase analysis
 
@@ -65,7 +66,19 @@ Write `<specsRoot>/todo/<spec-name>/overview.md` from `${CLAUDE_PLUGIN_ROOT}/ref
 
 Run `guard spec-index` so `INDEX.md` lists the spec.
 
-Show the overview. Offer an optional challenge pass with the `fullstack-dev-skills:the-fool` skill in this session. Ask the owner to approve, edit or stop. Nothing after this step runs before approval. On approval, set the overview's `**Status:**` line to `Approved <date>`.
+**Assumptions check.** Before showing the overview, check what it and the tickets assume about the system as it stands, so the goal run starts from settled assumptions. This is `common-ground`'s spec check for this one spec, kept in the spec's folder. The listing rules, the checker's brief, `guard tally` and the file format are in `${CLAUDE_PLUGIN_ROOT}/references/specs/assumptions.md`.
+
+1. When Setup found the state `missing`, write `<specsRoot>/todo/<spec-name>/assumptions.md` with only its `**Not checked:**` line (no compiled current state; `intake`, then `spec:current`, builds one), tell the owner the check did not run, and skip to showing the overview.
+2. List this spec's assumptions from the drafted overview and its tickets, each with the ticket that rests on it, and write them to `assumptions.md` with the Verdict `pending`.
+3. Start one `fullstack-dev-skills:assumption-checker` agent with the list and that reference's brief. Fill in each row's Verdict and Source from its report.
+4. Run `guard tally "<specsRoot>/todo/<spec-name>/assumptions.md" --allowed holds,conflicts,unknown --sequence "<spec-name>:A"`. When it refuses, rerun the checker for the rows it names and run it again. Every count shown to the owner is quoted from its output.
+5. Settle each `conflicts` row:
+   - When Step 1's reading of the code shows the code already does what the spec assumes, the compiled state is behind the code. Set the Decision to `state is wrong: spec:current`, leave the ticket as it is, and tell the owner to run `spec:current` after this spec is planned.
+   - Otherwise ask the owner with `AskUserQuestion`, one conflict at a time: rework the ticket, accept the conflict as intended because this spec changes that part of the system, or leave the ticket blocked. Record the answer in the Decision column. A reworked or blocked ticket's row in the Readiness table becomes `Blocked: decision` and quotes the assumption ID; an accepted one stays Ready.
+   - A conflict never adds a row to the Readiness table: that table holds tickets only, and `guard gate` reads every Blocked row in it as a ticket.
+6. `unknown` rows block nothing. Show them so the owner can answer the ones they know.
+
+Show the overview with the tally line and every `conflicts` and `unknown` row. Offer an optional challenge pass with the `fullstack-dev-skills:the-fool` skill in this session. Ask the owner to approve, edit or stop. Nothing after this step runs before approval. On approval, set the overview's `**Status:**` line to `Approved <date>`.
 
 ## Step 4: Plan
 
@@ -97,8 +110,8 @@ Everything else waits in Proposed tracker changes for the owner, or for `spec:co
 ## Step 6: Goal prompt and commit
 
 1. When `.claude/settings.json` lacks the shared "ask" rules from `${CLAUDE_PLUGIN_ROOT}/references/specs/launch.md`, propose them, so attended commands prompt before pushes, PR writes, tracker writes and self-scheduling (`ScheduleWakeup`, `CronCreate`, `RemoteTrigger`). On the owner's yes they go in the plan commit.
-2. Write `<specsRoot>/todo/<spec-name>/goal-prompt.md` from `${CLAUDE_PLUGIN_ROOT}/references/specs/templates/goal-prompt.md`: the Ready tickets in Execution Order, the verification commands (each one a ticket in this run creates marked `(needs <ticket> Done)`), the run's limits, the spec-wide stops and the settled decisions. Copy every owner decision from this session (Readiness answers, Feature Forge answers, accepted challenge-pass mitigations) into `<decisions_already_made>`: a run reads the ticket text literally and would otherwise block on a contradiction the owner already settled. Use the `fullstack-dev-skills:prompt-engineer` skill for the wording.
-3. Commit the three files, `INDEX.md`, any approved `.claude/settings.json` change and any ticket-file edits from Step 5 on the spec branch in one commit: `docs(<spec-name>): plan the spec`. That commit is the run's start SHA: the goal prompt resolves it with `git log -1 --format=%h -- <path to goal-prompt.md>`, so `<done_when>` never counts this commit or any earlier one.
+2. Write `<specsRoot>/todo/<spec-name>/goal-prompt.md` from `${CLAUDE_PLUGIN_ROOT}/references/specs/templates/goal-prompt.md`: the Ready tickets in Execution Order, the verification commands (each one a ticket in this run creates marked `(needs <ticket> Done)`), the run's limits, the spec-wide stops and the settled decisions. Copy every owner decision from this session (Readiness answers, Feature Forge answers, accepted challenge-pass mitigations, and each `accepted:` row of `assumptions.md` as one line naming the assumption and what changes it) into `<decisions_already_made>`: a run reads the ticket text literally and would otherwise block on a contradiction the owner already settled. Use the `fullstack-dev-skills:prompt-engineer` skill for the wording.
+3. Commit the three files, `assumptions.md`, `INDEX.md`, any approved `.claude/settings.json` change and any ticket-file edits from Step 5 on the spec branch in one commit: `docs(<spec-name>): plan the spec`. That commit is the run's start SHA: the goal prompt resolves it with `git log -1 --format=%h -- <path to goal-prompt.md>`, so `<done_when>` never counts this commit or any earlier one.
 
 ## Step 7: Launch commands and permission rules
 

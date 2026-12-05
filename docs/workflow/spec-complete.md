@@ -29,7 +29,8 @@ Finish a spec: run the gate, write the completion commit, open the PR, handle re
 - every blocking finding in `review/rollup.md` is `fixed-verified`, or you recorded `wontfix` or `rejection-accepted` with `guard decide` (a decision withdrawn with `guard decide <row> revoke` no longer counts);
 - every row in every `review/pr-feedback-<round>.md` is `fixed-verified` or has a recorded decision, whatever its tier;
 - every ticket is Done, Already done, or Blocked and accepted with `guard decide <ticket> accepted` (a Pending ticket fails it);
-- every row in `review/docs-waivers.md` has the docs reviewer's ruling.
+- every row in `review/docs-waivers.md` has the docs reviewer's ruling;
+- every assumption the run changed (a row under `## Changed during the run` in the spec's `assumptions.md`) has your ruling, recorded with `guard decide <row> accepted`.
 
 A Blocked ticket either moves out of the spec through `spec:create`'s Proposed tracker changes, or you accept it. When a fix ticket's plan says it delivers a Blocked ticket's work, the command asks whether that ticket is done and, on yes, marks it Done so it closes with the others. Decisions live in `.git/ticket-guard/decisions.jsonl` of the main checkout, shared by all of the repository's worktrees. Editing the markdown changes nothing. The completion commit carries a copy in `review/decisions.jsonl` (`guard decisions export`) for history; on another clone you run `guard decisions import <spec-name>` before the gate, which reads only the local file.
 

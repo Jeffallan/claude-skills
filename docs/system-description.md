@@ -82,7 +82,7 @@ Open security findings: none. F-006 and F-007 are fixed with one stated limit ea
 
 ## 5. API surface
 
-No network interface. The guard's command line has 26 subcommands and 4 hook entry points, inventoried as OP-001 to OP-030 in [api-reference.md](architecture/api-reference.md). The workflow commands call it; nothing outside the plugin is meant to.
+No network interface. The guard's command line has 27 subcommands and 4 hook entry points, inventoried as OP-001 to OP-031 in [api-reference.md](architecture/api-reference.md). The workflow commands call it; nothing outside the plugin is meant to.
 
 ## 6. External dependencies
 

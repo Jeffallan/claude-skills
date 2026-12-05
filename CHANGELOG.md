@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Workflow: the spec assumptions check runs inside planning. `spec:create` checks what the drafted overview and the tickets assume about the current system before the owner approves the overview, asks about each conflict, and records verdicts and decisions in a new `assumptions.md` in the spec folder, committed with the plan; accepted conflicts go into the goal prompt's settled decisions. `spec:triage` runs the same check on the groupings it proposes, as advice that writes nothing. `spec:create` stops when the compiled current state is stale and skips the check when there is none. Neither command writes the shared ground file
+- Workflow: a ticket that finds one of the spec's assumptions wrong, or finds one nobody listed, and can still finish inside its steps records it under `## Changed during the run` in the spec's `assumptions.md`, in the ticket's commit, attended or in a goal run. `spec:review` shows those rows first in triage and records the owner's ruling with `guard decide <row> accepted`; `guard gate` refuses `spec:complete` while a row has no ruling, and ignores a ruling typed into the file. A ticket whose steps would have to change is still blocked, with the assumption named in the reason
+- Guard: `guard tally <file> --allowed <verdicts> [--sequence <prefix> | --expected <file>]` counts a table's verdict rows and refuses one with a missing, repeated or unlisted ID or a verdict outside the allowed set. `common-ground`, `spec:create` and `spec:triage` quote their assumption counts from it instead of counting rows themselves
+- Guard: `guard current-state --check` writes nothing and prints `fresh`, `stale` or `missing`, exiting 1 unless fresh. `common-ground` uses it in place of comparing the two SHAs by hand
+
 ### Changed
 - Repo: the release checklist in `CLAUDE.md` gains a last step, announcing the release in an Announcements discussion that thanks the contributors and links the social posts, with a template taken from the v0.5.4 announcement
 - Handbook: updated to v0.8.0. Only the version in `.copier-answers.yml` moves; no delivered file changes (#424)

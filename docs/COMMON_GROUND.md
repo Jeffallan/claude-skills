@@ -190,6 +190,13 @@ docs/ground.index.json
 
 Each outstanding spec rests on assumptions about the system as it stands: a component is wired, a route has a shape, a finding is fixed, another spec lands first. `common-ground` lists them (the same list `spec:diff` prints) and checks each against `docs/current-state.json`, the compiled state `spec:current` writes. The `assumption-checker` agent marks each one holds, conflicts or unknown and names the source that settles it. The report is one table, conflicts first; a conflict points to `spec:create <spec>` to rework that spec, or to `spec:current` when the state is what's wrong. Name specs to check only those: `common-ground billing-v2 sso`. The check runs first in the default flow, when any outstanding spec exists. When `docs/current-state.json` is missing, or was compiled from an older `docs/system-description.md` than the one committed, it stops and suggests `spec:current`, since a stale state flags the wrong specs.
 
+The same check runs inside planning, so you rarely need to start it yourself:
+
+- `spec:triage` runs it on the groupings it proposes and shows each conflict as a flag. It writes nothing.
+- `spec:create` runs it on the spec it is planning and asks you about each conflict before you approve the overview. Your answers are recorded in the spec's own `assumptions.md` and copied into the goal prompt, so a goal run starts from settled assumptions.
+
+Neither writes the ground file, which two spec branches would otherwise change at the same time. Every count comes from `guard tally`, a script that refuses a table with a missing, repeated or unknown row.
+
 ### File Format
 
 ```markdown

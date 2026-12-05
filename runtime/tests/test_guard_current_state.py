@@ -139,3 +139,41 @@ def test_code_at_a_cell_edge_keeps_its_backticks(git_repo):
     assert found["F-004"] == "Rate limiting is off unless `NODE_ENV=production`"
     assert found["F-005"] == "`requireAdmin` is dead code"
     assert currentstate.build(git_repo.root)["components"][0]["status"] == "wired"  # a fully quoted cell is unquoted
+
+
+def test_check_says_missing_when_nothing_was_compiled(git_repo, capsys):
+    with_state(git_repo)
+    assert main(["current-state", "--check"]) == 1
+    assert capsys.readouterr().out.split()[0] == "missing"
+
+
+def test_check_says_fresh_right_after_a_compile(git_repo, capsys):
+    with_state(git_repo)
+    main(["current-state"])
+    capsys.readouterr()
+    assert main(["current-state", "--check"]) == 0
+    assert capsys.readouterr().out.split()[0] == "fresh"
+
+
+def test_check_says_stale_once_the_description_moves_on(git_repo, capsys):
+    sha = with_state(git_repo)
+    main(["current-state"])
+    text = (git_repo.root / "docs/system-description.md").read_text()
+    git_repo.write("docs/system-description.md", text.replace(f"at {sha}", "at abcdef1"))
+    capsys.readouterr()
+    assert main(["current-state", "--check"]) == 1
+    out = capsys.readouterr().out
+    assert out.split()[0] == "stale" and "spec:current" in out
+
+
+def test_check_says_stale_for_a_hand_broken_file_and_writes_nothing(git_repo, capsys):
+    with_state(git_repo)
+    git_repo.write("docs/current-state.json", "{not json")
+    assert main(["current-state", "--check"]) == 1
+    assert capsys.readouterr().out.split()[0] == "stale"
+    assert (git_repo.root / "docs/current-state.json").read_text() == "{not json"
+
+
+def test_check_says_missing_without_a_system_description(git_repo, capsys):
+    assert main(["current-state", "--check"]) == 1
+    assert capsys.readouterr().out.split()[0] == "missing"

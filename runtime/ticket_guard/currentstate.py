@@ -164,3 +164,20 @@ def write(cwd: Path) -> Path:
     path = top(cwd) / docs.root(cwd).rstrip("/") / "current-state.json"
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
+
+
+def check(cwd: Path) -> str:
+    """`fresh`, or `missing` or `stale` with what to run on a second line. Writes nothing."""
+    base = top(cwd) / docs.root(cwd).rstrip("/")
+    compiled, sd = base / "current-state.json", base / "system-description.md"
+    if not compiled.is_file():
+        return f"missing\n{compiled.name} was never compiled; run `intake`, then `spec:current`"
+    try:
+        data = json.loads(compiled.read_text(encoding="utf-8"))
+        built = "" if validate(data) else data["built_at"]["system_description"]
+    except ValueError:
+        built = ""
+    m = LAST_UPDATED.search(sd.read_text(encoding="utf-8")) if sd.is_file() else None
+    if built and m and m.group(2) == built:
+        return "fresh"
+    return f"stale\n{compiled.name} does not match {sd.name}; run `spec:current`"

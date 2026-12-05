@@ -210,6 +210,21 @@ done
 if grep -q "guard.pyz\" current-state\|guard current-state" "$OUT/commands/spec/current.md" 2>/dev/null; then pass "spec:current compiles the current state"; else fail "spec:current compiles the current state"; fi
 if grep -q -- "--roadmap" "$OUT/references/intake/procedures/create-system-description.md"; then fail "create-system-description drops --roadmap"; else pass "create-system-description drops --roadmap"; fi
 
+# common-ground in planning: a gate in spec:create, advisory in spec:triage, counts from guard tally
+SC="$OUT/commands/spec/create.md"; ST="$OUT/commands/spec/triage.md"; AR="$OUT/references/specs/assumptions.md"
+if grep -q "current-state --check" "$SC" && grep -q "guard tally" "$SC" && grep -q "assumptions.md" "$SC"; then pass "spec:create gates on the assumptions check"; else fail "spec:create gates on the assumptions check"; fi
+if grep -q "state is wrong: spec:current" "$SC" && grep -q "table holds tickets only" "$SC"; then pass "spec:create settles conflicts on ticket rows"; else fail "spec:create settles conflicts on ticket rows"; fi
+if grep -q "current-state --check" "$ST" && grep -q "guard tally" "$ST" && grep -q "never stops for it" "$ST"; then pass "spec:triage runs the assumptions check as advisory"; else fail "spec:triage runs the assumptions check as advisory"; fi
+if grep -q "guard tally" "$CG" && grep -q "current-state --check" "$CG"; then pass "common-ground quotes its counts from guard tally"; else fail "common-ground quotes its counts from guard tally"; fi
+if grep -q "## The spec's assumptions file" "$AR" && grep -q "## The check" "$AR"; then pass "the assumptions reference defines the spec's file and the check"; else fail "the assumptions reference defines the spec's file and the check"; fi
+if grep -q "COMMON-GROUND.md\|ground.index.json" "$SC" "$ST"; then fail "planning never writes the shared ground file"; else pass "planning never writes the shared ground file"; fi
+
+# a goal run records an assumption it changed; spec:review rules on it and guard gate enforces the ruling
+TE="$OUT/commands/ticket/execute.md"; TC="$OUT/commands/ticket/complete.md"; SR="$OUT/commands/spec/review.md"
+if grep -q "Changed during the run" "$TE" && grep -q "assumptions.md" "$TC"; then pass "the ticket commands record and commit a changed assumption"; else fail "the ticket commands record and commit a changed assumption"; fi
+if grep -q "Changed during the run" "$SR" && grep -q "guard decide <R-id> accepted" "$SR"; then pass "spec:review rules on changed assumptions through guard decide"; else fail "spec:review rules on changed assumptions through guard decide"; fi
+if grep -q "## Changed during the run" "$AR" && grep -q "Changed during the run" "$OUT/references/specs/templates/goal-prompt.md" && grep -q "wrong assumption" "$OUT/references/specs/unattended.md"; then pass "the references and the goal prompt carry the changed-assumption rule"; else fail "the references and the goal prompt carry the changed-assumption rule"; fi
+
 # discovery:approve absorbs discovery:synthesize
 assert_not_exists "$OUT/commands/discovery/synthesize.md" "ships no discovery:synthesize"
 assert_equal "$(python3 -c "import json,sys; print('discovery:synthesize' in json.load(open(sys.argv[1]))['commands'])" "$OUT/.claude-plugin/plugin.json" 2>/dev/null)" "False" "plugin.json maps no discovery:synthesize"

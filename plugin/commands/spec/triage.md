@@ -70,13 +70,22 @@ Rules:
 - **Size:** above `triage.warnAboveTickets` (10) tickets, warn and suggest a split; allow it if the owner keeps it. A spec should fit one goal run.
 - **Build order:** with several specs, propose an order. Each later spec gets `After: <spec-name>` naming its predecessor, plus a blocked-by link where the tracker has one.
 
+**Assumptions check (advisory).** Once the grouping is drafted, check what the proposed specs' tickets assume about the system as it stands, so the owner sees a false premise before anything is grouped. The listing rules, the checker's brief and `guard tally` are in `${CLAUDE_PLUGIN_ROOT}/references/specs/assumptions.md`; `guard` is `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz"`.
+
+1. Run `guard current-state --check`. On `missing` or `stale`, put one line in the proposal (`Assumptions not checked: <what it printed>`) and skip the rest; triage never stops for it.
+2. On `fresh`, list the assumptions of each proposed spec from its tickets, numbered under the proposed spec name, and save every ID to a file outside the repository (`mktemp`), one per line.
+3. Start one `fullstack-dev-skills:assumption-checker` agent with the list and that reference's brief. Save the table with its verdicts to a second file outside the repository and run `guard tally <table-file> --allowed holds,conflicts,unknown --expected <ids-file>`. When it refuses, rerun the checker for the rows it names.
+4. Carry every `conflicts` and `unknown` row into Step 4 as a flag on its ticket, with the tally line quoted above them.
+
+This check writes nothing to the repository or the tracker, and no ticket is moved, dropped or regrouped because of a verdict. `spec:create` runs the check again as its gate and records the result.
+
 ## Step 4: Approval
 
 Show, before any write:
 
 - How you read the argument.
 - Each spec: name, tickets (ID and title), the signals behind it, and its `After:` predecessor.
-- Flags and exclusions with reasons, the contradictions flagged for `spec:create`, the size warnings and any suggested split.
+- Flags and exclusions with reasons, the contradictions flagged for `spec:create`, the assumption flags with their tally line (or the line saying the check did not run), the size warnings and any suggested split.
 - The exact writes per spec: `ensure-group`, each `link`, each `update` appending `Spec: <spec-name>`, `link-groups`, and the branch `spec/<spec-name>`.
 
 Ask with `AskUserQuestion`: approve, edit (rename, move, drop, split, merge, reorder) or cancel. Edits return to this step. Moves out of an unstarted spec and `replace_parent` each need their own yes.
