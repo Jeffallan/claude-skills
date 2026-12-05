@@ -51,9 +51,8 @@ describe('UserListComponent', () => {
   });
 
   it('should display users in template', () => {
-    usersService.getAll.mockReturnValue(NEVER);  // ngOnInit subscribes; NEVER keeps the users set below
-    component.users.set(mockUsers);
-    fixture.detectChanges();
+    usersService.getAll.mockReturnValue(of(mockUsers));
+    fixture.detectChanges();  // ngOnInit loads the users the template renders
 
     const compiled = fixture.nativeElement;
     const userElements = compiled.querySelectorAll('.user-item');
