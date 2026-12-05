@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - typescript-pro: records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, one more of the 41 in #354. The baseline is TypeScript 5.0 (#430)
 - vue-expert: records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baseline is Vue 3 (#431)
 - nuxt-expert: records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baseline is Nuxt 4.6, Vue 3.5 and Nitro 2 (#432)
+- cpp-pro, java-architect, kotlin-specialist, rust-engineer: each records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baselines are C++ 20, Java 21 with Spring Boot 3.x, Kotlin 1.9 and Rust 2021, which is what the skills state today (#433)
 
 ### Fixed
 - angular-architect: the testing reference's examples run and type-check as written. The two component tests that read the template mock `getAll` before `detectChanges()`, the signals block imports `computed`, the NgRx block imports `ComponentFixture` and `UsersActions`, and the store and effects users carry `email` (#426, closing #421)
