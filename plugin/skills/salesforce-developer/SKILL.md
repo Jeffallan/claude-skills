@@ -11,6 +11,7 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
+  upstream-docs: https://developer.salesforce.com/docs
   related-skills: api-designer, java-architect, cloud-architect, devops-engineer
 ---
 
@@ -31,6 +32,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://developer.salesforce.com/docs | An API or behaviour not covered here; read the docs for the version the project pins |
 | Apex Development | `references/apex-development.md` | Classes, triggers, async patterns, batch processing |
 | Lightning Web Components | `references/lightning-web-components.md` | LWC framework, component design, events, wire service |
 | SOQL/SOSL | `references/soql-sosl.md` | Query optimization, relationships, governor limits |
