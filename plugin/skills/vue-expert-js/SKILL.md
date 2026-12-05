@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://vuejs.org/guide/introduction.html
+  baseline: "Vue 3"
   related-skills: vue-expert, javascript-pro
 ---
 
@@ -31,6 +33,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://vuejs.org/guide/introduction.html | An API or behaviour not covered here; read the docs for the version the project pins |
 | JSDoc Typing | `references/jsdoc-typing.md` | JSDoc types, @typedef, @param, type hints |
 | Composables | `references/composables-patterns.md` | custom composables, ref, reactive, lifecycle hooks |
 | Components | `references/component-architecture.md` | props, emits, slots, provide/inject |
