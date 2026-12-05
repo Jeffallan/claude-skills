@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docs site: Mermaid moves from 11.17.2 to 12.4.1. The site pins the Dagre layout and the classic look, so diagrams keep their shape, and a Vite alias swaps `elkjs` for a stub, which keeps the 1.5 MB ELK layout engine (EPL-2.0 or GPL-3.0) out of the published build. The eight light-filled nodes in the Common Ground diagram get dark labels; they were unreadable under Mermaid 11 too (#422, closing #420)
 - typescript-pro: records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, one more of the 41 in #354. The baseline is TypeScript 5.0 (#430)
 - vue-expert: records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baseline is Vue 3 (#431)
+- nuxt-expert: records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baseline is Nuxt 4.6, Vue 3.5 and Nitro 2 (#432)
 
 ### Fixed
 - angular-architect: the testing reference's examples run and type-check as written. The two component tests that read the template mock `getAll` before `detectChanges()`, the signals block imports `computed`, the NgRx block imports `ComponentFixture` and `UsersActions`, and the store and effects users carry `email` (#426, closing #421)
