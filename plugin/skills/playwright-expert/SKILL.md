@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: testing
   output-format: code
+  upstream-docs: https://playwright.dev/docs/intro
+  baseline: "Playwright 1.65"
   related-skills: test-master, react-expert, devops-engineer, playwright-recording-processor
 ---
 
@@ -32,6 +34,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://playwright.dev/docs/intro | An API or behaviour not covered here; read the docs for the version the project pins |
 | Selectors | `references/selectors-locators.md` | Writing selectors, locator priority |
 | Page Objects | `references/page-object-model.md` | POM patterns, fixtures |
 | API Mocking | `references/api-mocking.md` | Route interception, mocking |
