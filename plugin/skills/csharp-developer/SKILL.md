@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://learn.microsoft.com/en-us/dotnet/csharp/
+  baseline: "C# 14, .NET 10"
   related-skills: api-designer, database-optimizer, devops-engineer, dotnet-core-expert
 ---
 
@@ -42,6 +44,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://learn.microsoft.com/en-us/dotnet/csharp/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Modern C# | `references/modern-csharp.md` | Records, pattern matching, nullable types |
 | ASP.NET Core | `references/aspnet-core.md` | Minimal APIs, middleware, DI, routing |
 | Entity Framework | `references/entity-framework.md` | EF Core, migrations, query optimization |
