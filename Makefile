@@ -1,4 +1,4 @@
-.PHONY: dev-link dev-unlink guard guard-check guard-test scripts-test validate test evidence eval-workflow eval-intake eval-baseline eval-discovery eval-common-ground eval-goal-guard eval-spec-current-diff eval-spec-complete-docs site-dev site-build lint format lint-fix
+.PHONY: dev-link dev-unlink guard guard-check guard-test scripts-test validate test evidence eval-workflow eval-intake eval-baseline eval-discovery eval-common-ground eval-goal-guard eval-spec-current-diff eval-spec-complete-docs eval-spec-create-gate site-dev site-build lint format lint-fix
 
 PLUGIN_NAME := fullstack-dev-skills
 VERSION := $(shell python -c "import json; print(json.load(open('version.json'))['version'])")
@@ -132,3 +132,7 @@ eval-spec-current-diff:
 eval-spec-complete-docs:
 	@python3 scripts/eval_spec_complete_docs_run.py $(if $(EVAL),--eval "$(EVAL)" --run "$(RUN)") \
 		$(if $(BEFORE),--before "$(BEFORE)") $(if $(AFTER),--after "$(AFTER)") $(if $(VERIFY),--verify "$(VERIFY)") $(if $(GOLD),--gold "$(GOLD)")
+
+eval-spec-create-gate:
+	@python3 scripts/eval_spec_create_gate_run.py $(if $(EVAL),--eval "$(EVAL)" --run "$(RUN)") \
+		$(if $(DIR),--dir "$(DIR)") $(if $(GOLD),--gold "$(GOLD)")
