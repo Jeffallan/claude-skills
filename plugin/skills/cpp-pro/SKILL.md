@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://en.cppreference.com/
+  baseline: "C++ 20"
   related-skills: rust-engineer, embedded-systems
 ---
 
@@ -32,6 +34,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://en.cppreference.com/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Modern C++ Features | `references/modern-cpp.md` | C++20/23 features, concepts, ranges, coroutines |
 | Template Metaprogramming | `references/templates.md` | Variadic templates, SFINAE, type traits, CRTP |
 | Memory & Performance | `references/memory-performance.md` | Allocators, SIMD, cache optimization, move semantics |
