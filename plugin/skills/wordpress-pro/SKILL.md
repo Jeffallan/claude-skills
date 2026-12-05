@@ -11,6 +11,8 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
+  upstream-docs: https://developer.wordpress.org/
+  baseline: "WordPress 6.4, PHP 8.1"
   related-skills: php-pro, laravel-specialist, fullstack-guardian, security-reviewer
 ---
 
@@ -33,6 +35,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://developer.wordpress.org/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Theme Development | `references/theme-development.md` | Templates, hierarchy, child themes, FSE |
 | Plugin Architecture | `references/plugin-architecture.md` | Structure, activation, settings API, updates |
 | Gutenberg Blocks | `references/gutenberg-blocks.md` | Block dev, patterns, FSE, dynamic blocks |

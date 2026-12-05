@@ -11,6 +11,8 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
+  upstream-docs: https://firebase.google.com/docs
+  baseline: "Firebase 13"
   related-skills: cloud-architect, secure-code-guardian, nextjs-developer, react-expert, flutter-expert, react-native-expert
 ---
 
@@ -38,6 +40,7 @@ Senior Firebase engineer for the modular JS SDK 13, firebase-admin 14 (Node 22+)
 
 | Topic | Reference | Load When |
 | --- | --- | --- |
+| Official docs | https://firebase.google.com/docs | An API or behaviour not covered here; read the docs for the version the project pins |
 | Firestore | `references/firestore.md` | Data modeling, converters, queries, indexes, pagination, aggregation, transactions, batches, listeners, offline cache, read costs, RTDB and SQL Connect choice |
 | Security Rules | `references/security-rules.md` | `firestore.rules`, `storage.rules`, validation helpers, role claims, rules-vs-queries, rules unit tests |
 | Authentication | `references/authentication.md` | Client sign-in, Admin token verification, custom claims, session cookies for SSR, blocking functions, Identity Platform |
