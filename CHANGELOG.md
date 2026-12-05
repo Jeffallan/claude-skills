@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Repo: the release checklist in `CLAUDE.md` gains a last step, announcing the release in an Announcements discussion that thanks the contributors and links the social posts, with a template taken from the v0.5.4 announcement
 - Handbook: updated to v0.8.0. Only the version in `.copier-answers.yml` moves; no delivered file changes (#424)
+- Docs site: Mermaid moves from 11.17.2 to 12.4.1. The site pins the Dagre layout and the classic look, so diagrams keep their shape, and a Vite alias swaps `elkjs` for a stub, which keeps the 1.5 MB ELK layout engine (EPL-2.0 or GPL-3.0) out of the published build. The eight light-filled nodes in the Common Ground diagram get dark labels; they were unreadable under Mermaid 11 too (#422, closing #420)
 
 ## [0.5.4] - 2026-12-04
 
