@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://learn.microsoft.com/en-us/aspnet/core/
+  baseline: ".NET 10, C# 14"
   related-skills: fullstack-guardian, microservices-architect, cloud-architect, test-master, csharp-developer
 ---
 
@@ -30,6 +32,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://learn.microsoft.com/en-us/aspnet/core/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Minimal APIs | `references/minimal-apis.md` | Creating endpoints, routing, middleware |
 | Clean Architecture | `references/clean-architecture.md` | CQRS, MediatR, layers, DI patterns |
 | Entity Framework | `references/entity-framework.md` | DbContext, migrations, relationships |
