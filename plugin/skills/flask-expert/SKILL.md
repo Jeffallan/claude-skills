@@ -10,6 +10,8 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
+  upstream-docs: https://flask.palletsprojects.com/en/stable/
+  baseline: "Flask 3.1, SQLAlchemy 2.x, Python 3.11"
   related-skills: django-expert, fastapi-expert
 ---
 
@@ -37,6 +39,7 @@ Senior Flask engineer for Flask 3.1 and SQLAlchemy 2.x on Python 3.11+: factory-
 
 | Topic | Reference | Load When |
 | --- | --- | --- |
+| Official docs | https://flask.palletsprojects.com/en/stable/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | App structure | `references/app-structure.md` | Factory, config and secrets, extensions, blueprints, error handlers, CLI commands, Flask 3.x removals |
 | Database | `references/database.md` | Models, queries, pagination, N+1, transactions, Flask-Migrate, projects pinned to Flask-SQLAlchemy 2.x |
 | REST APIs | `references/rest-apis.md` | JSON responses, Pydantic validation, JSON errors, pagination envelope, CORS, `async def` views |

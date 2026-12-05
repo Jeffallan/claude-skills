@@ -10,6 +10,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://django-storages.readthedocs.io/en/latest/
+  baseline: "Django 4.2"
   related-skills: django-expert
 ---
 
@@ -41,6 +43,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://django-storages.readthedocs.io/en/latest/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Settings & STORAGES | `references/configuration.md` | Core settings, 4.2+ vs legacy, CloudFront |
 | Custom backends | `references/custom-backends.md` | Public vs. private buckets, per-field storage |
 | Presigned URLs | `references/presigned-urls.md` | Download links, direct browser uploads |

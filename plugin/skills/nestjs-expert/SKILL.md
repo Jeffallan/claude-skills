@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://docs.nestjs.com/
+  baseline: "NestJS 11"
   related-skills: fullstack-guardian, test-master, devops-engineer
 ---
 
@@ -33,6 +35,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://docs.nestjs.com/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Controllers | `references/controllers-routing.md` | Creating controllers, routing, Swagger docs |
 | Services | `references/services-di.md` | Services, dependency injection, providers |
 | DTOs | `references/dtos-validation.md` | Validation, class-validator, DTOs |
