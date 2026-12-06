@@ -1,5 +1,56 @@
 # Modern C# Patterns
 
+## C# 15 on .NET 11
+
+Use these only when the project targets `net11.0` or otherwise uses the C# 15 language version. Keep the C# 14 examples below valid for existing projects.
+
+```csharp
+// Union types and exhaustive switching
+public record class Cat(string Name);
+public record class Dog(string Name);
+public union Pet(Cat, Dog);
+
+string Describe(Pet pet) => pet switch
+{
+    Cat cat => cat.Name,
+    Dog dog => dog.Name
+};
+
+// Closed hierarchies give the compiler a known set of direct descendants
+public closed record class GateState;
+public record class Closed : GateState;
+public record class Open(float Percent) : GateState;
+
+string DescribeGate(GateState state) => state switch
+{
+    Closed => "closed",
+    Open(var percent) => $"{percent}% open"
+};
+
+// Collection expression arguments configure the created collection
+string[] values = ["one", "two"];
+List<string> names = [with(capacity: values.Length * 2), .. values];
+
+// Labeled jumps target an enclosing loop
+outer: for (var row = 0; row < grid.Height; row++)
+{
+    for (var column = 0; column < grid.Width; column++)
+    {
+        if (grid[row, column].IsBlocked)
+        {
+            continue outer;
+        }
+
+        if (grid[row, column].IsGoal)
+        {
+            break outer;
+        }
+    }
+}
+```
+
+The `closed` modifier is not transitive, and a non-closed descendant can still be extended outside its assembly. Do not use the memory-safety preview syntax without explicitly enabling its preview language version and project settings.
+
 ## File-Scoped Namespaces and Primary Constructors
 
 ```csharp

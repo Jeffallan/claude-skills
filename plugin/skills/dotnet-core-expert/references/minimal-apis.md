@@ -1,5 +1,35 @@
 # Minimal APIs
 
+## .NET 11, C# 15, and ASP.NET Core 11
+
+Use these additions only for `net11.0` projects. C# 15 adds union types, closed hierarchies, collection expression arguments, and labeled `break`/`continue`. Keep .NET 10 and C# 14 guidance unchanged for existing LTS projects.
+
+```csharp
+public record class OpenGate;
+public record class ClosedGate;
+public union GateState(OpenGate, ClosedGate);
+
+public closed record class AccessState;
+public record class Granted : AccessState;
+public record class Denied(string Reason) : AccessState;
+
+List<string> names = [with(capacity: values.Length * 2), .. values];
+```
+
+ASP.NET Core 11 adds asynchronous Minimal API validators (`AsyncValidationAttribute` and `IAsyncValidatableObject`), the `[ShortCircuit]` attribute for endpoints that should run after routing and skip remaining middleware, and OpenAPI 3.2 support:
+
+```csharp
+app.MapGet("/health", [ShortCircuit] () => "Healthy");
+
+builder.Services.AddValidation();
+builder.Services.AddOpenApi(options =>
+{
+    options.OpenApiVersion = Microsoft.OpenApi.OpenApiSpecVersion.OpenApi3_2;
+});
+```
+
+The OpenAPI option uses the upgraded `Microsoft.OpenApi` package, which has its own breaking changes. Async validators require `AddValidation()` and should use asynchronous I/O rather than blocking.
+
 ## Basic Endpoint Patterns
 
 ```csharp
