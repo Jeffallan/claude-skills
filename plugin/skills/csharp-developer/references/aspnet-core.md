@@ -1,5 +1,23 @@
 # ASP.NET Core Patterns
 
+## ASP.NET Core 11 Additions for `net11.0`
+
+For .NET 11 projects, consider these additions while retaining the existing setup for earlier target frameworks:
+
+- Minimal API validation supports asynchronous validators based on `AsyncValidationAttribute` and `IAsyncValidatableObject`. Register validation with `builder.Services.AddValidation()`; do not block a thread while waiting for a database or remote service.
+- `[ShortCircuit]` runs an endpoint immediately after routing, before the remaining middleware. It works with Minimal APIs and MVC controllers and accepts an optional status code.
+- `Microsoft.AspNetCore.OpenApi` supports OpenAPI 3.2.0 through `OpenApiSpecVersion.OpenApi3_2`. The underlying `Microsoft.OpenApi` upgrade contains breaking changes, so review generated documents and package usage before upgrading.
+
+```csharp
+app.MapGet("/health", [ShortCircuit] () => "Healthy");
+
+builder.Services.AddValidation();
+builder.Services.AddOpenApi(options =>
+{
+    options.OpenApiVersion = Microsoft.OpenApi.OpenApiSpecVersion.OpenApi3_2;
+});
+```
+
 ## Minimal API Setup
 
 ```csharp

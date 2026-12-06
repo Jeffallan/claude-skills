@@ -1,5 +1,31 @@
 # Entity Framework Core
 
+## EF Core 11 Additions for `net11.0`
+
+EF Core 11 requires .NET 11. Relational providers that support `FULL JOIN` can translate LINQ `FullJoin`, while `MaxByAsync` and `MinByAsync` select an entity by a key maximum or minimum:
+
+```csharp
+var results = await context.Customers
+    .FullJoin(
+        context.Orders,
+        customer => customer.Id,
+        order => order.CustomerId,
+        (customer, order) => new { Customer = customer, Order = order })
+    .ToListAsync();
+
+var blogWithMostPosts = await context.Blogs
+    .MaxByAsync(blog => blog.Posts.Count());
+```
+
+EF Core 11 also supports keys and indexes on scalar paths inside non-collection complex types:
+
+```csharp
+modelBuilder.Entity<Customer>()
+    .HasIndex(customer => customer.Address.PostalCode);
+```
+
+Check the selected database provider's SQL support and inspect generated migrations before deploying these patterns.
+
 ## DbContext Configuration
 
 ```csharp
