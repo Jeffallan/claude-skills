@@ -4,7 +4,7 @@
 
 ## Overview
 
-Optimizing pandas performance is critical for production workflows. This reference covers memory optimization, vectorization, chunking, and profiling with pandas 2.0+.
+Optimizing pandas performance is critical for production workflows. This reference covers memory optimization, vectorization, chunking, and profiling with pandas 3.0+.
 
 ---
 
@@ -58,11 +58,13 @@ def memory_profile(df: pd.DataFrame) -> pd.DataFrame:
         dtype = df[col].dtype
         nunique = df[col].nunique()
 
-        if dtype == 'object':
+        if dtype == 'str' or dtype == 'object':
             if nunique / len(df) < 0.5:  # Less than 50% unique
                 suggestions.append(f"Convert to category (only {nunique} unique)")
+            elif dtype == 'object':
+                suggestions.append("Consider str dtype")
             else:
-                suggestions.append("Consider string dtype")
+                suggestions.append("OK")
         elif dtype == 'int64':
             if df[col].max() < 2**31 and df[col].min() >= -2**31:
                 suggestions.append("Downcast to int32")
@@ -117,7 +119,7 @@ print(f"After: {df_optimized.memory_usage(deep=True).sum() / 1e6:.2f} MB")
 # Especially effective when unique values << total rows
 
 # Before
-print(f"Object dtype: {df['category'].memory_usage(deep=True) / 1e6:.2f} MB")
+print(f"str dtype: {df['category'].memory_usage(deep=True) / 1e6:.2f} MB")
 
 # After
 df['category'] = df['category'].astype('category')
@@ -125,10 +127,10 @@ print(f"Category dtype: {df['category'].memory_usage(deep=True) / 1e6:.2f} MB")
 
 # Automatic conversion for low-cardinality columns
 def optimize_categories(df: pd.DataFrame, threshold: float = 0.5) -> pd.DataFrame:
-    """Convert object columns to category if unique ratio < threshold."""
+    """Convert text columns to category if unique ratio < threshold."""
     df = df.copy()
 
-    for col in df.select_dtypes(include=['object']).columns:
+    for col in df.select_dtypes(include=['str']).columns:
         unique_ratio = df[col].nunique() / len(df)
         if unique_ratio < threshold:
             df[col] = df[col].astype('category')
@@ -152,7 +154,7 @@ print(f"Sparse: {df_sparse['sparse_col'].memory_usage() / 1e6:.4f} MB")
 print(f"Dense: {df_sparse['dense_col'].memory_usage() / 1e6:.4f} MB")
 ```
 
-### Nullable Types (pandas 2.0+)
+### Nullable Types (pandas 3.0+)
 
 ```python
 # Use nullable types for proper NA handling with memory efficiency
@@ -164,8 +166,8 @@ df = df.astype({
     'category': 'category', # Categorical
 })
 
-# Arrow-backed types for even better memory (pandas 2.0+)
-df['name'] = df['name'].astype('string[pyarrow]')
+# Text columns default to the 'str' dtype, Arrow-backed when pyarrow is installed (pandas 3.0+)
+df['name'] = df['name'].astype('str')
 df['category'] = df['category'].astype('category')
 ```
 
@@ -386,8 +388,8 @@ df['result'] = df['a'] + df['b'] * df['c'] - df['d']
 # Using eval (faster for large DataFrames)
 df['result'] = pd.eval('df.a + df.b * df.c - df.d')
 
-# In-place with inplace parameter
-df.eval('result = a + b * c - d', inplace=True)
+# Assign the result (inplace=True is deprecated since pandas 3.1)
+df = df.eval('result = a + b * c - d')
 ```
 
 ---
@@ -421,7 +423,7 @@ result = df.groupby('category')['value'].mean()
 ### Observed Categories
 
 ```python
-# For categorical columns, use observed=True (pandas 2.0+ default)
+# For categorical columns, use observed=True (the default since pandas 3.0)
 df['category'] = df['category'].astype('category')
 
 # Avoid computing for unobserved categories

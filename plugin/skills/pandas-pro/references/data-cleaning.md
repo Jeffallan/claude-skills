@@ -4,7 +4,7 @@
 
 ## Overview
 
-Data cleaning is critical for reliable analysis. This reference covers handling missing values, duplicates, type conversion, and data validation with pandas 2.0+ patterns.
+Data cleaning is critical for reliable analysis. This reference covers handling missing values, duplicates, type conversion, and data validation with pandas 3.0+ patterns.
 
 ---
 
@@ -164,8 +164,8 @@ df_clean = df.drop_duplicates(keep=False)
 df_clean = df.drop_duplicates(subset=['id'])
 df_clean = df.drop_duplicates(subset=['name', 'email'], keep='last')
 
-# In-place modification
-df.drop_duplicates(inplace=True)
+# Reassign rather than inplace=True (deprecated since pandas 3.1)
+df = df.drop_duplicates()
 ```
 
 ### Handling Duplicates with Aggregation
@@ -202,13 +202,13 @@ df['name'] = df['name'].astype(str)
 
 # Safe conversion with errors handling
 df['age'] = pd.to_numeric(df['age'], errors='coerce')  # Invalid -> NaN
-df['age'] = pd.to_numeric(df['age'], errors='ignore')  # Keep original if invalid
 
 # Convert multiple columns
 df = df.astype({'age': 'int64', 'salary': 'float64'})
 
-# Convert object to string (pandas 2.0+ StringDtype)
-df['name'] = df['name'].astype('string')  # Nullable string type
+# pandas 3.0+ infers text as the default 'str' dtype (missing values are NaN)
+# Convert to 'string' for the nullable variant that uses pd.NA
+df['name'] = df['name'].astype('string')
 ```
 
 ### Datetime Conversion
@@ -251,12 +251,12 @@ df['size'] = pd.Categorical(
 )
 
 # Check memory savings
-print(f"Object: {df['department'].nbytes}")
+print(f"str: {df['department'].nbytes}")
 df['department'] = df['department'].astype('category')
 print(f"Category: {df['department'].nbytes}")
 ```
 
-### Nullable Integer Types (pandas 2.0+)
+### Nullable Integer Types (pandas 3.0+)
 
 ```python
 # Standard int doesn't support NaN
@@ -462,7 +462,7 @@ def clean_and_validate(
 3. **Use nullable types** - `Int64`, `string`, `boolean` for proper NA handling
 4. **Validate after cleaning** - Ensure data meets expectations
 5. **Use method chaining** - Readable, maintainable cleaning pipelines
-6. **Copy before modifying** - Avoid SettingWithCopyWarning
+6. **Reassign results** - Under Copy-on-Write a subset never writes back, so assign to the original (`df = ...` or `df.loc[...] = ...`)
 7. **Handle edge cases** - Empty strings, whitespace, invalid formats
 
 ---

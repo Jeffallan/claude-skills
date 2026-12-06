@@ -4,7 +4,7 @@
 
 ## Overview
 
-DataFrame operations form the foundation of pandas work. This reference covers indexing, selection, filtering, and sorting with pandas 2.0+ best practices.
+DataFrame operations form the foundation of pandas work. This reference covers indexing, selection, filtering, and sorting with pandas 3.0+ best practices.
 
 ---
 
@@ -218,17 +218,14 @@ sorted_df = df.sort_values('department')
 sorted_df = df.iloc[df['name'].str.len().argsort()]
 ```
 
-### In-Place Sorting
+### Reassigning Instead of `inplace=True`
 
 ```python
-# Modify DataFrame in place
-df.sort_values('age', inplace=True)
+# inplace=True on sort_values() and reset_index() is deprecated since pandas 3.1
+# (PDEP-8) and never avoided a copy, so reassign the result
+df = df.sort_values('age')
 
 # Reset index after sorting
-df.sort_values('age', inplace=True)
-df.reset_index(drop=True, inplace=True)
-
-# Or chain
 df = df.sort_values('age').reset_index(drop=True)
 ```
 
@@ -348,25 +345,23 @@ df.reset_index(level='team')
 
 ---
 
-## Copying DataFrames
+## Copy-on-Write
 
-### When to Use `.copy()`
+### Subsets Behave as Copies
+
+In pandas 3.0+ Copy-on-Write is the only mode. Any subset, or any result of a method, behaves as a copy of the original, and `SettingWithCopyWarning` no longer exists.
 
 ```python
-# ALWAYS copy when modifying a subset
-subset = df[df['age'] > 25].copy()
-subset['new_col'] = 100  # Safe, no SettingWithCopyWarning
+# Modifying a subset changes the subset only; df is unchanged and nothing warns
+subset = df[df['age'] > 25]
+subset['new_col'] = 100
 
-# Without copy - may raise warning or fail silently
-# BAD:
-# subset = df[df['age'] > 25]
-# subset['new_col'] = 100  # SettingWithCopyWarning!
+# To change df, assign through .loc on df itself
+df.loc[df['age'] > 25, 'new_col'] = 100
 
-# Deep copy (default) - copies data
-df_copy = df.copy()  # or df.copy(deep=True)
-
-# Shallow copy - shares data, only copies structure
-df_shallow = df.copy(deep=False)
+# .copy() is no longer needed to silence a warning; use it when you want an
+# eager copy that shares no memory with the original
+df_copy = df.copy()
 ```
 
 ---
@@ -376,7 +371,7 @@ df_shallow = df.copy(deep=False)
 1. **Use `.loc[]` and `.iloc[]`** - Never use chained indexing
 2. **Parenthesize conditions** - `(cond1) & (cond2)` not `cond1 & cond2`
 3. **Use `.query()` for readability** - Especially with complex filters
-4. **Copy before modifying subsets** - Always use `.copy()`
+4. **Modify the original directly** - Assign with `.loc[]` on the DataFrame itself; a subset never writes back
 5. **Use vectorized operations** - Avoid row iteration for filtering
 6. **Handle NaN explicitly** - Use `na=False` in string operations
 7. **Prefer method chaining** - Use `.assign()` for column creation
@@ -386,11 +381,11 @@ df_shallow = df.copy(deep=False)
 ## Anti-Patterns to Avoid
 
 ```python
-# BAD: Chained indexing
-df['A']['B'] = value  # May not work, raises warning
+# BAD: Chained assignment
+df['A']['B'] = value  # Never updates df under Copy-on-Write (ChainedAssignmentError warning)
 
-# GOOD: Use .loc
-df.loc[:, ('A', 'B')] = value
+# GOOD: Use .loc (row label, then column)
+df.loc['B', 'A'] = value
 # Or for row selection then assignment:
 df.loc[df['A'] > 0, 'B'] = value
 
