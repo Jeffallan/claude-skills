@@ -11,6 +11,8 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
+  upstream-docs: https://spark.apache.org/docs/latest/
+  baseline: "Apache Spark 3.5"
   related-skills: python-pro, sql-pro, devops-engineer
 ---
 
@@ -32,6 +34,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://spark.apache.org/docs/latest/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Spark SQL & DataFrames | `references/spark-sql-dataframes.md` | DataFrame API, Spark SQL, schemas, joins, aggregations |
 | RDD Operations | `references/rdd-operations.md` | Transformations, actions, pair RDDs, custom partitioners |
 | Partitioning & Caching | `references/partitioning-caching.md` | Data partitioning, persistence levels, broadcast variables |
