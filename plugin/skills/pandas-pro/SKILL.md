@@ -65,15 +65,18 @@ for i, row in df.iterrows():
 df['tax'] = df['price'] * 0.2
 ```
 
-### Safe Subsetting with `.copy()`
+### Updating Values under Copy-on-Write
 
 ```python
-# ❌ AVOID: chained indexing triggers SettingWithCopyWarning
-df['A']['B'] = 1
+# ❌ AVOID: chained assignment never updates df (pandas 3 Copy-on-Write)
+df['score'][df['status'] == 'active'] = 0
 
-# ✅ USE: .loc[] with explicit copy when mutating a subset
-subset = df.loc[df['status'] == 'active', :].copy()
-subset['score'] = subset['score'].fillna(0)
+# ✅ USE: one .loc[] assignment on the DataFrame itself
+df.loc[df['status'] == 'active', 'score'] = 0
+
+# A subset behaves as a copy: changing it leaves df untouched, no .copy() needed
+active = df.loc[df['status'] == 'active']
+active['score'] = active['score'].fillna(0)
 ```
 
 ### GroupBy Aggregation
@@ -102,7 +105,7 @@ merged = pd.merge(
 )
 unmatched = merged[merged['_merge'] != 'both']
 print(f"Unmatched rows: {len(unmatched)}")
-merged.drop(columns=['_merge'], inplace=True)
+merged = merged.drop(columns=['_merge'])
 ```
 
 ### Missing Value Handling
@@ -111,8 +114,8 @@ merged.drop(columns=['_merge'], inplace=True)
 # Forward-fill then interpolate numeric gaps
 df['price'] = df['price'].ffill().interpolate(method='linear')
 
-# Fill categoricals with mode, numerics with median
-for col in df.select_dtypes(include='object'):
+# Fill text columns with mode, numerics with median
+for col in df.select_dtypes(include='str'):
     df[col] = df[col].fillna(df[col].mode()[0])
 for col in df.select_dtypes(include='number'):
     df[col] = df[col].fillna(df[col].median())
@@ -162,12 +165,12 @@ print(df.memory_usage(deep=True).sum() / 1e6, "MB after optimization")
 - Use method chaining for readability
 - Preserve index integrity through operations
 - Validate data quality before and after transformations
-- Use `.copy()` when modifying subsets to avoid SettingWithCopyWarning
+- Modify a DataFrame through `.loc[]`/`.iloc[]` on the DataFrame itself; under Copy-on-Write a subset never writes back
 
 ### MUST NOT DO
 - Iterate over DataFrame rows with `.iterrows()` unless absolutely necessary
 - Use chained indexing (`df['A']['B']`) — use `.loc[]` or `.iloc[]`
-- Ignore SettingWithCopyWarning messages
+- Ignore `ChainedAssignmentError` warnings: the assignment did not change the original
 - Load entire large datasets without chunking
 - Use deprecated methods (`.ix`, `.append()` — use `pd.concat()`)
 - Convert to Python lists for operations possible in pandas
