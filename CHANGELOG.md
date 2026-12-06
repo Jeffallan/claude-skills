@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - csharp-developer: records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baseline is C# 14 and .NET 10 (#440)
 - dotnet-core-expert: records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baseline is .NET 10 and C# 14 (#441)
 - laravel-specialist: records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baseline is Laravel 12 and PHP 8.2 (#442)
+- pandas-pro, spark-engineer: each records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baselines are pandas 2.0 and Apache Spark 3.5, which is what the skills state today (#437)
 - angular-architect: in the testing reference, "should display users in template" loads its users through the mocked `getAll` (`of(mockUsers)`) instead of holding the load open with `NEVER`, a correction after #426. The test now also passes when the component hides the list while loading
 
 ### Fixed
