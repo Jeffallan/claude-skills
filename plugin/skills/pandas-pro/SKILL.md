@@ -11,6 +11,8 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
+  upstream-docs: https://pandas.pydata.org/docs/
+  baseline: "pandas 3.0"
   related-skills: python-pro
 ---
 
@@ -43,6 +45,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://pandas.pydata.org/docs/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | DataFrame Operations | `references/dataframe-operations.md` | Indexing, selection, filtering, sorting |
 | Data Cleaning | `references/data-cleaning.md` | Missing values, duplicates, type conversion |
 | Aggregation & GroupBy | `references/aggregation-groupby.md` | GroupBy, pivot, crosstab, aggregation |
@@ -62,15 +65,16 @@ for i, row in df.iterrows():
 df['tax'] = df['price'] * 0.2
 ```
 
-### Safe Subsetting with `.copy()`
+### Safe Indexing under Copy-on-Write
 
 ```python
-# ❌ AVOID: chained indexing triggers SettingWithCopyWarning
+# ❌ AVOID: chained indexing never updates df under Copy-on-Write (raises ChainedAssignmentError)
 df['A']['B'] = 1
 
-# ✅ USE: .loc[] with explicit copy when mutating a subset
-subset = df.loc[df['status'] == 'active', :].copy()
-subset['score'] = subset['score'].fillna(0)
+# ✅ USE: single-step .loc[] to mutate df, or assign a subset directly (CoW isolates it)
+df.loc[df['status'] == 'active', 'score'] = df.loc[df['status'] == 'active', 'score'].fillna(0)
+subset = df.loc[df['status'] == 'active', :]
+subset['score'] = subset['score'].fillna(0)  # does not mutate df
 ```
 
 ### GroupBy Aggregation
@@ -99,7 +103,7 @@ merged = pd.merge(
 )
 unmatched = merged[merged['_merge'] != 'both']
 print(f"Unmatched rows: {len(unmatched)}")
-merged.drop(columns=['_merge'], inplace=True)
+merged = merged.drop(columns=['_merge'])
 ```
 
 ### Missing Value Handling
@@ -108,8 +112,8 @@ merged.drop(columns=['_merge'], inplace=True)
 # Forward-fill then interpolate numeric gaps
 df['price'] = df['price'].ffill().interpolate(method='linear')
 
-# Fill categoricals with mode, numerics with median
-for col in df.select_dtypes(include='object'):
+# Fill strings/categoricals with mode, numerics with median
+for col in df.select_dtypes(include=['str', 'category']):
     df[col] = df[col].fillna(df[col].mode()[0])
 for col in df.select_dtypes(include='number'):
     df[col] = df[col].fillna(df[col].median())
@@ -159,12 +163,12 @@ print(df.memory_usage(deep=True).sum() / 1e6, "MB after optimization")
 - Use method chaining for readability
 - Preserve index integrity through operations
 - Validate data quality before and after transformations
-- Use `.copy()` when modifying subsets to avoid SettingWithCopyWarning
+- Use `.loc[]` or `.iloc[]` for single-step assignment (Copy-on-Write isolates subsets from the original)
 
 ### MUST NOT DO
 - Iterate over DataFrame rows with `.iterrows()` unless absolutely necessary
 - Use chained indexing (`df['A']['B']`) — use `.loc[]` or `.iloc[]`
-- Ignore SettingWithCopyWarning messages
+- Rely on subset mutations or chained assignment to update the original DataFrame
 - Load entire large datasets without chunking
 - Use deprecated methods (`.ix`, `.append()` — use `pd.concat()`)
 - Convert to Python lists for operations possible in pandas

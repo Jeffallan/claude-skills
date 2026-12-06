@@ -4,7 +4,7 @@
 
 ## Overview
 
-Combining DataFrames is essential for working with relational data. This reference covers merge, join, concat, and advanced combination strategies with pandas 2.0+.
+Combining DataFrames is essential for working with relational data. This reference covers merge, join, concat, and advanced combination strategies with pandas 3.0+.
 
 ---
 
@@ -157,7 +157,7 @@ result = pd.merge(df1, df2, on='id', suffixes=('_jan', '_feb'))
 ### Validate Merge Cardinality
 
 ```python
-# Validate merge relationships (pandas 2.0+)
+# Validate merge relationships
 # Raises MergeError if validation fails
 
 # One-to-one: each key appears at most once in both DataFrames
