@@ -1,6 +1,6 @@
 ---
 name: swift-expert
-description: Builds iOS/macOS/watchOS/tvOS applications, implements SwiftUI views and state management, designs protocol-oriented architectures, handles async/await concurrency, implements actors for thread safety, and debugs Swift-specific issues. Use when building iOS/macOS applications with Swift 5.9+, SwiftUI, or async/await concurrency. Invoke for protocol-oriented programming, SwiftUI state management, actors, server-side Swift, UIKit integration, Combine, or Vapor.
+description: Builds iOS/macOS/watchOS/tvOS applications, implements SwiftUI views and state management, designs protocol-oriented architectures, handles async/await concurrency, implements actors for thread safety, and debugs Swift-specific issues. Use when building iOS/macOS applications with Swift 6.4+, SwiftUI, or async/await concurrency. Invoke for protocol-oriented programming, SwiftUI state management, actors, server-side Swift, UIKit integration, Combine, or Vapor.
 license: MIT
 metadata:
   author: https://github.com/Jeffallan
@@ -12,7 +12,7 @@ metadata:
   scope: implementation
   output-format: code
   upstream-docs: https://www.swift.org/documentation/
-  baseline: "Swift 5.9"
+  baseline: "Swift 6.4"
   related-skills: ""
 ---
 
