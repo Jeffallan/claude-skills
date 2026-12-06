@@ -306,7 +306,7 @@ export async function updatePost(id: string, data: UpdatePostData) {
   revalidatePath('/posts', 'layout')
 
   // Revalidate by cache tag
-  revalidateTag('posts')
+  revalidateTag('posts', 'max')
 }
 ```
 

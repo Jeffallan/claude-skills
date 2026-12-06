@@ -24,7 +24,8 @@ app/
 │   ├── settings/
 │   │   └── page.tsx      # /dashboard/settings
 │   └── @analytics/       # Parallel route (slot)
-│       └── page.tsx
+│       ├── page.tsx
+│       └── default.tsx   # Required fallback in Next.js 16
 │
 ├── blog/
 │   ├── [slug]/
@@ -52,7 +53,7 @@ export const metadata: Metadata = {
     default: 'My App',
     template: '%s | My App'
   },
-  description: 'Next.js 15 application',
+  description: 'Next.js 16 application',
 }
 
 export default function RootLayout({
