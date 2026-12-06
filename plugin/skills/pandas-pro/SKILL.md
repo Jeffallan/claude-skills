@@ -12,7 +12,7 @@ metadata:
   scope: implementation
   output-format: code
   upstream-docs: https://pandas.pydata.org/docs/
-  baseline: "pandas 3.1"
+  baseline: "pandas 2.0"
   related-skills: python-pro
 ---
 
