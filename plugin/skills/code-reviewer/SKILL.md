@@ -12,7 +12,7 @@ metadata:
   role: specialist
   scope: review
   output-format: report
-  related-skills: security-reviewer, test-master, architecture-designer
+  related-skills: security-reviewer, test-master, architecture-designer, code-documenter
   seo-title: Code Review
   seo-description: Install the Code Reviewer skill in Claude Code, see what it checks in a pull request, from SQL injection to N+1 queries, and read an example review report.
 ---
