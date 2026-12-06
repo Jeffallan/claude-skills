@@ -4,7 +4,7 @@
 
 ## Overview
 
-Aggregation transforms data from individual records to summary statistics. This reference covers GroupBy, pivot tables, crosstab, and advanced aggregation patterns with pandas 2.0+.
+Aggregation transforms data from individual records to summary statistics. This reference covers GroupBy, pivot tables, crosstab, and advanced aggregation patterns with pandas 3.0+.
 
 ---
 
@@ -40,7 +40,7 @@ grouped = df.groupby('department')['salary'].mean().reset_index()
 ### Multiple Columns, Multiple Aggregations
 
 ```python
-# Named aggregation (pandas 2.0+ preferred)
+# Named aggregation (pandas 3.0+ preferred)
 result = df.groupby('department').agg(
     avg_salary=('salary', 'mean'),
     max_salary=('salary', 'max'),
@@ -237,7 +237,7 @@ pivot = df.pivot_table(
     index='product',
     columns='region',
     aggfunc='sum',
-    observed=True  # pandas 2.0+ default changed
+    observed=True  # default since pandas 3.0
 )
 ```
 
@@ -454,7 +454,7 @@ df['running_pct'] = df.groupby('department')['salary'].transform(
 df = df.sort_values('department')
 grouped = df.groupby('department', sort=False)  # Already sorted
 
-# Use observed=True for categorical columns (pandas 2.0+ default)
+# Use observed=True for categorical columns (the default since pandas 3.0)
 df['department'] = df['department'].astype('category')
 grouped = df.groupby('department', observed=True)['salary'].mean()
 
