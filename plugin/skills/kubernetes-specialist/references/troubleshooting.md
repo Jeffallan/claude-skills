@@ -92,12 +92,8 @@ kubectl describe configmap app-config -n production
 kubectl get configmap app-config -n production -o yaml
 
 kubectl get secret -n production
+# describe lists each key and its size in bytes; it never prints values
 kubectl describe secret app-secrets -n production
-
-# Report whether the password key exists without printing its value.
-# Requires jq; the Secret data is not written to stdout.
-kubectl get secret app-secrets -n production -o json \
-  | jq -r 'if (.data // {} | has("password")) then "password key present" else "password key missing" end'
 
 # Get PVCs and PVs
 kubectl get pvc -n production

@@ -71,7 +71,7 @@ The following shows a complete experiment — from hypothesis to rollback — us
 
 ### Step 1 — Create a disposable sample and define steady state
 
-Use a dedicated `chaos-demo` namespace and the sample deployment below. Do not point `appns` at `production`.
+Use a dedicated `chaos-demo` namespace and the sample deployment below. Do not point `appns` at `production`. Before Step 2, Litmus needs two things in that namespace: the `pod-delete` ChaosExperiment and the `pod-delete-sa` service account, both from the [Litmus pod-delete docs](https://litmuschaos.github.io/litmus/experiments/categories/pods/pod-delete/). Check with `kubectl get chaosexperiments,sa -n chaos-demo`.
 
 ```bash
 kubectl create namespace chaos-demo --dry-run=client -o yaml | kubectl apply -f -
@@ -99,7 +99,7 @@ spec:
     appkind: deployment
   # Limit blast radius: only the sample pods in chaos-demo are eligible.
   engineState: active
-  chaosServiceAccount: litmus-admin
+  chaosServiceAccount: pod-delete-sa
   experiments:
     - name: pod-delete
       spec:

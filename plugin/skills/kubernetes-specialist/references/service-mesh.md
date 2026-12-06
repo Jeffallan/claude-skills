@@ -7,13 +7,16 @@
 ```bash
 set -euo pipefail
 
-# Install a specific Istio CLI release on Linux and verify its SHA-256 digest.
-export ISTIO_VERSION=1.32.1
-export ISTIO_ARCH=linux-amd64
-export ISTIO_TARBALL="istio-${ISTIO_VERSION}-${ISTIO_ARCH}.tar.gz"
-curl -fL "https://github.com/istio/istio/releases/download/${ISTIO_VERSION}/${ISTIO_TARBALL}" -o "${ISTIO_TARBALL}"
-printf '%s  %s\n' '8bacf029d2aa34503d0af3ed90e4fb1d2721d461840aa4557c0e858a0e3abb50' "${ISTIO_TARBALL}" | sha256sum -c -
-tar -xzf "${ISTIO_TARBALL}"
+# Install a pinned Istio CLI. Set a supported release and your platform:
+# linux-amd64, linux-arm64, osx-amd64 or osx-arm64.
+ISTIO_VERSION=1.32.1
+ISTIO_TARBALL="istio-${ISTIO_VERSION}-linux-amd64.tar.gz"
+ISTIO_URL="https://github.com/istio/istio/releases/download/${ISTIO_VERSION}/${ISTIO_TARBALL}"
+curl -fsSLO "$ISTIO_URL" && curl -fsSLO "$ISTIO_URL.sha256"
+
+# Unpack only if the checksum Istio publishes matches (macOS: shasum -a 256 -c -)
+echo "$(cut -d' ' -f1 "${ISTIO_TARBALL}.sha256")  ${ISTIO_TARBALL}" | sha256sum -c - \
+  && tar -xzf "${ISTIO_TARBALL}"
 export PATH="$PWD/istio-${ISTIO_VERSION}/bin:$PATH"
 
 # Install Istio with default profile
@@ -327,14 +330,20 @@ spec:
 ```bash
 set -euo pipefail
 
-# Install a specific Linkerd CLI release on Linux and verify its SHA-256 digest.
-export LINKERD_VERSION=edge-26.12.1
-mkdir -p "$HOME/.linkerd2/bin"
-curl --proto '=https' --tlsv1.2 -fL \
-  "https://github.com/linkerd/linkerd2/releases/download/${LINKERD_VERSION}/linkerd2-cli-${LINKERD_VERSION}-linux-amd64" \
-  -o "$HOME/.linkerd2/bin/linkerd"
-printf '%s  %s\n' 'e21201d84a4181dfbde7153a57df97072ee5dc3a548430fe033ab65f21f312ea' "$HOME/.linkerd2/bin/linkerd" | sha256sum -c -
-chmod +x "$HOME/.linkerd2/bin/linkerd"
+# Install a pinned Linkerd CLI. Open-source Linkerd ships weekly edge releases: pick one
+# not marked "not recommended" at https://linkerd.io/releases/ and set your platform
+# suffix: linux-amd64, linux-arm64, darwin or darwin-arm64.
+LINKERD2_VERSION=edge-26.12.1
+LINKERD_ASSET="linkerd2-cli-${LINKERD2_VERSION}-linux-amd64"
+curl --proto '=https' --tlsv1.2 -fsSLO \
+  "https://github.com/linkerd/linkerd2/releases/download/${LINKERD2_VERSION}/${LINKERD_ASSET}"
+
+# Linkerd publishes no checksum file; compare with the digest GitHub records (needs jq)
+LINKERD_SHA=$(curl -fsSL "https://api.github.com/repos/linkerd/linkerd2/releases/tags/${LINKERD2_VERSION}" \
+  | jq -r --arg n "$LINKERD_ASSET" '.assets[] | select(.name == $n) | .digest | ltrimstr("sha256:")')
+echo "${LINKERD_SHA}  ${LINKERD_ASSET}" | sha256sum -c - \
+  && mkdir -p "$HOME/.linkerd2/bin" \
+  && install -m 0755 "$LINKERD_ASSET" "$HOME/.linkerd2/bin/linkerd"
 export PATH="$HOME/.linkerd2/bin:$PATH"
 
 # Validate cluster
