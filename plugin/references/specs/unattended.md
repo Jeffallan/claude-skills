@@ -56,7 +56,7 @@ A ticket that can't be finished is blocked through the runtime, never by hand:
 guard block <ticket> "<reason>"
 ```
 
-On the marker's ticket it saves the diff against the start SHA to `$(git rev-parse --git-dir)/ticket-guard/blocked/<ticket>.patch`, new untracked files to a tarball beside it, restores the tree to the start SHA, writes the Blocked row with the reason and clears the marker. Nothing that predates the ticket is touched, and the work can be re-applied later. It works without a marker too: it takes the start SHA from the ticket's evidence record, or from `--start <sha>`, so a ticket whose marker was lost is saved and restored the same way. It refuses when HEAD has moved past the start SHA; a ticket commits only in `ticket:complete`, so that means something else committed, which is a spec-wide stop.
+On the marker's ticket it saves the diff against the start SHA to `$(git rev-parse --git-dir)/ticket-guard/blocked/<ticket>.patch`, new untracked files to a tarball beside it, restores the tree to the start SHA, writes the Blocked row with the reason and clears the marker. The spec's `assumptions.md` is kept as the ticket left it and committed with the row, so a `Changed during the run` row survives the block. Nothing that predates the ticket is touched, and the work can be re-applied later. It works without a marker too: it takes the start SHA from the ticket's evidence record, or from `--start <sha>`, so a ticket whose marker was lost is saved and restored the same way. It refuses when HEAD has moved past the start SHA; a ticket commits only in `ticket:complete`, so that means something else committed, which is a spec-wide stop.
 
 Block a ticket when:
 

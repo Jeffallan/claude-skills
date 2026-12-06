@@ -15,25 +15,27 @@ from ticket_guard.gitutil import git, guard_dir, head, require_path_segment, top
 def _save_and_restore(cwd: Path, ticket: str, start_sha: str, plan_file: Path) -> dict[str, Any]:
     require_path_segment(ticket, "ticket")
     root = top(cwd)
-    rel_plan = plan_file.relative_to(root).as_posix()
+    # The plan and the spec's assumptions.md outlive the restore: a `Changed during the run` row is for the owner whatever stopped the ticket
+    kept = [plan_file, plan_file.with_name("assumptions.md")]
+    rels = [p.relative_to(root).as_posix() for p in kept]
     out = guard_dir(cwd) / "blocked"
     out.mkdir(parents=True, exist_ok=True)
     patch = out / f"{ticket}.patch"
-    diff = git(cwd, "diff", "--binary", start_sha, "--", ".", f":(exclude){rel_plan}")
+    diff = git(cwd, "diff", "--binary", start_sha, "--", ".", *(f":(exclude){r}" for r in rels))
     patch.write_text(diff + "\n" if diff else "", encoding="utf-8")
-    untracked = [p for p in git(cwd, "ls-files", "--others", "--exclude-standard").splitlines() if p]
+    untracked = [p for p in git(cwd, "ls-files", "--others", "--exclude-standard").splitlines() if p and p not in rels]
     tarball = None
     if untracked:
         tarball = out / f"{ticket}-untracked.tar.gz"
         with tarfile.open(tarball, "w:gz") as tar:
             for rel in untracked:
                 tar.add(root / rel, arcname=rel)
-    plan_text = plan_file.read_text(encoding="utf-8") if plan_file.is_file() else None
+    texts = {p: p.read_text(encoding="utf-8") for p in kept if p.is_file()}
     git(cwd, "reset", "-q", "--hard", start_sha)
     for rel in untracked:
         (root / rel).unlink(missing_ok=True)
-    if plan_text is not None:
-        plan_file.write_text(plan_text, encoding="utf-8")
+    for path, text in texts.items():
+        path.write_text(text, encoding="utf-8")
     return {
         "patch": str(patch),
         "untracked": str(tarball) if tarball else None,

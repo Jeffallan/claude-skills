@@ -220,3 +220,48 @@ def test_block_never_discards_work_it_could_not_save(git_repo, capsys):
     if code == 0:  # block claimed success, so its patch must bring the work back
         git_repo.git("apply", str(git_repo.guard / "blocked" / "T1.patch"))
     assert legacy.read_bytes() == work
+
+
+A_FILE = "docs/specs/todo/demo/assumptions.md"
+A_TABLE = "# Assumptions: demo\n\n| ID | Ticket | Verdict |\n|----|----|----|\n| demo:A1 | T1 | holds |\n"
+A_ROW = "\n## Changed during the run\n\n| ID | Ticket | Assumption | Found | Did |\n|----|----|----|----|----|\n| demo:R1 | T1 | demo:A1 | `add` returns 0 | Kept the steps |\n"
+
+
+def test_block_keeps_the_assumption_the_ticket_recorded(git_repo, capsys):
+    git_repo.write(A_FILE, A_TABLE)
+    git_repo.commit("plan")
+    marker.start(git_repo.root, "demo", "T1", "goal")
+    git_repo.write("src/app.py", "def add(a, b):\n    return 0\n")
+    git_repo.write(A_FILE, A_TABLE + A_ROW)
+
+    assert main(["block", "T1", "tamper scan"]) == 0
+
+    assert "demo:R1" in (git_repo.root / A_FILE).read_text()
+    assert git_repo.git("status", "--porcelain") == ""
+    assert git_repo.git("log", "-1", "--format=%s") == "docs(demo): record Blocked rows in the plan"
+    assert A_FILE in git_repo.git("show", "--name-only", "--format=", "HEAD").splitlines()
+    patch = (git_repo.guard / "blocked" / "T1.patch").read_text()
+    assert "return 0" in patch and "assumptions.md" not in patch  # re-applying the patch must not add the row twice
+
+
+def test_block_keeps_an_assumptions_file_the_ticket_created(git_repo, capsys):
+    marker.start(git_repo.root, "demo", "T1", "goal")
+    git_repo.write("src/new.py", "NEW = 1\n")
+    git_repo.write(A_FILE, "# Assumptions: demo\n" + A_ROW)
+
+    assert main(["block", "T1", "tamper scan"]) == 0
+
+    assert "demo:R1" in (git_repo.root / A_FILE).read_text()
+    assert git_repo.git("status", "--porcelain") == ""
+    assert A_FILE in git_repo.git("show", "--name-only", "--format=", "HEAD").splitlines()
+    with tarfile.open(git_repo.guard / "blocked" / "T1-untracked.tar.gz") as tar:
+        assert tar.getnames() == ["src/new.py"]
+
+
+def test_commit_plan_commits_the_assumptions_file_too(git_repo, capsys):
+    git_repo.write(A_FILE, A_TABLE)
+    git_repo.commit("plan")
+    git_repo.write(A_FILE, A_TABLE + A_ROW)
+    assert main(["commit-plan", "demo"]) == 0
+    assert git_repo.git("status", "--porcelain") == ""
+    assert git_repo.git("show", "--name-only", "--format=", "HEAD") == A_FILE

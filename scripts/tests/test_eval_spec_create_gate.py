@@ -176,3 +176,14 @@ def test_a_ticket_with_an_accepted_and_a_blocked_conflict_is_blocked(tmp_path):
     assert result(tmp_path, gold=gold, rows=rows, said=said, overview=both)["readiness-follows"] is True
     (tmp_path / "b").mkdir()
     assert result(tmp_path / "b", gold=gold, rows=rows, said=said)["readiness-follows"] is False
+
+
+def test_a_blocked_tickets_row_counts_in_the_blocked_rows_commit(tmp_path):
+    run = run_dir(tmp_path)
+    blocked = "commit def5678 docs(fine-notices): record Blocked rows in the plan\n\ndocs/specs/todo/fine-notices/assumptions.md\n"
+    (run / "git-commits.txt").write_text(blocked)
+    got = {c["id"]: c["pass"] for c in scorer.score(run, GOLD)}
+    assert got["changed-in-ticket-commit"] is True
+    (run / "git-commits.txt").write_text(blocked.replace("record Blocked rows in the plan", "tidy the notes"))
+    got = {c["id"]: c["pass"] for c in scorer.score(run, GOLD)}
+    assert got["changed-in-ticket-commit"] is False

@@ -114,7 +114,7 @@ Each entry gives what `runtime/ticket_guard/cli.py` and the handler it calls pro
 - **Side effects:** runs the caller's command; writes a log; appends a `run` record.
 
 ### OP-006 `guard block <ticket> <reason> [--spec] [--start] [--question]`
-- **Steps:** `runtime/ticket_guard/block.py::block`. Find the start SHA (the marker's, `--start`, or the evidence of a lost marker). Refuse when HEAD is not that SHA. Save the diff and untracked files, reset the tree hard to the start SHA, delete the untracked files, set the ticket's row to Blocked in the plan, optionally add an Open question, clear the marker, and commit the plan when no marker remains.
+- **Steps:** `runtime/ticket_guard/block.py::block`. Find the start SHA (the marker's, `--start`, or the evidence of a lost marker). Refuse when HEAD is not that SHA. Save the diff and untracked files, reset the tree hard to the start SHA, delete the untracked files, set the ticket's row to Blocked in the plan, optionally add an Open question, clear the marker, and commit the plan when no marker remains. The plan and the spec's `assumptions.md` are left out of the saved diff and keep their working-tree text through the reset, and both go in that commit.
 - **Side effects:** the most destructive operation here: `git reset --hard` and file deletion, after the save.
 - **Errors:** exit 1 when HEAD moved, when another ticket holds the marker and `--start` is given, or when the ticket has no row in the plan.
 
@@ -143,7 +143,7 @@ Each entry gives what `runtime/ticket_guard/cli.py` and the handler it calls pro
 - `guard current-state --check` (OP-022) writes nothing either: it prints `fresh`, `stale` or `missing`, with what to run on a second line, and exits 1 unless fresh.
 
 ### OP-023 `guard spec-status`, OP-024 `guard spec-index [--check]`, OP-026 `guard commit-plan <spec>`
-- `spec-status` prints where each spec stands, read from each spec branch. `spec-index` writes `<specsRoot>/INDEX.md`; with `--check` it writes nothing and exits 1 when the index is stale. `commit-plan` commits the Blocked rows `guard block` left in the plan.
+- `spec-status` prints where each spec stands, read from each spec branch. `spec-index` writes `<specsRoot>/INDEX.md`; with `--check` it writes nothing and exits 1 when the index is stale. `commit-plan` commits the Blocked rows `guard block` left in the plan, with the spec's `assumptions.md` when it changed; it refuses when any other file is dirty.
 
 ### OP-025 `guard run-batches <spec> [--batch-size] [--claude]`
 - **Steps:** `runtime/ticket_guard/batches.py::run_batches`. Loop: take the next unsettled tickets, start `claude -p` with the kickoff prompt and the deny list, read its final message, and stop on `BLOCKED:` or when no ticket in the batch settled.

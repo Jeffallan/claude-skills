@@ -121,7 +121,8 @@ A ticket's work can show that an assumption is false, or that the spec relied on
 - **Assumption** is the planning row it overturns (`<spec-name>:A<n>`), or `new` for one that was never listed.
 - **Found** says what the code shows, with the `path::symbol` that shows it. **Did** says what the ticket did about it.
 - Add the section at the end of the file when it isn't there, and the file with its heading when the spec was planned before this file existed. Never change the planning table above it or an earlier row here.
-- When the ticket's steps would have to change, record nothing here: that is a deviation. A goal run blocks the ticket and names the assumption in the reason (`guard block <ticket> "assumption <ID> is false: <what the code shows>"`), since `guard block` restores the tree and would drop the row.
+- When the ticket's steps would have to change, record nothing here: that is a deviation. A goal run blocks the ticket and names the assumption in the reason (`guard block <ticket> "assumption <ID> is false: <what the code shows>"`).
+- A row already written when the ticket is blocked for another reason stays. `guard block` keeps this file through its restore and commits it with the Blocked row, so the owner still rules on it.
 - The owner rules on every row in `spec:review`, and the ruling is recorded with `guard decide <R-id> accepted --spec <spec-name>`, never by editing this file. `guard gate` refuses `spec:complete` while a row has no ruling.
 
 ## Rules

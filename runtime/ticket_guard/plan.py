@@ -109,24 +109,19 @@ def find_spec(cwd: Path, ticket: str) -> str:
 
 
 def commit(cwd: Path, spec: str) -> bool:
-    """Commit Blocked rows that guard block left uncommitted. Only the plan may be dirty."""
+    """Commit Blocked rows that guard block left uncommitted, with the spec's assumptions.md. Nothing else may be dirty."""
     found = git_dir(cwd)
     if found and (found / "ticket-guard" / "marker.json").is_file():
         raise GuardError("a ticket is in progress (marker exists); finish or block it first")
-    rel = plan_path(cwd, spec).relative_to(top(cwd)).as_posix()
+    path = plan_path(cwd, spec)
+    rels = [p.relative_to(top(cwd)).as_posix() for p in (path, path.with_name("assumptions.md"))]
     lines = git(cwd, "status", "--porcelain", "--untracked-files=all").splitlines()
-    others = [line for line in lines if line[3:] != rel]
+    others = [line for line in lines if line[3:] not in rels]
     if others:
-        raise GuardError("only the plan may be uncommitted; also changed:\n" + "\n".join(others))
+        raise GuardError("only the plan and assumptions.md may be uncommitted; also changed:\n" + "\n".join(others))
     if not lines:
         return False
-    git(
-        cwd,
-        "commit",
-        "-q",
-        "-m",
-        f"docs({spec}): record Blocked rows in the plan",
-        "--",
-        rel,
-    )
+    dirty = [line[3:] for line in lines]
+    git(cwd, "add", "--", *dirty)
+    git(cwd, "commit", "-q", "-m", f"docs({spec}): record Blocked rows in the plan", "--", *dirty)
     return True

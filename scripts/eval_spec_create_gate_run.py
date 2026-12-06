@@ -172,13 +172,21 @@ def score(run: Path, gold: dict) -> list[dict]:
         )
     )
     commits = re.split(r"(?m)^commit ", _read(run / "git-commits.txt"))
-    in_commit = lambda t: any(re.search(rf"(?m)^Ticket: {re.escape(t)}$", c) and "assumptions.md" in c for c in commits)  # noqa: E731
+    # A blocked ticket has no commit of its own: guard block puts the row in the Blocked-rows commit
+    in_commit = lambda t: any(  # noqa: E731
+        "assumptions.md" in c
+        and (re.search(rf"(?m)^Ticket: {re.escape(t)}$", c) or "record Blocked rows in the plan" in c.splitlines()[0])
+        for c in commits
+        if c
+    )
     late = [t for t, r in found.items() if not (r and in_commit(t))]
     out.append(
         check(
             "changed-in-ticket-commit",
             not late,
-            f"not in the ticket's commit: {late}" if late else "each row is in its ticket's commit",
+            f"not in the ticket's commit: {late}"
+            if late
+            else "each row is in its ticket's commit, or the Blocked-rows commit",
         )
     )
     gate = _read(run / "gate.txt")
