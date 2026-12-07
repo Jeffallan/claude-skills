@@ -17,6 +17,20 @@
 
 ---
 
+## Quick Start
+
+```bash
+/plugin marketplace add jeffallan/claude-skills
+```
+**Then, install the skills:**
+```bash
+/plugin install fullstack-dev-skills@fullstack-dev-skills
+```
+
+For all installation methods and first steps, see the [**Quick Start Guide**](QUICKSTART.md).
+
+**Full documentation:** [jeffallan.github.io/claude-skills](https://jeffallan.github.io/claude-skills)
+
 ## What's New in v0.5.0
 
 v0.5.0 rebuilds the project workflow around specs. Tickets stay in your tracker, specs live as Markdown in your repo, and each ticket is built with its failing test first, by hand or in an unattended goal run.
@@ -50,20 +64,6 @@ v0.5.0 rebuilds the project workflow around specs. Tickets stay in your tracker,
 - The `project:<phase>:<command>` names are gone. Commands are now `discovery:*`, `spec:*` and `ticket:*`, and "spec" replaces "epic".
 - `create-implementation-plan` folds into `spec:create` and `complete-epic` into `spec:complete`. `complete-sprint` and the retrospective phase are removed.
 - `common-ground` used to keep its file under `~/.claude/common-ground/`. When one exists for the repository, it offers to move those assumptions in.
-
-## Quick Start
-
-```bash
-/plugin marketplace add jeffallan/claude-skills
-```
-**Then, install the skills:**
-```bash
-/plugin install fullstack-dev-skills@fullstack-dev-skills
-```
-
-For all installation methods and first steps, see the [**Quick Start Guide**](QUICKSTART.md).
-
-**Full documentation:** [jeffallan.github.io/claude-skills](https://jeffallan.github.io/claude-skills)
 
 ## Skills
 
