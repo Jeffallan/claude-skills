@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - laravel-specialist: the table example in `livewire.md` checks the sort column against a fixed list and the direction against `asc` and `desc` before they reach `orderBy()`. Both are public properties the browser can set, and the column was passed to the query unchecked
 - security-reviewer: the CI/CD example in the secret scanning reference is two valid YAML blocks, one for GitHub Actions and one for GitLab CI, each under its own heading. They shared one fence, which did not parse (#504, closing #501)
 - Examples: the query counts in `examples/DEBUGGING_PRODUCTION_ISSUE.md` match the queries the walkthrough describes. The slow view makes 201 queries for 100 orders and the fixed one makes 2, and the regression test asserts 2 (#522, closing #521)
+- kubernetes-specialist: the troubleshooting reference no longer decodes a secret's password to the terminal. It checks that the key exists instead, for item 2 of #428 (#517)
 
 ## [0.5.4] - 2026-12-04
 
