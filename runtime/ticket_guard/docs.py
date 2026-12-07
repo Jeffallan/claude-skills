@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from fnmatch import fnmatch
 from pathlib import Path
 import re
@@ -14,6 +15,7 @@ from ticket_guard.gitutil import git, top
 
 CITE = re.compile(r"`([\w./-]+)::([A-Za-z_][\w.]*)(?:\(\))?`")
 HUNK = re.compile(r"^@@[^@]*@@(.*)$")
+HUNK_RANGE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
 def frontmatter(text: str) -> dict[str, Any]:
@@ -149,7 +151,236 @@ def _changed_lines(cwd: Path, base: str, path: str) -> str:
     return _diff_text(git(cwd, "diff", "-U0", "--no-renames", base, "--", path))
 
 
-def _code_reasons(text: str, changed: set[str], lines_of, exists, new: set[str] | None = None) -> list[str]:
+def _git_show(cwd: Path, spec: str) -> str:
+    """File text at `<rev>:<path>`, or empty string when the path or revision does not exist."""
+    res = subprocess.run(["git", "show", spec], cwd=cwd, capture_output=True)
+    return res.stdout.decode("utf-8", errors="replace") if res.returncode == 0 else ""
+
+
+def _diff_hunks(diff: str) -> tuple[set[int], set[int]]:
+    """(old_lines, new_lines) 1-based line numbers removed from old or added in new by a `-U0` diff."""
+    old_lines: set[int] = set()
+    new_lines: set[int] = set()
+    for line in diff.splitlines():
+        m = HUNK_RANGE.match(line)
+        if not m:
+            continue
+        old_start, old_count = int(m[1]), int(m[2]) if m[2] is not None else 1
+        new_start, new_count = int(m[3]), int(m[4]) if m[4] is not None else 1
+        if old_count:
+            old_lines.update(range(old_start, old_start + old_count))
+        if new_count:
+            new_lines.update(range(new_start, new_start + new_count))
+    return old_lines, new_lines
+
+
+def _target_names(target: ast.AST) -> list[str]:
+    if isinstance(target, ast.Name):
+        return [target.id]
+    if isinstance(target, (ast.Tuple, ast.List)):
+        return [n for elt in target.elts for n in _target_names(elt)]
+    return []
+
+
+def _py_ranges(source: str, symbol: str) -> list[tuple[int, int]] | None:
+    """1-based (start, end) line ranges for `symbol`'s definition(s) in Python source, or None on SyntaxError."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return None
+    parts = symbol.split(".")
+    name, owner = parts[-1], parts[-2] if len(parts) >= 2 else None
+    ranges: list[tuple[int, int]] = []
+
+    def walk(body: list[ast.stmt], class_name: str | None, in_func: bool) -> None:
+        for node in body:
+            if isinstance(node, ast.ClassDef):
+                if node.name == name and (owner is None or class_name == owner):
+                    start = min([node.lineno, *(d.lineno for d in node.decorator_list)])
+                    ranges.append((start, node.end_lineno or node.lineno))
+                walk(node.body, node.name, in_func)
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if node.name == name and (owner is None or class_name == owner):
+                    start = min([node.lineno, *(d.lineno for d in node.decorator_list)])
+                    ranges.append((start, node.end_lineno or node.lineno))
+                walk(node.body, None, True)
+            elif not in_func and isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                names = [n for t in targets for n in _target_names(t)]
+                if name in names and (owner is None or class_name == owner):
+                    ranges.append((node.lineno, node.end_lineno or node.lineno))
+
+    walk(tree.body, None, False)
+    return ranges
+
+
+def _brace_block_end(lines: list[str], start_idx: int) -> int | None:
+    """1-based end line of a `{ ... }` block opening on `start_idx` or after its header, or None if none opens."""
+    depth, paren, opened, in_block_comment = 0, 0, False, False
+    for idx in range(start_idx, len(lines)):
+        line, i, n = lines[idx], 0, len(lines[idx])
+        quote: str | None = None
+        while i < n:
+            ch = line[i]
+            nxt = line[i + 1] if i + 1 < n else ""
+            if in_block_comment:
+                if ch == "*" and nxt == "/":
+                    in_block_comment = False
+                    i += 2
+                    continue
+                i += 1
+                continue
+            if quote is not None:
+                if ch == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if ch == quote:
+                    quote = None
+                i += 1
+                continue
+            if ch == "/" and nxt == "/":
+                break
+            if ch == "/" and nxt == "*":
+                in_block_comment = True
+                i += 2
+                continue
+            if ch in ("'", '"', "`"):
+                quote = ch
+            elif ch == "(" and not opened:
+                paren += 1
+            elif ch == ")" and not opened and paren > 0:
+                paren -= 1
+            elif ch == ";" and not opened and paren == 0:
+                return None
+            elif ch == "{":
+                depth += 1
+                opened = True
+            elif ch == "}" and opened:
+                depth -= 1
+                if depth == 0:
+                    return idx + 1
+            i += 1
+        if not opened and paren == 0:
+            nxt_line = lines[idx + 1].lstrip() if idx + 1 < len(lines) else ""
+            if not nxt_line.startswith("{"):
+                return None
+    return len(lines) if opened else None
+
+
+def _indent_block_end(lines: list[str], start_idx: int) -> int:
+    base_indent = len(lines[start_idx]) - len(lines[start_idx].lstrip())
+    last = start_idx + 1
+    for idx in range(start_idx + 1, len(lines)):
+        stripped = lines[idx].strip()
+        if not stripped:
+            continue
+        if len(lines[idx]) - len(lines[idx].lstrip()) <= base_indent:
+            break
+        last = idx + 1
+    return last
+
+
+def _paren_expr_end(lines: list[str], start_idx: int) -> int:
+    depth = 0
+    for idx in range(start_idx, len(lines)):
+        for ch in lines[idx]:
+            if ch in "([":
+                depth += 1
+            elif ch in ")]" and depth > 0:
+                depth -= 1
+        if depth <= 0 and (idx > start_idx or lines[idx].rstrip().endswith((";", ",")) or "(" not in lines[idx]):
+            return idx + 1
+    return len(lines)
+
+
+def _block_end(lines: list[str], start_idx: int, ext: str, fname: str) -> int:
+    braced = _brace_block_end(lines, start_idx)
+    if braced is not None:
+        return braced
+    if ext in {".py", ".yml", ".yaml", ".mk"} or fname == "Makefile":
+        return _indent_block_end(lines, start_idx)
+    return _paren_expr_end(lines, start_idx)
+
+
+def _find_name_ranges(lines: list[str], name: str, ext: str, fname: str) -> list[tuple[int, int]]:
+    esc = re.escape(name)
+    kw_def = re.compile(
+        rf"^(?P<indent>[ \t]*)(?:(?:export\s+(?:default\s+)?|pub(?:\([^)]*\))?\s+|public\s+|private\s+|"
+        rf"protected\s+|static\s+|abstract\s+|readonly\s+|async\s+|override\s+)*)"
+        rf"(?:function\*?|def|class|interface|type|enum|struct|trait|impl|mod|func|fn)\s+"
+        rf"(?:self\.|\([^)]+\)\s*)?{esc}\b"
+    )
+    var_def = re.compile(
+        rf"^(?P<indent>[ \t]*)(?:(?:export\s+(?:default\s+)?|pub(?:\([^)]*\))?\s+|public\s+|private\s+|"
+        rf"protected\s+|static\s+|readonly\s+)*)(?:const|let|var|static)\s+{esc}\b"
+    )
+    method_def = re.compile(
+        rf"^(?P<indent>[ \t]*)(?:(?:public|private|protected|static|abstract|readonly|async|override|get|set)\s+)*"
+        rf"{esc}\s*(?:<[^\n>{{}};]*>)?\s*\([^)]*\)\s*(?::[^{{}};]+)?(?:\{{|=>)"
+    )
+    sh_def = re.compile(rf"^(?P<indent>[ \t]*)(?:function\s+{esc}\b|{esc}\s*\(\s*\)\s*\{{?)")
+    key_def = re.compile(rf'^(?P<indent>[ \t]*)["\']?{esc}["\']?\s*[:=]')
+    top_assign = re.compile(rf"^{esc}\s*(?::[^=]+)?=(?!=)")
+
+    is_shell = ext in {".sh", ".bash", ".zsh"}
+    is_data = ext in {".json", ".yml", ".yaml", ".toml", ".mk"} or fname == "Makefile"
+
+    def matches_def(line: str) -> bool:
+        if kw_def.match(line) or method_def.match(line) or top_assign.match(line):
+            return True
+        vm = var_def.match(line)
+        if vm and (vm.group("indent") == "" or "export" in line or "pub" in line):
+            return True
+        if sh_def.match(line) and (is_shell or "{" in line):
+            return True
+        return bool(is_data and key_def.match(line))
+
+    out: list[tuple[int, int]] = []
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith(("//", "#", "/*", "*")):
+            continue
+        if matches_def(line):
+            out.append((i + 1, _block_end(lines, i, ext, fname)))
+    return out
+
+
+def _text_ranges(source: str, symbol: str, path: str) -> list[tuple[int, int]]:
+    lines = source.splitlines()
+    p = Path(path)
+    ext, fname = p.suffix.lower(), p.name
+    parts = symbol.split(".")
+    name, owner = parts[-1], parts[-2] if len(parts) >= 2 else None
+    name_ranges = _find_name_ranges(lines, name, ext, fname)
+    if owner is not None:
+        owner_ranges = _find_name_ranges(lines, owner, ext, fname)
+        if owner_ranges:
+            return [r for r in name_ranges if any(os <= r[0] and r[1] <= oe for os, oe in owner_ranges)]
+    return name_ranges
+
+
+def _symbol_ranges(source: str, symbol: str, path: str) -> list[tuple[int, int]]:
+    if Path(path).suffix.lower() == ".py":
+        py = _py_ranges(source, symbol)
+        if py is not None:
+            return py
+    return _text_ranges(source, symbol, path)
+
+
+def _hits_range(lines: set[int], ranges: list[tuple[int, int]]) -> bool:
+    return any(start <= ln <= end for start, end in ranges for ln in lines)
+
+
+def _symbol_touched(
+    path: str, symbol: str, old_lines: set[int], new_lines: set[int], old_text: str, new_text: str
+) -> bool:
+    if old_lines and old_text and _hits_range(old_lines, _symbol_ranges(old_text, symbol, path)):
+        return True
+    return bool(new_lines and new_text and _hits_range(new_lines, _symbol_ranges(new_text, symbol, path)))
+
+
+def _code_reasons(
+    text: str, changed: set[str], lines_of, exists, new: set[str] | None = None, touched=None
+) -> list[str]:
     """Why a doc is affected: a cited symbol the changed files touch, or a `sources:` glob a file matches.
 
     `new` limits the glob match to added files (the per-ticket check: an edit to an existing file is covered
@@ -157,7 +388,9 @@ def _code_reasons(text: str, changed: set[str], lines_of, exists, new: set[str] 
     """
     out = []
     for path, symbol in citations(text):
-        if path in changed and (not exists(path) or _word(symbol).search(lines_of(path))):
+        if path in changed and (
+            not exists(path) or (touched(path, symbol) if touched is not None else _word(symbol).search(lines_of(path)))
+        ):
             out.append(f"cites {path}::{symbol}")
     for glob in sources(text):
         out.extend(f"matches sources {glob}: {f}" for f in sorted(changed if new is None else new) if fnmatch(f, glob))
@@ -168,7 +401,11 @@ def affected(cwd: Path, base: str) -> dict[str, list[str]]:
     """{doc: reasons}: docs the diff adds or changes, docs citing a symbol it touches, and their `related:` docs."""
     found, changed = all_docs(cwd), set(files.changed_since(cwd, base))
     prefix = root(cwd).rstrip("/") + "/"
+    repo = top(cwd)
     diffs: dict[str, str] = {}
+    hunks: dict[str, tuple[set[int], set[int]]] = {}
+    old_texts: dict[str, str] = {}
+    new_texts: dict[str, str] = {}
     out: dict[str, list[str]] = {}
     code = {f for f in changed if not f.startswith(prefix)}
     added = set(git(cwd, "diff", "--name-only", "--no-renames", "--diff-filter=A", base).split())
@@ -178,8 +415,25 @@ def affected(cwd: Path, base: str) -> dict[str, list[str]]:
     def lines_of(path: str) -> str:
         return diffs.setdefault(path, _changed_lines(cwd, base, path))
 
+    def touched(path: str, symbol: str) -> bool:
+        if path not in new_texts:
+            target = repo / path
+            new_texts[path] = target.read_text(encoding="utf-8", errors="replace") if target.is_file() else ""
+        if path not in hunks:
+            tracked = git(cwd, "ls-files", "--", path).strip()
+            in_base = git(cwd, "ls-tree", "--name-only", base, "--", path).strip()
+            if not tracked and not in_base:
+                hunks[path] = (set(), set(range(1, len(new_texts[path].splitlines()) + 1)))
+                old_texts[path] = ""
+            else:
+                raw = git(cwd, "diff", "-U0", "--no-renames", base, "--", path)
+                hunks[path] = _diff_hunks(raw)
+                old_texts[path] = _git_show(cwd, f"{base}:{path}") if in_base else ""
+        old_lines, new_lines = hunks[path]
+        return _symbol_touched(path, symbol, old_lines, new_lines, old_texts[path], new_texts[path])
+
     for doc, text in found.items():
-        reasons = _code_reasons(text, code, lines_of, lambda path: (top(cwd) / path).is_file(), new)
+        reasons = _code_reasons(text, code, lines_of, lambda path: (repo / path).is_file(), new, touched)
         if reasons:
             out.setdefault(doc, []).extend(reasons)
     for doc in sorted(d for d in found if prefix + d in changed):
@@ -343,6 +597,7 @@ def drift(cwd: Path) -> list[dict[str, Any]]:
                     "command": fm.get("command"),
                     "verified": verified,
                     "reasons": [f"verified {verified} is not a commit"],
+                    "grade": "drift",
                 }
             )
             continue
@@ -358,14 +613,41 @@ def drift(cwd: Path) -> list[dict[str, Any]]:
                     reasons.append("edited outside the workflow since its audit")
                 continue
             code = {f for f in files if not f.startswith(prefix)}
+            raw_diffs: dict[str, str] = {}
+            hunks: dict[str, tuple[set[int], set[int]]] = {}
+            old_texts: dict[str, str] = {}
+            new_texts: dict[str, str] = {}
+
+            def raw_of(path: str, sha: str = sha, raw_diffs=raw_diffs) -> str:
+                return raw_diffs.setdefault(path, git(cwd, "show", "-U0", "--format=", "--no-renames", sha, "--", path))
 
             def lines_of(path: str, sha: str = sha) -> str:
-                return _diff_text(git(cwd, "show", "-U0", "--format=", "--no-renames", sha, "--", path))
+                return _diff_text(raw_of(path, sha))
 
             def exists(path: str, sha: str = sha) -> bool:
                 return bool(git(cwd, "ls-tree", "--name-only", sha, "--", path).strip())
 
-            reasons += [r for r in _code_reasons(text, code, lines_of, exists) if r not in reasons]
+            def touched(
+                path: str, symbol: str, sha: str = sha, hunks=hunks, old_texts=old_texts, new_texts=new_texts
+            ) -> bool:
+                if path not in hunks:
+                    hunks[path] = _diff_hunks(raw_of(path, sha))
+                    old_texts[path] = _git_show(cwd, f"{sha}^:{path}")
+                    new_texts[path] = _git_show(cwd, f"{sha}:{path}")
+                old_lines, new_lines = hunks[path]
+                return _symbol_touched(path, symbol, old_lines, new_lines, old_texts[path], new_texts[path])
+
+            reasons += [r for r in _code_reasons(text, code, lines_of, exists, touched=touched) if r not in reasons]
         if reasons:
-            rows.append({"doc": doc, "command": fm.get("command"), "verified": verified, "reasons": reasons})
+            grade = "note" if all(r.startswith("matches sources ") for r in reasons) else "drift"
+            rows.append(
+                {
+                    "doc": doc,
+                    "command": fm.get("command"),
+                    "verified": verified,
+                    "reasons": reasons,
+                    "grade": grade,
+                }
+            )
+    rows.sort(key=lambda r: (r["grade"] == "note", r["doc"]))
     return rows

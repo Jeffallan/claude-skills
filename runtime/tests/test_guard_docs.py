@@ -342,3 +342,185 @@ def test_check_flags_a_citation_into_vendored_code(git_repo, capsys):
         "other.md: cites node_modules/authlib/session.js::verifyEmail, but node_modules/authlib/session.js is vendored or git-ignored"
         in err
     )
+
+
+def test_source_pattern_match_alone_is_reported_as_a_note_separate_from_cited_drift(git_repo, capsys):
+    base = drift_repo(git_repo)
+    git_repo.write("src/auth.py", "def login(user):\n    return bool(user)\n")
+    git_repo.write(
+        "docs/security/auth.md",
+        f"---\ncommand: intake:document-security\nverified: {base[:7]}\nsources:\n  - src/*.py\n"
+        f"related: [architecture/api.md]\n---\n# Auth\n\n`src/auth.py::login`.\n",
+    )
+    git_repo.commit("docs: auth\n\nIntake: intake:document-security")
+
+    # Touch an uncited file under src/*.py (api.md has sources: [src/*.py] only)
+    # and touch the cited symbol in auth.py (auth.md has a changed cited symbol).
+    git_repo.write("src/billing.py", "def charge():\n    return 1\n")
+    git_repo.write("src/auth.py", "def login(user):\n    return user is not None\n")
+    git_repo.commit("feat: billing and auth")
+    capsys.readouterr()
+
+    rows = docs.drift(git_repo.root)
+    by_doc = {r["doc"]: r for r in rows}
+    assert by_doc["security/auth.md"]["grade"] == "drift"
+    assert by_doc["architecture/api.md"]["grade"] == "note"
+    assert [r["doc"] for r in rows] == ["security/auth.md", "architecture/api.md"]
+
+    assert main(["docs-drift"]) == 0
+    out = capsys.readouterr().out
+    drift_part, sep, note_part = out.partition("Notes (source pattern only):")
+    assert sep == "Notes (source pattern only):"
+    assert "security/auth.md" in drift_part and "architecture/api.md" not in drift_part
+    assert "architecture/api.md" in note_part and "security/auth.md" not in note_part
+
+
+def test_docs_drift_handles_missing_verified_commit(git_repo, capsys):
+    git_repo.write("docs/bad.md", "---\nverified: 0000000\n---\n# Bad\n")
+    git_repo.commit("bad verified")
+    rows = docs.drift(git_repo.root)
+    assert rows == [
+        {
+            "doc": "bad.md",
+            "command": None,
+            "verified": "0000000",
+            "reasons": ["verified 0000000 is not a commit"],
+            "grade": "drift",
+        }
+    ]
+    assert main(["docs-drift"]) == 0
+    assert "bad.md (no command, verified 0000000): verified 0000000 is not a commit" in capsys.readouterr().out
+
+
+def test_cited_symbol_matches_only_its_definition_or_a_line_inside_it(git_repo, capsys):
+    git_repo.write(
+        "src/worker.py",
+        "class Runner:\n"
+        "    def run(self):\n"
+        "        return 1\n\n"
+        "    def other(self):\n"
+        "        return self.run()\n\n\n"
+        "def start(cfg):\n"
+        "    return cfg\n\n\n"
+        "def stop(cfg):\n"
+        "    # start clean, read state, then stop\n"
+        "    start(cfg)\n"
+        "    return None\n",
+    )
+    git_repo.write(
+        "src/client.ts",
+        "export function read(id: string) {\n"
+        "  return id;\n"
+        "}\n\n"
+        "export function clear(id: string) {\n"
+        "  // read before clear\n"
+        "  return read(id);\n"
+        "}\n",
+    )
+    base = git_repo.commit("code")
+    git_repo.write("docs/start.md", f"---\nverified: {base[:7]}\n---\n# Start\n\n`src/worker.py::start`\n")
+    git_repo.write("docs/read.md", f"---\nverified: {base[:7]}\n---\n# Read\n\n`src/client.ts::read`\n")
+    git_repo.write("docs/runner.md", f"---\nverified: {base[:7]}\n---\n# Runner\n\n`src/worker.py::Runner.run`\n")
+    git_repo.commit("docs\n\nIntake: intake:document-api")
+
+    # Editing unrelated functions that mention `start`, `read`, or `run` must not flag those docs.
+    git_repo.write(
+        "src/worker.py",
+        "class Runner:\n"
+        "    def run(self):\n"
+        "        return 1\n\n"
+        "    def other(self):\n"
+        "        return self.run() + 1\n\n\n"
+        "def start(cfg):\n"
+        "    return cfg\n\n\n"
+        "def stop(cfg):\n"
+        "    # start clean, read state, then stop now\n"
+        "    return start(cfg)\n",
+    )
+    git_repo.write(
+        "src/client.ts",
+        "export function read(id: string) {\n"
+        "  return id;\n"
+        "}\n\n"
+        "export function clear(id: string) {\n"
+        "  // read before clear now\n"
+        "  return read(id) + '!';\n"
+        "}\n",
+    )
+    assert docs.affected(git_repo.root, git_repo.head()) == {}
+    git_repo.commit("edit unrelated bodies")
+    assert docs.drift(git_repo.root) == []
+
+    # Editing lines inside the cited definitions themselves must flag those docs.
+    git_repo.write(
+        "src/worker.py",
+        "class Runner:\n"
+        "    def run(self):\n"
+        "        return 2\n\n"
+        "    def other(self):\n"
+        "        return self.run() + 1\n\n\n"
+        "def start(cfg):\n"
+        "    return dict(cfg)\n\n\n"
+        "def stop(cfg):\n"
+        "    # start clean, read state, then stop now\n"
+        "    return start(cfg)\n",
+    )
+    git_repo.write(
+        "src/client.ts",
+        "export function read(id: string) {\n"
+        "  return id.trim();\n"
+        "}\n\n"
+        "export function clear(id: string) {\n"
+        "  // read before clear now\n"
+        "  return read(id) + '!';\n"
+        "}\n",
+    )
+    affected = docs.affected(git_repo.root, git_repo.head())
+    assert affected == {
+        "read.md": ["cites src/client.ts::read"],
+        "runner.md": ["cites src/worker.py::Runner.run"],
+        "start.md": ["cites src/worker.py::start"],
+    }
+    git_repo.commit("edit cited bodies")
+    assert sorted(r["doc"] for r in docs.drift(git_repo.root)) == ["read.md", "runner.md", "start.md"]
+
+    # Deleting a cited definition or editing inside a multiline TS signature also flags the doc.
+    git_repo.write(
+        "src/worker.py",
+        "class Runner:\n"
+        "    def run(self):\n"
+        "        return 2\n\n"
+        "    def other(self):\n"
+        "        return self.run() + 1\n\n\n"
+        "def stop(cfg):\n"
+        "    return None\n",
+    )
+    git_repo.write(
+        "src/client.ts",
+        "export function read(\n"
+        "  id: string,\n"
+        "): string {\n"
+        "  return id.trim();\n"
+        "}\n\n"
+        "export function clear(id: string) {\n"
+        "  // read before clear now\n"
+        "  return read(id) + '!';\n"
+        "}\n",
+    )
+    affected2 = docs.affected(git_repo.root, git_repo.head())
+    assert affected2 == {"read.md": ["cites src/client.ts::read"], "start.md": ["cites src/worker.py::start"]}
+    git_repo.commit("delete start and multiline read")
+    assert docs.affected(git_repo.root, git_repo.head()) == {}
+    git_repo.write(
+        "src/client.ts",
+        "export function read(\n"
+        "  id: string,\n"
+        "): string {\n"
+        "  return id.toUpperCase();\n"
+        "}\n\n"
+        "export function clear(id: string) {\n"
+        "  // read before clear now\n"
+        "  return read(id) + '!';\n"
+        "}\n",
+    )
+    assert docs.affected(git_repo.root, git_repo.head()) == {"read.md": ["cites src/client.ts::read"]}

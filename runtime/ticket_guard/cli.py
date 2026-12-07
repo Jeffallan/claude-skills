@@ -411,8 +411,18 @@ def cmd_docs_drift(args) -> int:
     if args.json:
         _print(rows)
     else:
-        for r in rows:
+        drift_rows = [r for r in rows if r.get("grade") != "note"]
+        note_rows = [r for r in rows if r.get("grade") == "note"]
+        for r in drift_rows:
             print(f"{r['doc']} ({r['command'] or 'no command'}, verified {r['verified']}): {'; '.join(r['reasons'])}")
+        if note_rows:
+            if drift_rows:
+                print()
+            print("Notes (source pattern only):")
+            for r in note_rows:
+                print(
+                    f"  {r['doc']} ({r['command'] or 'no command'}, verified {r['verified']}): {'; '.join(r['reasons'])}"
+                )
         if not rows:
             print("no drift since each doc's verified commit")
     return EXIT_OK
