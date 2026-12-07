@@ -310,7 +310,7 @@ ms_print massif.out.*
 
 ## Conan Package Manager
 
-```python
+```ini
 # conanfile.txt
 [requires]
 fmt/10.1.1

@@ -173,7 +173,7 @@ spec:
       'app': 'api-gateway'
   patterns:
     - external-api.example.com
-    - *.third-party-service.com
+    - '*.third-party-service.com'
   duration: '3m'
 ```
 

@@ -11,6 +11,8 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
+  upstream-docs: https://pandas.pydata.org/docs/
+  baseline: "pandas 2.0"
   related-skills: python-pro
 ---
 
@@ -43,6 +45,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://pandas.pydata.org/docs/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | DataFrame Operations | `references/dataframe-operations.md` | Indexing, selection, filtering, sorting |
 | Data Cleaning | `references/data-cleaning.md` | Missing values, duplicates, type conversion |
 | Aggregation & GroupBy | `references/aggregation-groupby.md` | GroupBy, pivot, crosstab, aggregation |

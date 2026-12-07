@@ -30,10 +30,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - csharp-developer: records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baseline is C# 14 and .NET 10 (#440)
 - dotnet-core-expert: records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baseline is .NET 10 and C# 14 (#441)
 - laravel-specialist: records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baseline is Laravel 12 and PHP 8.2 (#442)
+- pandas-pro, spark-engineer: each records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baselines are pandas 2.0 and Apache Spark 3.5, which is what the skills state today (#437)
 - angular-architect: in the testing reference, "should display users in template" loads its users through the mocked `getAll` (`of(mockUsers)`) instead of holding the load open with `NEVER`, a correction after #426. The test now also passes when the component hides the list while loading
+- Handbook: updated to v0.9.1. The docs site's shared packages move with it: `astro` 7.4.13, `@astrojs/starlight` 0.43.2, `sharp` 0.35.6 and `starlight-links-validator` 0.27.1 (#465)
+- flutter-expert: the performance reference gains a "When Not to Optimize" section. It says to measure before adding `RepaintBoundary`, moving work to an isolate, or splitting widgets (#469, closing #467)
+- architecture-designer: gains the Knowledge Reference section the other skills end with (#477, closing #476)
+- spark-engineer: the throughput example in the streaming reference reads the stream with `spark.readStream` and names the result `df`, a correction after #451. `readStream` belongs to the session, not to a DataFrame, and the write step below already uses `df`
+- fine-tuning-expert: the three troubleshooting snippets in the LoRA reference say to keep the other arguments and point at the full configs above, a correction after #459. Without the `...` placeholders they read as complete calls
+- django-expert: the SimpleJWT example adds `rest_framework_simplejwt.token_blacklist` to `INSTALLED_APPS`, with a comment naming the migration and the daily `flushexpiredtokens` job, a correction after #463. The example sets `BLACKLIST_AFTER_ROTATION`, which SimpleJWT applies only when that app is installed
 
 ### Fixed
 - angular-architect: the testing reference's examples run and type-check as written. The two component tests that read the template mock `getAll` before `detectChanges()`, the signals block imports `computed`, the NgRx block imports `ComponentFixture` and `UsersActions`, and the store and effects users carry `email` (#426, closing #421)
+- test-master: the constraint lists sit under `### MUST DO` and `### MUST NOT DO` headings, the form every other skill uses, instead of bold lines (#447)
+- ml-pipeline: the constraint lists sit under `### MUST DO` and `### MUST NOT DO` headings instead of bold "Always:" and "Never:" lines (#449, closing #448)
+- spark-engineer: the throughput example in the streaming reference is valid Python. A comment after a line-continuation backslash moves to the line above (#451, closing #450)
+- fastapi-expert: the two response model examples in the routing reference have real signatures (`list_users()` and `get_user(id: int)`) instead of `...` as a parameter list, which Python rejects (#455, closing #452)
+- websocket-engineer: the Core Workflow has five steps. "Analyze requirements" and "Design architecture" merge into one step with nothing dropped (#456, closing #453)
+- fine-tuning-expert: the three troubleshooting snippets in the LoRA reference are valid Python. Each drops a trailing `...` argument after a keyword argument (#459, closing #457)
+- code-reviewer: lists code-documenter under `related-skills`, so the link code-documenter already declares goes both ways (#460, closing #458)
+- django-expert: the `INSTALLED_APPS` list in the SimpleJWT example is valid Python. The `...` placeholder gains the comma it was missing (#463, closing #461)
+- nestjs-expert, legacy-modernizer: each lists the other under `related-skills`. nestjs-expert already sends readers to legacy-modernizer for its Express migration reference (#464, closing #462)
+- spark-engineer: the partition count formula in the partitioning reference is valid Python. `total_cores * 2 to 3` becomes `total_cores * 2` with a comment giving the range (#468, closing #466)
+- ml-pipeline: the Prefect example in the orchestration reference uses a four-backtick fence, because the code holds a Markdown string with a fence of its own. The block no longer ends early on the docs site (#471, closing #470)
+- code-documenter: the doctest example in the documentation systems reference runs. The docstring sits inside an `add` function in `example.py`, and the command checks that file instead of `docs/*.md` (#473, closing #472)
+- fastapi-expert: the Nginx routing block in the Django migration reference is fenced as `nginx`, not `python` (#478, closing #475)
+- cli-developer: the Ora example in the Node reference declares `spinner` once. The update-text part restarts the existing spinner with `spinner.start('Starting...')` (#481, closing #479)
+- golang-pro: the Core Workflow has five steps. "Analyze architecture" and "Design interfaces" merge into one step with nothing dropped (#482, closing #480)
+- cpp-pro: the `conanfile.txt` block in the build tooling reference is fenced as `ini`, not `python` (#485, closing #483)
+- monitoring-expert: the built-in Node.js profiler block in the profiling reference is fenced as `bash`, not `javascript`, and its first comment uses `#` (#487, closing #486)
+- python-pro: the pinned requirements block in the packaging reference is fenced as `text`, not `python` (#491, closing #489)
+- fastapi-expert, legacy-modernizer: each lists the other under `related-skills`. fastapi-expert already carries a Django migration reference (#492, closing #490)
+- javascript-pro: the Fetch examples in the browser APIs reference no longer declare `const response` three times in one block. The POST and abort examples use `postResponse` and `abortResponse` (#494, closing #493)
+- chaos-engineer: the wildcard pattern in the DNSChaos manifest is quoted. An unquoted leading `*` is a YAML alias, so the manifest did not parse (#499, closing #496)
+- laravel-specialist: `livewire.md` is rewritten for Livewire 3. Components live in `App\Livewire`, query strings use `#[Url]`, listeners use `#[On]`, events go through `dispatch()`, forms use `wire:submit`, and `wire:model` is deferred unless `.live` or `.blur` is added (#444, closing #385)
 
 ## [0.5.4] - 2026-12-04
 
