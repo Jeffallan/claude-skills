@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fastapi-expert: the two response model examples in the routing reference have real signatures (`list_users()` and `get_user(id: int)`) instead of `...` as a parameter list, which Python rejects (#455, closing #452)
 - websocket-engineer: the Core Workflow has five steps. "Analyze requirements" and "Design architecture" merge into one step with nothing dropped (#456, closing #453)
 - fine-tuning-expert: the three troubleshooting snippets in the LoRA reference are valid Python. Each drops a trailing `...` argument after a keyword argument (#459, closing #457)
+- code-reviewer: lists code-documenter under `related-skills`, so the link code-documenter already declares goes both ways (#460, closing #458)
 
 ## [0.5.4] - 2026-12-04
 
