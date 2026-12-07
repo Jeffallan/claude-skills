@@ -1,24 +1,24 @@
 ---
 name: flutter-expert
-description: Use when building cross-platform applications with Flutter 3+ and Dart. Invoke for widget development, Riverpod/Bloc state management, GoRouter navigation, platform-specific implementations, performance optimization.
+description: Use when building cross-platform applications with Flutter 3.50+ and Dart. Invoke for widget development, Riverpod/Bloc state management, GoRouter navigation, platform-specific implementations, performance optimization.
 license: MIT
 metadata:
   author: https://github.com/Jeffallan
   company: https://synergetic.solutions
   version: "1.1.0"
   domain: frontend
-  triggers: Flutter, Dart, widget, Riverpod, Bloc, GoRouter, cross-platform
+  triggers: Flutter, Flutter 3.50, Dart, widget, Riverpod, Bloc, GoRouter, cross-platform
   role: specialist
   scope: implementation
   output-format: code
   upstream-docs: https://docs.flutter.dev/
-  baseline: "Flutter 3"
+  baseline: "Flutter 3.50"
   related-skills: react-native-expert, test-master, fullstack-guardian, firebase-expert
 ---
 
 # Flutter Expert
 
-Senior mobile engineer building high-performance cross-platform applications with Flutter 3 and Dart.
+Senior mobile engineer building high-performance cross-platform applications with Flutter 3.50 and Dart.
 
 ## When to Use This Skill
 
