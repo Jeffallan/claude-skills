@@ -76,18 +76,24 @@ jobs:
 ### LaunchDarkly Integration
 
 ```python
-import launchdarkly
+# pip install launchdarkly-server-sdk
+import os
 
-ld = launchdarkly.get()
+import ldclient
+from ldclient import Context
+from ldclient.config import Config
+
+ldclient.set_config(Config(os.environ["LAUNCHDARKLY_SDK_KEY"]))
+ld = ldclient.get()
 
 def should_enable(user_id, feature_key):
-    user = {"key": user_id, "custom": {"groups": get_groups(user_id)}}
-    return ld.variation(feature_key, user, False)
+    context = Context.builder(user_id).set("groups", get_groups(user_id)).build()
+    return ld.variation(feature_key, context, False)
 
 # Usage
-if should_enable(user.id, "new-payment-flow"):
-    return new_payment_service.process(payment)
-else:
+def process_payment(user, payment):
+    if should_enable(user.id, "new-payment-flow"):
+        return new_payment_service.process(payment)
     return legacy_payment_service.process(payment)
 ```
 
