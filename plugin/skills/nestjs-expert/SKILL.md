@@ -13,7 +13,7 @@ metadata:
   output-format: code
   upstream-docs: https://docs.nestjs.com/
   baseline: "NestJS 11"
-  related-skills: fullstack-guardian, test-master, devops-engineer
+  related-skills: fullstack-guardian, test-master, devops-engineer, legacy-modernizer
 ---
 
 # NestJS Expert
