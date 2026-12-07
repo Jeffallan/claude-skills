@@ -12,7 +12,7 @@ metadata:
   scope: implementation
   output-format: code
   upstream-docs: https://reactnative.dev/docs/getting-started
-  baseline: "React Native 0.86"
+  baseline: "React Native 0.73, Expo SDK 50"
   related-skills: react-expert, flutter-expert, test-master, firebase-expert
 ---
 
