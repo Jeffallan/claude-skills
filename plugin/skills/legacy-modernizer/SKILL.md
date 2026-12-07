@@ -11,7 +11,7 @@ metadata:
   role: specialist
   scope: architecture
   output-format: analysis-and-code
-  related-skills: test-master, devops-engineer, nestjs-expert
+  related-skills: test-master, devops-engineer, nestjs-expert, fastapi-expert
 ---
 
 # Legacy Modernizer
