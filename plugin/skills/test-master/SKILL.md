@@ -71,14 +71,14 @@ Load detailed guidance based on context:
 
 ## Constraints
 
-**MUST DO**
+### MUST DO
 - Test happy paths AND error/edge cases (e.g., empty input, null, boundary values)
 - Mock external dependencies — never call real APIs or databases in unit tests
 - Use meaningful `it('…')` descriptions that read as plain-English specifications
 - Assert specific outcomes (`expect(result).toBe(90)`), not just truthiness
 - Run tests in CI/CD; document and remediate coverage gaps
 
-**MUST NOT**
+### MUST NOT DO
 - Skip error-path testing (e.g., don't test only the success branch of a try/catch)
 - Use production data in tests — use fixtures or factories instead
 - Create order-dependent tests — each test must be independently runnable
