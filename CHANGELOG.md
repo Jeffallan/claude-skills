@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Handbook: updated to v0.9.1. The docs site's shared packages move with it: `astro` 7.4.13, `@astrojs/starlight` 0.43.2, `sharp` 0.35.6 and `starlight-links-validator` 0.27.1 (#465)
 - flutter-expert: the performance reference gains a "When Not to Optimize" section. It says to measure before adding `RepaintBoundary`, moving work to an isolate, or splitting widgets (#469, closing #467)
 - architecture-designer: gains the Knowledge Reference section the other skills end with (#477, closing #476)
+- spark-engineer: the throughput example in the streaming reference reads the stream with `spark.readStream` and names the result `df`, a correction after #451. `readStream` belongs to the session, not to a DataFrame, and the write step below already uses `df`
 
 ### Fixed
 - angular-architect: the testing reference's examples run and type-check as written. The two component tests that read the template mock `getAll` before `detectChanges()`, the signals block imports `computed`, the NgRx block imports `ComponentFixture` and `UsersActions`, and the store and effects users carry `email` (#426, closing #421)

@@ -700,7 +700,7 @@ query = df.writeStream \
 # Consumer parallelism = Kafka partitions
 
 # 2. Tune maxOffsetsPerTrigger to allow more data per batch
-query = df.readStream \
+df = spark.readStream \
     .format("kafka") \
     .option("maxOffsetsPerTrigger", 500000) \
     .load()
