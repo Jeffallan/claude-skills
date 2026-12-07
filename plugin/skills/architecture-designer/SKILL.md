@@ -116,6 +116,10 @@ Use PostgreSQL as the primary datastore for the Order Service.
 Consistency and query flexibility are prioritised over unlimited horizontal write scalability.
 ```
 
+## Knowledge Reference
+
+System design, architecture patterns, Architecture Decision Records (ADRs), microservices, scalability, non-functional requirements, database selection, trade-off analysis
+
 Maintained by [@jeffallan](https://github.com/jeffallan), Principal Consultant at [Synergetic Solutions](https://synergetic.solutions)
 
 [Documentation](https://jeffallan.github.io/claude-skills/skills/api-architecture/architecture-designer/)
