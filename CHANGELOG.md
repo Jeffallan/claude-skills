@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - angular-architect: the testing reference's examples run and type-check as written. The two component tests that read the template mock `getAll` before `detectChanges()`, the signals block imports `computed`, the NgRx block imports `ComponentFixture` and `UsersActions`, and the store and effects users carry `email` (#426, closing #421)
 - test-master: the constraint lists sit under `### MUST DO` and `### MUST NOT DO` headings, the form every other skill uses, instead of bold lines (#447)
+- ml-pipeline: the constraint lists sit under `### MUST DO` and `### MUST NOT DO` headings instead of bold "Always:" and "Never:" lines (#449, closing #448)
 
 ## [0.5.4] - 2026-12-04
 
