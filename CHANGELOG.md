@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ml-pipeline: the Prefect example in the orchestration reference uses a four-backtick fence, because the code holds a Markdown string with a fence of its own. The block no longer ends early on the docs site (#471, closing #470)
 - code-documenter: the doctest example in the documentation systems reference runs. The docstring sits inside an `add` function in `example.py`, and the command checks that file instead of `docs/*.md` (#473, closing #472)
 - fastapi-expert: the Nginx routing block in the Django migration reference is fenced as `nginx`, not `python` (#478, closing #475)
+- cli-developer: the Ora example in the Node reference declares `spinner` once. The update-text part restarts the existing spinner with `spinner.start('Starting...')` (#481, closing #479)
 
 ## [0.5.4] - 2026-12-04
 
