@@ -189,6 +189,32 @@ def test_tamper_scan_flags_a_js_test_case_without_assertion(git_repo, capsys):
     assert [f["kind"] for f in last(git_repo, "tamper_scan")["flags"]] == ["no-assertion"]
 
 
+@pytest.mark.parametrize(
+    ("rel", "source"),
+    [
+        ("tests/pattern.js", "export const matches = (value) => pattern.test(value)\n"),
+        ("tests/literal.js", "export const matches = (value) => /pattern/.test(value)\n"),
+        ("tests/helper.ts", "export const matches = (value: string) => pattern.test(value)\n"),
+    ],
+)
+def test_tamper_scan_does_not_read_a_regex_test_call_as_a_test_case(git_repo, capsys, rel, source):
+    marker.start(git_repo.root, "demo", "T1", "goal")
+    git_repo.write(rel, source)
+    assert main(["tamper-scan"]) == 0
+    assert last(git_repo, "tamper_scan")["flags"] == []
+
+
+@pytest.mark.parametrize("declaration", ["test", "it"])
+def test_tamper_scan_flags_a_real_test_case_with_no_assertion_beside_a_regex_test_call(
+    git_repo, capsys, declaration
+):
+    marker.start(git_repo.root, "demo", "T1", "goal")
+    source = f"{declaration}(`checks values`, () => {{ /pattern/.test(value) }})\n"
+    git_repo.write("tests/test_case.test.js", source)
+    assert main(["tamper-scan"]) == 1
+    assert [f["kind"] for f in last(git_repo, "tamper_scan")["flags"]] == ["no-assertion"]
+
+
 def test_tamper_scan_skips_a_test_helper_with_no_test_cases(git_repo, capsys):
     marker.start(git_repo.root, "demo", "T1", "goal")
     git_repo.write("tests/register.ts", "export async function register(app) {\n  return app.post('/x')\n}\n")

@@ -24,7 +24,7 @@ SKIP = re.compile(
 )
 ASSERTION = re.compile(r"\bassert|\bexpect\(|\bshould\b|\.toBe|t\.(Error|Fatal)|require\.|\braises\(")
 # A file that defines no test case (a shared helper under tests/) is not held to the assertion rule.
-TEST_CASE = re.compile(r"\b(it|test|specify)(\.\w+)*\s*\(|\bit\s+['\"]|\bdef test_|\bfunc Test\w*\(|@Test\b|#\[test\]")
+TEST_CASE = re.compile(r"(?<!\.)\b(it|test|specify)(\.\w+)*\s*\(|\bit\s+['\"]|\bdef test_|\bfunc Test\w*\(|@Test\b|#\[test\]")
 SNAPSHOTS = ("*__snapshots__/*", "*.snap", "*.golden", "*/golden/*", "*/snapshots/*")
 MOCK_ASSERT = re.compile(r"^assert_(not_)?(called|any_call|has_calls|awaited)")
 
