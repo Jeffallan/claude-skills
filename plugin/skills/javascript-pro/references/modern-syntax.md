@@ -1,4 +1,4 @@
-# Modern JavaScript Syntax (ES2023+)
+# Modern JavaScript Syntax (ES2026+)
 
 ## Optional Chaining and Nullish Coalescing
 
@@ -215,10 +215,10 @@ function handleResponse({ status, data, error }) {
 }
 ```
 
-## Iterator Helpers (Stage 3)
+## Iterator Helpers (ES2025)
 
 ```javascript
-// When available - chaining iterator operations
+// Chain iterator operations without creating intermediate arrays
 const result = [1, 2, 3, 4, 5]
   .values()
   .map(x => x * 2)
@@ -270,3 +270,5 @@ const zonedTime = now.toZonedDateTimeISO('America/New_York');
 | Object.hasOwn() | ES2022 | `Object.hasOwn(obj, 'key')` |
 | Array.findLast() | ES2023 | `arr.findLast(fn)` |
 | toSorted() | ES2023 | `arr.toSorted()` |
+| Object.groupBy() | ES2024 | `Object.groupBy(items, fn)` |
+| Iterator helpers | ES2025 | `iterator.map(fn).toArray()` |
