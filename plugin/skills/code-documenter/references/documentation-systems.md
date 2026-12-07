@@ -229,16 +229,20 @@ blc http://localhost:3000 -ro
 ### Code Example Testing
 
 ```python
-# doctest for Python examples
-"""
->>> add(2, 3)
-5
->>> add(-1, 1)
-0
-"""
+# example.py
+def add(a: int, b: int) -> int:
+    """
+    >>> add(2, 3)
+    5
+    >>> add(-1, 1)
+    0
+    """
+    return a + b
+```
 
+```bash
 # Run tests
-python -m doctest -v docs/*.md
+python -m doctest -v example.py
 ```
 
 ```javascript
