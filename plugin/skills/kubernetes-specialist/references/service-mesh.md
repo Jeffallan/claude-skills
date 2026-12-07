@@ -5,9 +5,19 @@
 ## Istio Installation
 
 ```bash
-# Install Istio CLI
-curl -L https://istio.io/downloadIstio | sh -
-export PATH=$PWD/istio-*/bin:$PATH
+set -euo pipefail
+
+# Install a pinned Istio CLI. Set a supported release and your platform:
+# linux-amd64, linux-arm64, osx-amd64 or osx-arm64.
+ISTIO_VERSION=1.32.1
+ISTIO_TARBALL="istio-${ISTIO_VERSION}-linux-amd64.tar.gz"
+ISTIO_URL="https://github.com/istio/istio/releases/download/${ISTIO_VERSION}/${ISTIO_TARBALL}"
+curl -fsSLO "$ISTIO_URL" && curl -fsSLO "$ISTIO_URL.sha256"
+
+# Unpack only if the checksum Istio publishes matches (macOS: shasum -a 256 -c -)
+echo "$(cut -d' ' -f1 "${ISTIO_TARBALL}.sha256")  ${ISTIO_TARBALL}" | sha256sum -c - \
+  && tar -xzf "${ISTIO_TARBALL}"
+export PATH="$PWD/istio-${ISTIO_VERSION}/bin:$PATH"
 
 # Install Istio with default profile
 istioctl install --set profile=default -y
@@ -318,9 +328,23 @@ spec:
 ## Linkerd Installation
 
 ```bash
-# Install Linkerd CLI
-curl --proto '=https' --tlsv1.2 -sSfL https://run.linkerd.io/install | sh
-export PATH=$HOME/.linkerd2/bin:$PATH
+set -euo pipefail
+
+# Install a pinned Linkerd CLI. Open-source Linkerd ships weekly edge releases: pick one
+# not marked "not recommended" at https://linkerd.io/releases/ and set your platform
+# suffix: linux-amd64, linux-arm64, darwin or darwin-arm64.
+LINKERD2_VERSION=edge-26.12.1
+LINKERD_ASSET="linkerd2-cli-${LINKERD2_VERSION}-linux-amd64"
+curl --proto '=https' --tlsv1.2 -fsSLO \
+  "https://github.com/linkerd/linkerd2/releases/download/${LINKERD2_VERSION}/${LINKERD_ASSET}"
+
+# Linkerd publishes no checksum file; compare with the digest GitHub records (needs jq)
+LINKERD_SHA=$(curl -fsSL "https://api.github.com/repos/linkerd/linkerd2/releases/tags/${LINKERD2_VERSION}" \
+  | jq -r --arg n "$LINKERD_ASSET" '.assets[] | select(.name == $n) | .digest | ltrimstr("sha256:")')
+echo "${LINKERD_SHA}  ${LINKERD_ASSET}" | sha256sum -c - \
+  && mkdir -p "$HOME/.linkerd2/bin" \
+  && install -m 0755 "$LINKERD_ASSET" "$HOME/.linkerd2/bin/linkerd"
+export PATH="$HOME/.linkerd2/bin:$PATH"
 
 # Validate cluster
 linkerd check --pre
