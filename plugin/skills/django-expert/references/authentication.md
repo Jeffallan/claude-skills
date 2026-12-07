@@ -7,6 +7,9 @@
 INSTALLED_APPS = [
     ...,
     'rest_framework_simplejwt',
+    # Required by BLACKLIST_AFTER_ROTATION below. Run `python manage.py migrate` after adding it,
+    # and schedule `python manage.py flushexpiredtokens` daily to clear expired tokens.
+    'rest_framework_simplejwt.token_blacklist',
 ]
 
 REST_FRAMEWORK = {

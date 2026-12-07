@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - architecture-designer: gains the Knowledge Reference section the other skills end with (#477, closing #476)
 - spark-engineer: the throughput example in the streaming reference reads the stream with `spark.readStream` and names the result `df`, a correction after #451. `readStream` belongs to the session, not to a DataFrame, and the write step below already uses `df`
 - fine-tuning-expert: the three troubleshooting snippets in the LoRA reference say to keep the other arguments and point at the full configs above, a correction after #459. Without the `...` placeholders they read as complete calls
+- django-expert: the SimpleJWT example adds `rest_framework_simplejwt.token_blacklist` to `INSTALLED_APPS`, with a comment naming the migration and the daily `flushexpiredtokens` job, a correction after #463. The example sets `BLACKLIST_AFTER_ROTATION`, which SimpleJWT applies only when that app is installed
 
 ### Fixed
 - angular-architect: the testing reference's examples run and type-check as written. The two component tests that read the template mock `getAll` before `detectChanges()`, the signals block imports `computed`, the NgRx block imports `ComponentFixture` and `UsersActions`, and the store and effects users carry `email` (#426, closing #421)
