@@ -91,7 +91,13 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 
 ## 1. Purpose and scope
 ## 2. Components
-<services, apps, workers, data stores, queues and caches, with a Mermaid component diagram and a table: component, what it does, status (`wired`: on a running request or job path; `built, not wired`: code and tests exist, nothing in production calls it; `planned`: named by an outstanding spec only, never drawn as current)>
+<services, apps, workers, data stores, queues and caches, with a Mermaid component diagram and the table below. `wired` means on a running request or job path; `built, not wired` means code and tests exist, nothing in production calls it; `planned` means named by an outstanding spec only, never drawn as current.>
+The Status cell holds exactly one of `wired`, `built, not wired` or `planned`.
+
+| Component | What it does | Call path | Status |
+|-----------|--------------|-----------|--------|
+| <component> | <what it does> | <request or job call path, if wired> | <status> |
+
 ## 3. Data flow
 <Mermaid flowchart of how data enters, moves, is stored and leaves; where personal data lives>
 ## 4. Security architecture

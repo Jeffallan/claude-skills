@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from ticket_guard import currentstate
 from ticket_guard.__main__ import main
@@ -139,3 +140,33 @@ def test_code_at_a_cell_edge_keeps_its_backticks(git_repo):
     assert found["F-004"] == "Rate limiting is off unless `NODE_ENV=production`"
     assert found["F-005"] == "`requireAdmin` is dead code"
     assert currentstate.build(git_repo.root)["components"][0]["status"] == "wired"  # a fully quoted cell is unquoted
+
+
+def test_system_description_template_component_form_compiles(git_repo):
+    procedure_path = (
+        Path(__file__).resolve().parents[2] / "plugin/references/intake/procedures/create-system-description.md"
+    )
+    procedure = procedure_path.read_text(encoding="utf-8")
+    assert "| Component | What it does | Call path | Status |" in procedure
+    assert "The Status cell holds exactly one of `wired`, `built, not wired` or `planned`." in procedure
+
+    sd = SD.replace(
+        """| Component | What it does | Status |
+|-----------|--------------|--------|
+| API | Serves `src/app.py::add` | `wired` |
+| Exporter | CSV export, no caller yet | built, not wired |
+| Billing v2 | Named by spec billing-v2 | `planned` |""",
+        """| Component | What it does | Call path | Status |
+|-----------|--------------|-----------|--------|
+| API | Serves invoices | `src/app.py::add` | `wired` |
+| Exporter | CSV export | none | built, not wired |
+| Billing v2 | Planned billing | none | `planned` |""",
+    )
+    with_state(git_repo, sd=sd)
+    assert main(["current-state"]) == 0
+    data = json.loads((git_repo.root / "docs/current-state.json").read_text())
+    assert [(c["name"], c["does"], c["status"]) for c in data["components"]] == [
+        ("API", "Serves invoices", "wired"),
+        ("Exporter", "CSV export", "built, not wired"),
+        ("Billing v2", "Planned billing", "planned"),
+    ]
