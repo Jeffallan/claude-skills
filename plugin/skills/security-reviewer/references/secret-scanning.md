@@ -80,14 +80,18 @@ repos:
 
 ## CI/CD Integration
 
+### GitHub Actions
+
 ```yaml
-# GitHub Actions
 - name: Gitleaks
   uses: gitleaks/gitleaks-action@v2
   env:
     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
 
-# GitLab CI
+### GitLab CI
+
+```yaml
 secret_detection:
   image: zricethezav/gitleaks
   script:
