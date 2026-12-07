@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - pandas-pro, spark-engineer: each records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baselines are pandas 2.0 and Apache Spark 3.5, which is what the skills state today (#437)
 - angular-architect: in the testing reference, "should display users in template" loads its users through the mocked `getAll` (`of(mockUsers)`) instead of holding the load open with `NEVER`, a correction after #426. The test now also passes when the component hides the list while loading
 - Handbook: updated to v0.9.1. The docs site's shared packages move with it: `astro` 7.4.13, `@astrojs/starlight` 0.43.2, `sharp` 0.35.6 and `starlight-links-validator` 0.27.1 (#465)
+- flutter-expert: the performance reference gains a "When Not to Optimize" section. It says to measure before adding `RepaintBoundary`, moving work to an isolate, or splitting widgets (#469, closing #467)
 
 ### Fixed
 - angular-architect: the testing reference's examples run and type-check as written. The two component tests that read the template mock `getAll` before `detectChanges()`, the signals block imports `computed`, the NgRx block imports `ComponentFixture` and `UsersActions`, and the store and effects users carry `email` (#426, closing #421)
