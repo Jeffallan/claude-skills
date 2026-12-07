@@ -365,7 +365,7 @@ def get_version() -> str:
 
 ## Dependency Management Best Practices
 
-```python
+```text
 # Pin dependencies for applications
 requests==2.31.0
 pydantic==2.5.2
