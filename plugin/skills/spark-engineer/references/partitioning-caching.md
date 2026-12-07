@@ -22,7 +22,7 @@ print(f"Number of partitions: {df.rdd.getNumPartitions()}")
 
 # Recommended formula
 total_cores = num_executors * cores_per_executor
-recommended_partitions = total_cores * 2 to 3
+recommended_partitions = total_cores * 2  # Start at 2 per core; increase up to 3 as needed
 
 # Target partition size: 128MB - 256MB per partition (rule of thumb; official defaults: maxPartitionBytes 128MB on read, advisoryPartitionSizeInBytes 64MB for AQE)
 # For 100GB data with 128MB target: ~800 partitions
