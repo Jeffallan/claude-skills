@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - cli-developer: the Ora example in the Node reference declares `spinner` once. The update-text part restarts the existing spinner with `spinner.start('Starting...')` (#481, closing #479)
 - golang-pro: the Core Workflow has five steps. "Analyze architecture" and "Design interfaces" merge into one step with nothing dropped (#482, closing #480)
 - cpp-pro: the `conanfile.txt` block in the build tooling reference is fenced as `ini`, not `python` (#485, closing #483)
+- monitoring-expert: the built-in Node.js profiler block in the profiling reference is fenced as `bash`, not `javascript`, and its first comment uses `#` (#487, closing #486)
 
 ## [0.5.4] - 2026-12-04
 
