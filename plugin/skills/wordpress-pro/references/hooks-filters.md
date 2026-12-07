@@ -41,7 +41,7 @@ function my_plugin_init(): void {
     register_post_type('product', [...]);
 }
 
-// Using anonymous functions (PHP 8.1+)
+// Using anonymous functions (PHP 8.3+)
 add_action('wp_footer', function(): void {
     echo '<!-- Custom footer content -->';
 }, 99);
@@ -800,7 +800,7 @@ add_filter('the_content', function(string $content): string {
 - Pass relevant context to hooks (post ID, data arrays)
 - Check `has_filter()`/`has_action()` before calling expensive operations
 - Use appropriate priorities (don't default to 10 when order matters)
-- Type hint callback parameters and return values (PHP 8.1+)
+- Type hint callback parameters and return values (PHP 8.3+)
 - Use namespaced functions or class methods as callbacks
 
 ### Do Not

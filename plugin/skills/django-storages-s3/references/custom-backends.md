@@ -4,7 +4,7 @@ Split storage by access level: public images served over the CDN, private
 documents accessed only through presigned URLs. There are two idiomatic ways to
 do this.
 
-## Option A — Named entries in the `STORAGES` dict (Django 4.2+)
+## Option A — Named entries in the `STORAGES` dict (Django 5.2+)
 
 Preferred on modern Django. Each named backend is just another key:
 
@@ -58,7 +58,7 @@ class Document(models.Model):
     contract = models.FileField(storage=storages["private_files"])
 ```
 
-`storages["..."]` is the Django 4.2+ accessor; it resolves lazily, so it is
+`storages["..."]` is the modern Django accessor (introduced in 4.2); it resolves lazily, so it is
 safe to reference at class-definition time.
 
 ## Option B — Manual helper (all Django versions)
@@ -120,7 +120,7 @@ class Document(models.Model):
 
 | Situation | Use |
 |-----------|-----|
-| Django 4.2+, backend is a fixed config | Option A (`STORAGES` dict) |
+| Django 5.2+, backend is a fixed config | Option A (`STORAGES` dict) |
 | Django < 4.2 | Option B (manual helper) |
 | Backend chosen dynamically at runtime | Option B |
 

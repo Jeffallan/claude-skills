@@ -38,7 +38,7 @@ AWS_QUERYSTRING_AUTH = False     # Global default. Private backends must set
 `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` entirely — boto3 picks up the
 attached IAM role automatically. This is preferred over long-lived keys.
 
-## Django 4.2+ — the `STORAGES` dict (recommended)
+## Django 5.2+ — the `STORAGES` dict (recommended)
 
 ```python
 STORAGES = {
@@ -63,11 +63,11 @@ MEDIA_URL = f"https://{AWS_S3_CUSTOM_DOMAIN}/media/"
 STATIC_URL = f"https://{AWS_S3_CUSTOM_DOMAIN}/static/"
 ```
 
-The `STORAGES` dict is unchanged across Django 4.2, 5.x, and 6.0 — the same
-config above is correct on every release from 4.2 onward. Nothing extra is
+The `STORAGES` dict (introduced in Django 4.2) is unchanged on Django 5.2 LTS and 6.0 — the same
+config above is correct on every supported release. Nothing extra is
 needed for Django 5.2 LTS or 6.0.
 
-## Django < 4.2 (legacy)
+## Legacy settings (< 4.2; removed in 5.1)
 
 ```python
 DEFAULT_FILE_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
@@ -79,8 +79,8 @@ STATIC_URL = f"https://{AWS_S3_CUSTOM_DOMAIN}/static/"
 `DEFAULT_FILE_STORAGE` and `STATICFILES_STORAGE` were deprecated in Django 4.2
 and **removed in Django 5.1**. They still function on 4.2 and 5.0 only — on 5.1,
 5.2 LTS, and 6.0 they are gone and silently ignored, so the `STORAGES` dict is
-mandatory there. Use `STORAGES` on any project running 4.2 or newer; only reach
-for these settings on Django < 4.2.
+mandatory there. Use `STORAGES` on all supported Django releases (5.2 LTS and
+6.0); only reach for these legacy settings when maintaining older < 5.1 codebases.
 
 **Always** use separate `location` prefixes (e.g. `media/` and `static/`) or
 separate buckets so that static and media files are never mixed — otherwise
