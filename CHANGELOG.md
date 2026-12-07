@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - javascript-pro: the Fetch examples in the browser APIs reference no longer declare `const response` three times in one block. The POST and abort examples use `postResponse` and `abortResponse` (#494, closing #493)
 - chaos-engineer: the wildcard pattern in the DNSChaos manifest is quoted. An unquoted leading `*` is a YAML alias, so the manifest did not parse (#499, closing #496)
 - laravel-specialist: `livewire.md` is rewritten for Livewire 3. Components live in `App\Livewire`, query strings use `#[Url]`, listeners use `#[On]`, events go through `dispatch()`, forms use `wire:submit`, and `wire:model` is deferred unless `.live` or `.blur` is added (#444, closing #385)
+- laravel-specialist: the table example in `livewire.md` checks the sort column against a fixed list and the direction against `asc` and `desc` before they reach `orderBy()`. Both are public properties the browser can set, and the column was passed to the query unchecked
 
 ## [0.5.4] - 2026-12-04
 

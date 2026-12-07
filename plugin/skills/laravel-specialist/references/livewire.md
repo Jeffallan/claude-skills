@@ -16,6 +16,8 @@ class PostList extends Component
 {
     use WithPagination;
 
+    private const SORTABLE = ['title', 'created_at'];
+
     #[Url(except: '')]
     public string $search = '';
 
@@ -44,11 +46,15 @@ class PostList extends Component
 
     public function render()
     {
+        // The browser can set any public property, so check both before they reach the query
+        $sortBy = in_array($this->sortBy, self::SORTABLE, true) ? $this->sortBy : 'created_at';
+        $sortDirection = $this->sortDirection === 'asc' ? 'asc' : 'desc';
+
         return view('livewire.post-list', [
             'posts' => Post::query()
                 ->when($this->search, fn($q) => $q->where('title', 'like', "%{$this->search}%"))
                 ->when($this->categoryId, fn($q) => $q->where('category_id', $this->categoryId))
-                ->orderBy($this->sortBy, $this->sortDirection)
+                ->orderBy($sortBy, $sortDirection)
                 ->paginate(10),
         ]);
     }
