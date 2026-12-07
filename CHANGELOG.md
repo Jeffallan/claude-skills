@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - cpp-pro: the `conanfile.txt` block in the build tooling reference is fenced as `ini`, not `python` (#485, closing #483)
 - monitoring-expert: the built-in Node.js profiler block in the profiling reference is fenced as `bash`, not `javascript`, and its first comment uses `#` (#487, closing #486)
 - python-pro: the pinned requirements block in the packaging reference is fenced as `text`, not `python` (#491, closing #489)
+- fastapi-expert, legacy-modernizer: each lists the other under `related-skills`. fastapi-expert already carries a Django migration reference (#492, closing #490)
 
 ## [0.5.4] - 2026-12-04
 
