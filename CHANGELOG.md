@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - spark-engineer: the partition count formula in the partitioning reference is valid Python. `total_cores * 2 to 3` becomes `total_cores * 2` with a comment giving the range (#468, closing #466)
 - ml-pipeline: the Prefect example in the orchestration reference uses a four-backtick fence, because the code holds a Markdown string with a fence of its own. The block no longer ends early on the docs site (#471, closing #470)
 - code-documenter: the doctest example in the documentation systems reference runs. The docstring sits inside an `add` function in `example.py`, and the command checks that file instead of `docs/*.md` (#473, closing #472)
+- fastapi-expert: the Nginx routing block in the Django migration reference is fenced as `nginx`, not `python` (#478, closing #475)
 
 ## [0.5.4] - 2026-12-04
 
