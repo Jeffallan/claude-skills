@@ -28,7 +28,7 @@ flowchart TD
 
 1. Read `.claude/workflow-config.json` for `specsRoot` and `docsRoot` (defaults `docs/specs` and `docs`).
 2. When `docs/system-description.md` is missing, stop: "No system description yet. Run `intake create-system-description` first." A project that started from discovery runs it once its first specs are completed.
-3. Run `guard docs-drift` and `guard docs-check` and keep their output for the report.
+3. Run `guard docs-drift` and `guard docs-check` and keep their output for the report. When `guard docs-check` fails only on other docs (`spec:current` owns only `docs/system-description.md`), record those baseline failures for Step 4 and continue.
 
 ## Step 2: Update the system description
 
@@ -42,7 +42,7 @@ Discovery only: return the section changes you would make, each with its source,
 End your report with "Skills loaded: ...".
 ```
 
-Attended, show the proposed changes and ask the owner which to apply. Resume the agent with `SendMessage` (load it with ToolSearch, `select:SendMessage`) and the approved list; it applies them and runs the procedure's accuracy audit. A fold is a full audit, so the description's `verified:` frontmatter must move to the commit it was checked against: set it to `git rev-parse --short HEAD`, taken before this commit, and run `guard docs-check`, which stays strict and fails on a `verified` that isn't a commit. Review the diff, then commit: `docs(system): fold <specs> into the system description` with the trailer `Intake: intake:create-system-description`, so `guard docs-drift` counts it as the doc's update. Under a goal, or when the owner approves nothing, change no doc and list the proposed changes in the report as pending.
+Attended, show the proposed changes and ask the owner which to apply. Resume the agent with `SendMessage` (load it with ToolSearch, `select:SendMessage`) and the approved list; it applies them and runs the procedure's accuracy audit. A fold is a full audit, so the description's `verified:` frontmatter must move to the commit it was checked against: set it to `git rev-parse --short HEAD`, taken before this commit, and run `guard docs-check`, which stays strict and fails on a `verified` that isn't a commit. Fix every error `guard docs-check` reports on `docs/system-description.md`. When `guard docs-check` fails only on docs `spec:current` does not own (any doc other than `docs/system-description.md`), leave those docs unchanged, include their failures in the Step 4 report, and continue. Review the diff, then commit: `docs(system): fold <specs> into the system description` with the trailer `Intake: intake:create-system-description`, so `guard docs-drift` counts it as the doc's update. Under a goal, or when the owner approves nothing, change no doc and list the proposed changes in the report as pending.
 
 ## Step 3: Compile the current state
 

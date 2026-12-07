@@ -14,6 +14,8 @@ from ticket_guard.gitutil import git, top
 
 CITE = re.compile(r"`([\w./-]+)::([A-Za-z_][\w.]*)(?:\(\))?`")
 HUNK = re.compile(r"^@@[^@]*@@(.*)$")
+IGNORE_BLOCK = re.compile(r"<!--\s*docs-check:\s*ignore-start\s*-->.*?<!--\s*docs-check:\s*ignore-end\s*-->", re.DOTALL)
+IGNORE_LINE = re.compile(r"^[^\n]*<!--\s*docs-check:\s*ignore\s*-->[^\n]*$", re.MULTILINE)
 
 
 def frontmatter(text: str) -> dict[str, Any]:
@@ -52,8 +54,13 @@ def sources(text: str) -> list[str]:
     return value if isinstance(value, list) else [value]
 
 
+def _strip_ignored(text: str) -> str:
+    """Drop `<!-- docs-check: ignore-start -->...<!-- docs-check: ignore-end -->` spans and `<!-- docs-check: ignore -->` lines."""
+    return IGNORE_LINE.sub("", IGNORE_BLOCK.sub("", text))
+
+
 def citations(text: str) -> list[tuple[str, str]]:
-    return [(m[1], m[2]) for m in CITE.finditer(text)]
+    return [(m[1], m[2]) for m in CITE.finditer(_strip_ignored(text))]
 
 
 def root(cwd: Path) -> str:

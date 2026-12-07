@@ -82,7 +82,7 @@ Check both before committing a doc:
 uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz" docs-check
 ```
 
-It reports a `related:` doc that is missing or doesn't link back, a citation whose file or symbol is gone, a citation into vendored or git-ignored code, and a `verified` that isn't a commit. Fix what it lists in intake docs; an owner doc it lists goes in the inventory instead.
+It reports a `related:` doc that is missing or doesn't link back, a citation whose file or symbol is gone, a citation into vendored or git-ignored code, and a `verified` that isn't a commit. Mark an illustrative citation that does not name real code with `<!-- docs-check: ignore-start -->...<!-- docs-check: ignore-end -->` (inline or block) or `<!-- docs-check: ignore -->` on that line so `docs-check` skips it. Fix what it lists in intake docs; an owner doc it lists goes in the inventory instead.
 
 ## Reruns
 

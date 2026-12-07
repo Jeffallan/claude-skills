@@ -35,6 +35,15 @@ def test_citations_name_path_and_symbol():
     ]
 
 
+def test_citations_skip_ignored_illustrations():
+    text = (
+        "real `a/b.py::fn` and <!-- docs-check: ignore-start -->`path::symbol`<!-- docs-check: ignore-end -->\n"
+        "line example `fake.py::ex` <!-- docs-check: ignore -->\n"
+        "also real `c.ts::run`\n"
+    )
+    assert docs.citations(text) == [("a/b.py", "fn"), ("c.ts", "run")]
+
+
 # docs-check -------------------------------------------------------------------
 
 
@@ -60,6 +69,35 @@ def test_check_skips_the_specs_root(git_repo, capsys):
     with_docs(git_repo)
     git_repo.write("docs/specs/todo/demo/overview.md", "`src/app.py::nope`\n")
     assert main(["docs-check"]) == 0
+
+
+def test_check_skips_marked_illustration_citations(git_repo, capsys):
+    with_docs(git_repo)
+    git_repo.write(
+        "docs/guide.md",
+        "# Guide\n\n"
+        "Inline <!-- docs-check: ignore-start -->`path::symbol`<!-- docs-check: ignore-end --> and real `src/app.py::add`.\n\n"
+        "Single line `fake/file.py::demo` <!-- docs-check: ignore -->\n\n"
+        "<!-- docs-check: ignore-start -->\n"
+        "| Doc | Evidence |\n"
+        "|-----|----------|\n"
+        "| `README.md` | `src/config.ts::loadConfig` |\n"
+        "<!-- docs-check: ignore-end -->\n",
+    )
+    assert main(["docs-check"]) == 0
+    git_repo.write(
+        "docs/guide.md",
+        "# Guide\n\n"
+        "Inline <!-- docs-check: ignore-start -->`path::symbol`<!-- docs-check: ignore-end --> and broken `src/app.py::missing`.\n"
+        "Single line `fake/file.py::demo` <!-- docs-check: ignore -->\n"
+        "Still checked `src/other.py::fn`.\n",
+    )
+    assert main(["docs-check"]) == 1
+    err = capsys.readouterr().err
+    assert "path::symbol" not in err
+    assert "fake/file.py::demo" not in err
+    assert "guide.md: cites src/app.py::missing" in err
+    assert "guide.md: cites src/other.py::fn" in err
 
 
 # docs-affected ----------------------------------------------------------------

@@ -147,7 +147,7 @@ Long or parallel work runs in the plugin's agents. Each one is defined by the ki
 
 | Agent | Does | Started by |
 |-------|------|------------|
-| `code-reader` | Reads code and returns facts cited as `path::symbol`; never writes | `intake`, `discovery:create`, `discovery:approve`, `spec:triage`, `spec:create`, `spec:diff`, `spec:complete`, `ticket:execute`, `common-ground` |
+| `code-reader` | Reads code and returns facts cited as <!-- docs-check: ignore-start -->`path::symbol`<!-- docs-check: ignore-end -->; never writes | `intake`, `discovery:create`, `discovery:approve`, `spec:triage`, `spec:create`, `spec:diff`, `spec:complete`, `ticket:execute`, `common-ground` |
 | `doc-writer` | Writes one doc from a procedure and audits it against the code | `intake` |
 | `test-writer` | Writes characterization tests and proves they run | `intake` |
 | `security-prober` | Runs the authorization and OWASP test procedures | `intake` |
