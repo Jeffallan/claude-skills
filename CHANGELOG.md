@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fine-tuning-expert: the three troubleshooting snippets in the LoRA reference are valid Python. Each drops a trailing `...` argument after a keyword argument (#459, closing #457)
 - code-reviewer: lists code-documenter under `related-skills`, so the link code-documenter already declares goes both ways (#460, closing #458)
 - django-expert: the `INSTALLED_APPS` list in the SimpleJWT example is valid Python. The `...` placeholder gains the comma it was missing (#463, closing #461)
+- nestjs-expert, legacy-modernizer: each lists the other under `related-skills`. nestjs-expert already sends readers to legacy-modernizer for its Express migration reference (#464, closing #462)
 
 ## [0.5.4] - 2026-12-04
 
