@@ -122,16 +122,20 @@ df['salary'] = df.groupby('department')['salary'].transform(
 ### Apply - Flexible Operations
 
 ```python
-# Apply runs function on each group DataFrame
+# Apply runs function on each group DataFrame. In pandas 3 the function
+# never sees the grouping column; the result carries it as an index level
 def top_n_by_salary(group, n=2):
     return group.nlargest(n, 'salary')
 
 top_earners = df.groupby('department').apply(top_n_by_salary, n=2)
 
-# Reset index after apply
-top_earners = df.groupby('department', group_keys=False).apply(
-    top_n_by_salary, n=2
-).reset_index(drop=True)
+# Turn department back into a column, then reset the row index
+top_earners = (
+    df.groupby('department')
+    .apply(top_n_by_salary, n=2)
+    .reset_index(level='department')
+    .reset_index(drop=True)
+)
 
 # Complex group operations
 def group_summary(group):
@@ -142,7 +146,7 @@ def group_summary(group):
         'avg_tenure': group['years'].mean(),
     })
 
-summary = df.groupby('department').apply(group_summary)
+summary = df.groupby('department').apply(group_summary)  # department is the index
 ```
 
 ### Filter - Keep/Remove Groups
@@ -384,15 +388,17 @@ def full_summary(group):
         'sum': group['salary'].sum(),
     })
 
-summary = df.groupby('department').apply(full_summary)
+summary = df.groupby('department').apply(full_summary)  # department is the index
 ```
 
 ### Top N Per Group
 
 ```python
-# Top 2 salaries per department
-top_2 = df.groupby('department', group_keys=False).apply(
-    lambda x: x.nlargest(2, 'salary')
+# Top 2 salaries per department (department comes back as an index level)
+top_2 = (
+    df.groupby('department')
+    .apply(lambda x: x.nlargest(2, 'salary'))
+    .reset_index(level='department')
 )
 
 # Using head after sorting
@@ -401,8 +407,10 @@ top_2 = df.sort_values('salary', ascending=False).groupby(
 ).head(2)
 
 # Bottom N
-bottom_2 = df.groupby('department', group_keys=False).apply(
-    lambda x: x.nsmallest(2, 'salary')
+bottom_2 = (
+    df.groupby('department')
+    .apply(lambda x: x.nsmallest(2, 'salary'))
+    .reset_index(level='department')
 )
 ```
 

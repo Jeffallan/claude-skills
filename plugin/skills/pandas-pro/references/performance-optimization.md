@@ -191,7 +191,8 @@ df['result'] = result
 df['result'] = np.where(df['value'] > 0, df['value'] * 2, 0)
 
 # GOOD: Vectorized with boolean indexing
-df['result'] = 0
+# Start with the final dtype. pandas 3 raises rather than upcast int to float
+df['result'] = 0.0
 df.loc[df['value'] > 0, 'result'] = df.loc[df['value'] > 0, 'value'] * 2
 ```
 
