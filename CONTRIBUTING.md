@@ -2,6 +2,17 @@
 
 ## How to Contribute
 
+### Pacing
+
+Every issue and pull request is read by a person, so the repository limits how fast they arrive. A workflow applies these limits automatically to everyone who is not a collaborator. It comments and closes; nothing is deleted.
+
+- **At most 3 open pull requests per contributor.** A fourth is closed until one of the others is merged or closed, then you can reopen it.
+- **At most 3 new issues per person in 24 hours.** Further ones are closed; reopen them the next day, or add them to an open issue.
+- **One issue and one pull request per defect type, not per file.** Ten wrong code-fence languages are one issue and one pull request that lists all ten files.
+- **Don't open a pull request for an issue assigned to someone else.** That work is taken. Pick an unassigned issue, or ask on the issue first. Issues under a `spec` parent issue are maintainer work.
+
+These rules apply the same way whether you write the change yourself or an AI agent writes it for you.
+
 ### Reporting Issues
 - Use GitHub Issues to report bugs or suggest features
 - Check existing issues before creating a new one
