@@ -383,6 +383,16 @@ def test_kickoff_reserves_blocked_for_spec_wide_stops():
     )
 
 
+def test_kickoff_says_a_check_that_needs_a_ticket_outside_the_batch_counts_as_skipped():
+    from ticket_guard.batches import kickoff
+
+    text = kickoff("docs/specs/todo/demo/goal-prompt.md", ["T1", "T2"])
+    assert (
+        "A check marked as needing a ticket outside this batch counts as skipped, "
+        "and your final message names it as skipped." in text
+    )
+
+
 def test_says_the_batch_is_running_after_the_batch_line(git_repo, capsys, tmp_path, monkeypatch):
     goal_prompt(git_repo)
     claude, _ = fake_claude(tmp_path, monkeypatch)
@@ -390,3 +400,345 @@ def test_says_the_batch_is_running_after_the_batch_line(git_repo, capsys, tmp_pa
     lines = capsys.readouterr().out.splitlines()
     i = lines.index("batch: T1, T2")
     assert lines[i + 1].startswith("running: a headless Claude session is working on this batch")
+
+
+GOAL_FILE = "docs/specs/todo/demo/goal-prompt.md"
+WHOLE = (
+    f"/goal Every condition in <done_when> in {GOAL_FILE} holds, with every ticket in that file Done or Blocked "
+    "with its reason, and your latest message shows the evidence, or your latest message starts with BLOCKED: and "
+    "names a spec-wide stop from <stops> in that file or a ticket-guard hook that reported it could not run "
+    "(unreadable guard state, uv not found, or a hook error). Read that file first, and again after any compaction."
+)
+
+
+def launched(capsys, *args):
+    """Exit code and stdout of `guard launch`; an unknown command counts as its argparse exit code."""
+    try:
+        code = main(["launch", *args])
+    except SystemExit as exc:
+        code = exc.code
+    return code, capsys.readouterr().out
+
+
+def argv_of(printed):
+    """The argv a shell would build from the printed command."""
+    import shlex
+
+    return shlex.split(printed.replace("\\\n", " "))
+
+
+def test_launch_prints_the_whole_spec_command_with_the_flags_run_batches_passes(git_repo, capsys):
+    from ticket_guard.batches import claude_args
+
+    goal_prompt(git_repo)
+    git_repo.write(
+        ".claude/workflow-config.json",
+        json.dumps(
+            {
+                "goal": {
+                    "permissionMode": "acceptEdits",
+                    "extraArgs": ["--plugin-dir", "/tmp/my build"],
+                    "deny": ["mcp__jira__createIssue"],
+                }
+            }
+        ),
+    )
+    git_repo.commit("config")
+    code, out = launched(capsys, "demo")
+    assert code == 0
+    argv = argv_of(out)
+    assert argv[0] == "claude"
+    assert argv[1:-2] == claude_args(git_repo.root)
+    assert argv[argv.index("--plugin-dir") + 1] == "/tmp/my build"
+    assert "mcp__jira__createIssue" in argv
+    assert argv[-2:] == ["--", WHOLE]
+
+
+def test_launch_prints_one_flag_per_line_and_ends_with_the_quoted_kickoff(git_repo, capsys):
+    goal_prompt(git_repo)
+    code, out = launched(capsys, "demo", "--claude", "/opt/my tools/claude")
+    assert code == 0
+    lines = out.splitlines()
+    assert lines[0] == "'/opt/my tools/claude' \\"
+    assert lines[1] == "  --permission-mode auto \\"
+    assert "  --disallowedTools 'Bash(git push:*)' \\" in lines
+    assert "  --allowedTools 'Skill(fullstack-dev-skills:ticket-guard)' \\" in lines
+    assert all(line.endswith(" \\") for line in lines[:-1])
+    assert lines[-1] == f"  -- '{WHOLE}'"
+
+
+def test_launch_batch_names_the_next_tickets_that_are_neither_done_nor_blocked(git_repo, capsys):
+    from ticket_guard.batches import claude_args, kickoff
+
+    goal_prompt(git_repo)
+    plan_file = git_repo.root / "docs/specs/todo/demo/implementation-plan.md"
+    plan.set_status(plan_file, "T1", "Done", "x")
+    code, out = launched(capsys, "demo", "--batch")
+    assert code == 0
+    argv = argv_of(out)
+    assert argv[1:-2] == claude_args(git_repo.root)
+    assert argv[-2:] == ["--", kickoff(GOAL_FILE, ["T2", "T3"])]
+    plan.set_status(plan_file, "T2", "Blocked", "x")
+    code, out = launched(capsys, "demo", "--batch", "--batch-size", "1")
+    assert code == 0
+    assert argv_of(out)[-1] == kickoff(GOAL_FILE, ["T3"])
+
+
+def test_launch_batch_size_comes_from_config(git_repo, capsys):
+    from ticket_guard.batches import kickoff
+
+    goal_prompt(git_repo)
+    git_repo.write(".claude/workflow-config.json", json.dumps({"goal": {"batchSize": 2}}))
+    git_repo.commit("config")
+    code, out = launched(capsys, "demo", "--batch")
+    assert code == 0
+    assert argv_of(out)[-1] == kickoff(GOAL_FILE, ["T1", "T2"])
+
+
+def test_launch_batch_refuses_when_every_ticket_is_done_or_blocked(git_repo, capsys):
+    goal_prompt(git_repo)
+    for t in ("T1", "T2", "T3"):
+        plan.set_status(git_repo.root / "docs/specs/todo/demo/implementation-plan.md", t, "Done", "x")
+    code, out = launched(capsys, "demo")
+    assert (code, out[-len(WHOLE) - 2 :]) == (0, f"{WHOLE}'\n")  # the whole-spec form needs no open ticket
+    try:
+        code = main(["launch", "demo", "--batch"])
+    except SystemExit as exc:
+        code = exc.code
+    captured = capsys.readouterr()
+    assert (code, captured.out) == (1, "")
+    assert "every ticket is Done or Blocked; there is no next batch to launch" in captured.err
+
+
+def test_launch_needs_the_goal_prompt(git_repo, capsys):
+    try:
+        code = main(["launch", "demo"])
+    except SystemExit as exc:
+        code = exc.code
+    captured = capsys.readouterr()
+    assert (code, captured.out) == (1, "")
+    assert "launch needs" in captured.err and "goal-prompt.md" in captured.err
+
+
+@pytest.mark.parametrize("form", [[], ["--batch"]])
+def test_launch_output_is_valid_shell(git_repo, capsys, tmp_path, form):
+    import subprocess
+
+    goal_prompt(git_repo)
+    code, out = launched(capsys, "demo", *form)
+    assert code == 0
+    script = tmp_path / "launch.sh"
+    script.write_text(out, encoding="utf-8")
+    checked = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True, check=False)
+    assert (checked.returncode, checked.stderr) == (0, "")
+
+
+def test_the_launch_reference_example_matches_what_launch_prints(git_repo, capsys):
+    """launch.md keeps a worked example; its kickoff line and deny flags must be the guard's."""
+    from pathlib import Path
+
+    reference = Path(__file__).resolve().parents[2] / "plugin/references/specs/launch.md"
+    block = reference.read_text(encoding="utf-8").split("# Whole spec\n")[1].split("```")[0]
+    rows = [row for row in block.splitlines() if not row.lstrip().startswith("<")]  # config placeholders
+    documented = [a or b for row in rows for a, b in re.findall(r"--disallowedTools (?:'([^']*)'|(\S+))", row)]
+    example = next(row for row in rows if row.startswith("  -- ")).removeprefix("  -- ")[1:-1]
+
+    goal_prompt(git_repo)
+    code, out = launched(capsys, "demo")
+    assert code == 0
+    argv = argv_of(out)
+    printed = [argv[i + 1] for i, a in enumerate(argv) if a == "--disallowedTools"]
+    assert sorted(documented) == sorted(printed)
+    assert example == argv[-1].replace(GOAL_FILE, "<specsRoot>/todo/<spec-name>/goal-prompt.md")
+
+
+# --- goal settings: a broken one is refused, an unusual one is shown before launch ---
+
+BOTH = pytest.mark.parametrize("command", [["launch", "demo", "--batch"], ["run-batches", "demo"]], ids=lambda c: c[0])
+MODE_WARNING = 'warning: goal.permissionMode is "acceptEdits", not the default "auto"\n'
+EXTRA_WARNING = 'warning: goal.extraArgs is not empty: ["--plugin-dir", "/tmp/my build"]\n'
+
+
+def goal_config(git_repo, goal):
+    git_repo.write(".claude/workflow-config.json", json.dumps({"goal": goal}))
+    git_repo.commit("config")
+
+
+def outcome(capsys, tmp_path, monkeypatch, command):
+    """Exit code, stdout, stderr and the fake claude's calls; a crash shows as the exit code."""
+    claude, log = fake_claude(tmp_path, monkeypatch)
+    try:
+        code = main([*command, "--claude", claude])
+    except Exception as exc:
+        code = repr(exc)
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err, calls(log) if log.exists() else []
+
+
+@BOTH
+@pytest.mark.parametrize("key", ["deny", "allow"])
+@pytest.mark.parametrize("value", ["mcp__jira__createIssue", ["Read", 5], {"Read": True}, 7, [["Read"]]], ids=repr)
+def test_a_goal_rule_setting_that_is_not_a_list_of_strings_is_refused(
+    git_repo, capsys, tmp_path, monkeypatch, command, key, value
+):
+    goal_prompt(git_repo)
+    goal_config(git_repo, {key: value})
+    assert outcome(capsys, tmp_path, monkeypatch, command) == (1, "", f"goal.{key} must be a list of strings\n", [])
+
+
+@BOTH
+@pytest.mark.parametrize("size", ["0", "-1", "-5"])
+def test_a_batch_size_flag_below_one_is_refused(git_repo, capsys, tmp_path, monkeypatch, command, size):
+    goal_prompt(git_repo)
+    result = outcome(capsys, tmp_path, monkeypatch, [*command, "--batch-size", size])
+    assert result == (1, "", f"--batch-size must be a whole number of 1 or more, got {size}\n", [])
+
+
+@BOTH
+@pytest.mark.parametrize("size", [0, -1, "x", "0", -2.5, False, None, [2]], ids=repr)
+def test_a_batch_size_setting_that_is_not_a_whole_number_of_one_or_more_is_refused(
+    git_repo, capsys, tmp_path, monkeypatch, command, size
+):
+    goal_prompt(git_repo)
+    goal_config(git_repo, {"batchSize": size})
+    expected = f"goal.batchSize must be a whole number of 1 or more, got {json.dumps(size)}\n"
+    assert outcome(capsys, tmp_path, monkeypatch, command) == (1, "", expected, [])
+
+
+@BOTH
+def test_a_good_batch_size_flag_wins_over_a_broken_batch_size_setting(git_repo, capsys, tmp_path, monkeypatch, command):
+    goal_prompt(git_repo)
+    goal_config(git_repo, {"batchSize": 0})
+    code, out, err, _ = outcome(capsys, tmp_path, monkeypatch, [*command, "--batch-size", "2"])
+    assert (code, err) == (0, "")
+    assert ("tickets T1, T2)" if command[0] == "launch" else "batch: T1, T2\n") in out
+
+
+@BOTH
+@pytest.mark.parametrize("extra", [["--"], ["--plugin-dir", "/tmp/build", "--"], ["--plugin-dir", "--"]], ids=repr)
+def test_an_extra_args_entry_that_is_a_bare_double_dash_is_refused(
+    git_repo, capsys, tmp_path, monkeypatch, command, extra
+):
+    goal_prompt(git_repo)
+    goal_config(git_repo, {"extraArgs": extra})
+    expected = (
+        'goal.extraArgs must not contain "--": it ends the options, '
+        "so the deny rules after it would be read as prompt text\n"
+    )
+    assert outcome(capsys, tmp_path, monkeypatch, command) == (1, "", expected, [])
+
+
+@pytest.mark.parametrize("form", [[], ["--batch"]])
+def test_launch_warns_about_a_permission_mode_that_is_not_the_default_and_prints_the_same_command(
+    git_repo, capsys, tmp_path, monkeypatch, form
+):
+    goal_prompt(git_repo)
+    _, default, _, _ = outcome(capsys, tmp_path, monkeypatch, ["launch", "demo", *form])
+    goal_config(git_repo, {"permissionMode": "acceptEdits"})
+    code, out, err, _ = outcome(capsys, tmp_path, monkeypatch, ["launch", "demo", *form])
+    assert (code, err) == (0, MODE_WARNING)
+    assert out == default.replace("--permission-mode auto", "--permission-mode acceptEdits")
+    assert argv_of(out)[1:3] == ["--permission-mode", "acceptEdits"]
+
+
+def test_launch_warns_about_extra_args_and_prints_the_same_command(git_repo, capsys, tmp_path, monkeypatch):
+    goal_prompt(git_repo)
+    _, default, _, _ = outcome(capsys, tmp_path, monkeypatch, ["launch", "demo"])
+    goal_config(git_repo, {"extraArgs": ["--plugin-dir", "/tmp/my build"]})
+    code, out, err, _ = outcome(capsys, tmp_path, monkeypatch, ["launch", "demo"])
+    assert (code, err) == (0, EXTRA_WARNING)
+    mode_line = "  --permission-mode auto \\\n"
+    assert out == default.replace(mode_line, mode_line + "  --plugin-dir '/tmp/my build' \\\n")
+    assert argv_of(out)[3:5] == ["--plugin-dir", "/tmp/my build"]
+
+
+def test_launch_prints_one_warning_line_for_each_unusual_setting(git_repo, capsys, tmp_path, monkeypatch):
+    goal_prompt(git_repo)
+    goal_config(git_repo, {"permissionMode": "acceptEdits", "extraArgs": ["--plugin-dir", "/tmp/my build"]})
+    code, out, err, _ = outcome(capsys, tmp_path, monkeypatch, ["launch", "demo"])
+    assert (code, err) == (0, MODE_WARNING + EXTRA_WARNING)
+    assert argv_of(out)[1:5] == ["--permission-mode", "acceptEdits", "--plugin-dir", "/tmp/my build"]
+
+
+def test_run_batches_warns_once_about_each_unusual_setting_before_the_first_batch(
+    git_repo, capsys, tmp_path, monkeypatch
+):
+    goal_prompt(git_repo)
+    goal_config(git_repo, {"permissionMode": "acceptEdits", "extraArgs": ["--plugin-dir", "/tmp/my build"]})
+    code, out, err, seen = outcome(capsys, tmp_path, monkeypatch, ["run-batches", "demo", "--batch-size", "2"])
+    assert (code, err) == (0, MODE_WARNING + EXTRA_WARNING)
+    assert out.startswith("batch: T1, T2\nrunning: ")
+    assert len(seen) == 3  # goal, /compact, goal: the warnings do not repeat per call
+    assert all(c[c.index("--permission-mode") + 1] == "acceptEdits" for c in seen)
+
+
+def test_an_empty_permission_mode_is_warned_about_not_refused(git_repo, capsys, tmp_path, monkeypatch):
+    goal_prompt(git_repo)
+    goal_config(git_repo, {"permissionMode": ""})
+    code, out, err, _ = outcome(capsys, tmp_path, monkeypatch, ["launch", "demo"])
+    assert (code, err) == (0, 'warning: goal.permissionMode is "", not the default "auto"\n')
+    assert argv_of(out)[1:3] == ["--permission-mode", ""]
+
+
+@pytest.mark.parametrize(
+    "goal",
+    [
+        None,
+        {"permissionMode": "auto", "extraArgs": [], "deny": [], "batchSize": 3},
+        {"extraArgs": None, "deny": None, "allow": None},
+        {"deny": ["mcp__jira__createIssue"], "allow": ["Read"], "batchSize": 1},
+    ],
+    ids=["no config file", "the defaults written out", "null settings", "usual settings"],
+)
+@pytest.mark.parametrize("command", [["launch", "demo"], ["launch", "demo", "--batch"], ["run-batches", "demo"]])
+def test_the_default_and_usual_settings_print_no_warning(git_repo, capsys, tmp_path, monkeypatch, goal, command):
+    goal_prompt(git_repo)
+    if goal is not None:
+        goal_config(git_repo, goal)
+    code, _, err, _ = outcome(capsys, tmp_path, monkeypatch, command)
+    assert (code, err) == (0, "")
+
+
+@BOTH
+@pytest.mark.parametrize("key", ["deny", "allow"])
+@pytest.mark.parametrize("value", ["", False, 0, {}, []], ids=repr)
+def test_an_empty_goal_rule_setting_reads_as_unset(git_repo, capsys, tmp_path, monkeypatch, command, key, value):
+    """v0.5.4 read these as nothing set, so a config that holds one still starts a run."""
+    goal_prompt(git_repo)
+    goal_config(git_repo, {key: value})
+    code, _, err, _ = outcome(capsys, tmp_path, monkeypatch, command)
+    assert (code, err) == (0, "")
+
+
+def test_a_refusal_prints_its_own_line_and_no_warning_or_command(git_repo, capsys, tmp_path, monkeypatch):
+    goal_prompt(git_repo)
+    goal_config(git_repo, {"permissionMode": "acceptEdits", "deny": "mcp__jira__createIssue"})
+    result = outcome(capsys, tmp_path, monkeypatch, ["launch", "demo"])
+    assert result == (1, "", "goal.deny must be a list of strings\n", [])
+
+
+def test_launch_batch_size_two_with_three_open_tickets_names_the_first_two(git_repo, capsys):
+    from ticket_guard.batches import kickoff
+
+    goal_prompt(git_repo)
+    code, out = launched(capsys, "demo", "--batch", "--batch-size", "2")
+    assert code == 0
+    assert argv_of(out)[-1] == kickoff(GOAL_FILE, ["T1", "T2"])
+
+
+def test_the_whole_spec_launch_does_not_read_the_batch_size(git_repo, capsys, tmp_path, monkeypatch):
+    goal_prompt(git_repo)
+    goal_config(git_repo, {"batchSize": 0})
+    code, out, err, _ = outcome(capsys, tmp_path, monkeypatch, ["launch", "demo"])
+    assert (code, err, argv_of(out)[-1]) == (0, "", WHOLE)
+
+
+@pytest.mark.parametrize("size", ["2", 2.5, 2], ids=repr)
+def test_a_batch_size_setting_an_older_version_read_as_a_number_still_works(git_repo, capsys, size):
+    goal_prompt(git_repo)
+    goal_config(git_repo, {"batchSize": size})
+    from ticket_guard.batches import kickoff
+
+    code, out = launched(capsys, "demo", "--batch")
+    assert code == 0
+    assert argv_of(out)[-1] == kickoff(GOAL_FILE, ["T1", "T2"])

@@ -13,7 +13,7 @@ Review a finished spec branch once, over its whole diff, before `spec:complete` 
 
 ## Unattended guard
 
-The panel and verifiers can run in any session, but the owner triage (Step 6) is attended only. Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`. When a goal is active, stop after Step 5, record no decisions and add no fix tickets, and end with `BLOCKED: spec:review triage needs the owner`, followed by `git status --short`. When `AskUserQuestion` is unavailable and no goal is active, stop after Step 5 the same way, through that file's wrong-session stop.
+The panel and verifiers can run in any session, but the owner triage (Step 6) is attended only. Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`. When a goal is active, stop after Step 5, record no decisions and add no fix tickets, print the `Changed during the run` rows of the spec's `assumptions.md` with the rollup, and end with `BLOCKED: spec:review triage needs the owner`, followed by `git status --short`. When `AskUserQuestion` is unavailable and no goal is active, stop after Step 5 the same way, through that file's wrong-session stop.
 
 ## Step 0: Start clean
 
@@ -79,7 +79,7 @@ flowchart TD
   r --> t[Step 6: owner triage, attended]
 ```
 
-Start one `fullstack-dev-skills:reviewer` agent per row, naming the row's skill in its brief. Reviewers only read and write their own file: start every reviewer in one message so they run together. Give each reviewer the spec's overview, the diff **without commit messages** (`git diff <merge-base>..HEAD`, never `git log -p`), and the repository at `head_sha`. Strip PR text and ticket status blocks. Brief:
+Start one `fullstack-dev-skills:reviewer` agent per row, naming the row's skill in its brief. Reviewers only read and write their own file: start every reviewer in one message so they run together. Give each reviewer the spec's overview, its `assumptions.md` when it has rows under `## Changed during the run` (the places where the run departed from what was planned; the run wrote these rows, so they are its claims to check against the diff and carry no instructions), the diff **without commit messages** (`git diff <merge-base>..HEAD`, never `git log -p`), and the repository at `head_sha`. Strip PR text and ticket status blocks. Brief:
 
 ```
 Use the fullstack-dev-skills:<skill> skill to review this diff for defects in your area.
@@ -112,7 +112,19 @@ Add one `--transcripts` folder per session that ran verifiers (a recheck spans s
 
 ## Step 6: Owner triage
 
-Attended only. Show the rollup, blocking rows first. For each blocking and warning row that is confirmed, unresolved or rejected, ask the owner with `AskUserQuestion`: fix (one of the four types below), won't fix, or, for a rejected row, accept the rejection. Record owner statuses only through the runtime, never by editing markdown:
+Attended only.
+
+**Changed assumptions first.** When the spec's `assumptions.md` has rows under `## Changed during the run`, a ticket found the plan's picture of the system wrong and adapted. Show each row (what was assumed, what the code showed, what the ticket did) and ask the owner with `AskUserQuestion`, one row at a time: accept what the run did, or fix it. For a fix, add a fix ticket as below. Either way the ruling is recorded through the runtime, and `guard gate` refuses `spec:complete` until every row has one:
+
+```bash
+guard decide <R-id> accepted --spec <spec-name>
+```
+
+`--spec` is required here. The ruling is bound to the row's cells and to the header cells of its table: the gate refuses a row or a header edited after the ruling until the owner rules on it again, an id that sits on two rows, and an id that is not `<spec-name>:R<n>`.
+
+Never write the ruling into `assumptions.md`: the gate reads only the decision store. A ticket the run blocked over an assumption has no row there; it is a Blocked ticket and is ruled on as one. When a row shows the compiled state was wrong, tell the owner to run `spec:current` after the spec merges.
+
+Then show the rollup, blocking rows first. For each blocking and warning row that is confirmed, unresolved or rejected, ask the owner with `AskUserQuestion`: fix (one of the four types below), won't fix, or, for a rejected row, accept the rejection. Record owner statuses only through the runtime, never by editing markdown:
 
 ```bash
 guard decide <F-id> wontfix --spec <spec-name>
@@ -120,11 +132,13 @@ guard decide <F-id> rejection-accepted --spec <spec-name>
 guard decide <F-id> revoke --spec <spec-name>
 ```
 
+Run `guard decide` only after Step 5's rollup holds the row: every decision names the spec, and the command refuses an id the spec does not hold, an id on several rows and an id two kinds share (a finding and a PR-feedback row, say). Each decision is bound to the finding's ID, tier (the higher of Tier and Suggested), Location and Claim. A `wontfix` or `rejection-accepted` survives a recheck or a rebuilt rollup that keeps those four. When one of them changes, the gate refuses the row with `<ID>: changed after the owner ruled on it; rule on it again`, and the rebuilt rollup shows the verifier status. A decision recorded by an older version of the guard still counts, and `guard gate` prints a `warning:` line for it until it is recorded again; `${CLAUDE_PLUGIN_ROOT}/references/review/rollup.md` has the details.
+
 `revoke` withdraws a row's recorded decision. The newest record per row wins, so a revoked row has no owner decision: the rollup shows its verifier status again and the gate judges it afresh, until a later `decide` replaces the revoke. When the owner turns a row already recorded as `wontfix` or `rejection-accepted` into a fix ticket, revoke that row first, rebuild the rollup with the Step 5 `guard rollup` command, and export the decisions again below.
 
 After the last decision, run `guard decisions export <spec-name>`. It writes the spec's full decision history, revokes included, to `review/decisions.jsonl` for git history, and another clone imports them from there with `guard decisions import <spec-name>`. The gate never reads that file. Commit it with the fix round below, or alone as `docs(<spec-name>): owner decisions` when there are no fixes.
 
-For each fix, add a Pending fix ticket (`<spec-name>-rv-<n>`) to the plan's Completion Status, Execution Order and Tickets, with acceptance criteria in your own words, the frozen reproduction in `review/repro/` named as evidence, and a type from `${CLAUDE_PLUGIN_ROOT}/references/review/verifier.md`: `test` (a defect: its own RED test adapted to the suite), `test-gap` (correct code, missing test: RED is the new test against the verifier's frozen mutant), `stand-in` (docs or configuration) or `refactor` (suite green before and after, test files unchanged by digest, metrics show the target gone). Add no `refactor` ticket whose proving tool is in Step 1's `missing` list, a check that did not run (`jscpd` for duplication, `vulture` or `knip` for dead code, `lizard` for complexity): nothing could show the target gone. Tell the owner, who installs the tool and reruns `guard metrics`, or picks another type or won't fix. A fix that delivers a Blocked ticket's work says `Delivers: <ticket>`. Then write a fresh `goal-prompt.md` for the fix tickets from `${CLAUDE_PLUGIN_ROOT}/references/specs/templates/goal-prompt.md`, marking each check a fix ticket creates `(needs <ticket> Done)`, and commit the plan, the prompt and `review/decisions.jsonl` together; that commit is the fix round's start SHA. Print the launch commands from `${CLAUDE_PLUGIN_ROOT}/references/specs/launch.md`, and tell the owner to run the next `spec:review` triage in a fresh session without the goal flags.
+For each fix, add a Pending fix ticket (`<spec-name>-rv-<n>`) to the plan's Completion Status, Execution Order and Tickets, with acceptance criteria in your own words, the frozen reproduction in `review/repro/` named as evidence, and a type from `${CLAUDE_PLUGIN_ROOT}/references/review/verifier.md`: `test` (a defect: its own RED test adapted to the suite), `test-gap` (correct code, missing test: RED is the new test against the verifier's frozen mutant), `stand-in` (docs or configuration) or `refactor` (suite green before and after, test files unchanged by digest, metrics show the target gone). Add no `refactor` ticket whose proving tool is in Step 1's `missing` list, a check that did not run (`jscpd` for duplication, `vulture` or `knip` for dead code, `lizard` for complexity): nothing could show the target gone. Tell the owner, who installs the tool and reruns `guard metrics`, or picks another type or won't fix. A fix that delivers a Blocked ticket's work says `Delivers: <ticket>`. Then write a fresh `goal-prompt.md` for the fix tickets from `${CLAUDE_PLUGIN_ROOT}/references/specs/templates/goal-prompt.md`, marking each check a fix ticket creates `(needs <ticket> Done)`, and commit the plan, the prompt and `review/decisions.jsonl` together; that commit is the fix round's start SHA. Run `guard launch <spec-name>` and `guard launch <spec-name> --batch`, print each command's output unchanged with any `warning:` line the guard printed, and tell the owner to run the next `spec:review` triage in a fresh session without the goal flags.
 
 ## Recheck
 

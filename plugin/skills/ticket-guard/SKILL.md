@@ -18,7 +18,7 @@ metadata:
 
 **Ticket rules, kept through compaction:**
 
-1. RED first: the failing test and its `guard run red` record come before any implementation edit. A collection or import error is not RED.
+1. RED first: the failing test and its `guard run red` record come before any implementation edit. A collection or import error is not RED, and neither is a run in which a test the ticket did not add or change fails too. The guard checks that last point only for a plain `pytest` or `python -m unittest` command, with at most one leading `cd <dir> &&` and a bare `uv run` or `poetry run` before the runner. It accepts any other command and notes `failed tests: not checked`.
 2. After RED the test files are frozen. Never edit, delete, skip or weaken them to get a pass.
 3. Under unattended rules: never call `AskUserQuestion`, never write to the tracker, never push. A stuck ticket goes through `guard block <ticket> "<reason>"`; its dependents get `"depends on <ticket>"`.
 4. `BLOCKED:` ends a turn only for a spec-wide stop named in the goal prompt's `<stops>`.

@@ -1,6 +1,6 @@
 # Spec Phase
 
-Groups tickets into specs, plans each spec as three local files, reviews the finished branch and merges it through one PR.
+Groups tickets into specs, plans each spec as four local files, reviews the finished branch and merges it through one PR.
 
 ---
 
@@ -13,7 +13,7 @@ A spec is a group of tickets built on one branch and merged in one PR. Its files
 | Order | Command | Summary |
 |-------|---------|---------|
 | 1 | `spec:triage` | Group open tickets into specs, then create each spec's tracker group and branch after approval |
-| 2 | `spec:create` | Write `overview.md`, `implementation-plan.md` and `goal-prompt.md`, and print the goal launch commands |
+| 2 | `spec:create` | Write `overview.md`, `assumptions.md`, `implementation-plan.md` and `goal-prompt.md`, and print the goal launch commands |
 | 3 | `spec:review` | Run adversarial reviewers and blind verifiers over the branch diff |
 | 4 | `spec:complete` | Run the gate, open the PR, turn review feedback into fix tickets, merge on approval and close the tickets |
 | Any | `spec:status` | Show where every spec stands and the next command for each, read-only |

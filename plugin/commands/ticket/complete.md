@@ -37,7 +37,7 @@ Run each and show its output and exit code:
 ```bash
 guard rerun          # the work in a clean temporary worktree: each verify command, else the last GREEN
 guard red-replay     # the new tests must fail against the start SHA (refactor tickets skip it)
-guard tamper-scan    # deleted tests, added skips, changed snapshots, assertion-free tests
+guard tamper-scan    # deleted tests, added skips, changed snapshots, assertion-free tests, changed test patterns, a changed line of an earlier ticket's tests (frozen-test-changed)
 ```
 
 - **Re-run or replay fails:** attended, report it and stop with the marker kept, so the owner can fix and rerun; goal mode, `guard block <ticket> "<check> failed: <one line>"`.
@@ -63,11 +63,11 @@ In the spec's `implementation-plan.md`, set the ticket's Completion Status row:
 | Completed Date | Today, `YYYY-MM-DD` |
 | Notes | The `guard summary` line, plus approved deviations in a few words |
 
-The table holds no SHAs: the row is committed with the ticket, so `git log --grep "Ticket: <id>"` finds it. Leave Proposed tracker changes and Open questions entries from `ticket:execute` in place; they go in the same commit.
+The table holds no SHAs: the row is committed with the ticket, so `git log --grep "Ticket: <id>"` finds it. Leave Proposed tracker changes and Open questions entries from `ticket:execute` in place, and any row it added to `## Changed during the run` in the spec's `assumptions.md`; they go in the same commit.
 
 ## Step 5: Commit
 
-Stage the ticket's changes and the plan, and commit them in the same commit:
+Stage the ticket's changes, the plan and the spec's `assumptions.md` when `ticket:execute` added a row to it, and commit them in the same commit:
 
 ```
 <type>(<scope>): <summary>

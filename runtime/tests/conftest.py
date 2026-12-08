@@ -22,8 +22,58 @@ PLAN = """# Demo plan
 | # | Ticket | Summary | Risk | Dependencies |
 |---|--------|---------|------|--------------|
 | 1 | T1 | One | Low | None |
-| 2 | T2 | Two | Low | T1 |
+| 2 | T2 | Two | Low | None |
 | 3 | T3 | Three | Low | None |
+
+## Tickets
+
+### T1: One
+
+**Skill:** none
+**Docs:** none
+**Depends on:** none
+**Type:** test
+
+Build one.
+
+**RED:** `test_one`, run with `python -m pytest tests/test_app.py`
+**RED files:** tests/test_app.py
+**Proved:** failed 1 of 1 before, passed 1 of 1 with a throwaway implementation
+
+**Acceptance criteria:**
+- [ ] One works: `python -m pytest tests/test_app.py`
+
+### T2: Two
+
+**Skill:** none
+**Docs:** none
+**Depends on:** none
+**Type:** test
+
+Build two.
+
+**RED:** `test_two`, run with `python -m pytest tests/test_app.py`
+**RED files:** tests/test_app.py
+**Proved:** failed 1 of 1 before, passed 1 of 1 with a throwaway implementation
+
+**Acceptance criteria:**
+- [ ] Two works: `python -m pytest tests/test_app.py`
+
+### T3: Three
+
+**Skill:** none
+**Docs:** none
+**Depends on:** none
+**Type:** test
+
+Build three.
+
+**RED:** `test_three`, run with `python -m pytest tests/test_app.py`
+**RED files:** tests/test_app.py
+**Proved:** failed 1 of 1 before, passed 1 of 1 with a throwaway implementation
+
+**Acceptance criteria:**
+- [ ] Three works: `python -m pytest tests/test_app.py`
 
 ## Open questions
 

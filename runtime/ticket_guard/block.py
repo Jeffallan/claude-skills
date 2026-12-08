@@ -5,35 +5,54 @@ from __future__ import annotations
 import contextlib
 from pathlib import Path
 import tarfile
+import tempfile
 from typing import Any
 
 from ticket_guard import evidence, marker, plan
 from ticket_guard.errors import GuardError
-from ticket_guard.gitutil import git, guard_dir, head, require_path_segment, top
+from ticket_guard.gitutil import WORK_DIFF, git, git_bytes, git_paths, guard_dir, head, require_path_segment, top
 
 
 def _save_and_restore(cwd: Path, ticket: str, start_sha: str, plan_file: Path) -> dict[str, Any]:
     require_path_segment(ticket, "ticket")
     root = top(cwd)
-    rel_plan = plan_file.relative_to(root).as_posix()
+    # The plan and the spec's assumptions.md outlive the restore: a `Changed during the run` row is for the owner whatever stopped the ticket
+    changed = plan_file.with_name("assumptions.md")
+    # A symlink there is the ticket's work like any other: writing it back would write through it after the reset.
+    kept = [plan_file] if changed.is_symlink() else [plan_file, changed]
+    rels = [p.relative_to(root).as_posix() for p in kept]
     out = guard_dir(cwd) / "blocked"
     out.mkdir(parents=True, exist_ok=True)
     patch = out / f"{ticket}.patch"
-    diff = git(cwd, "diff", "--binary", start_sha, "--", ".", f":(exclude){rel_plan}")
-    patch.write_text(diff + "\n" if diff else "", encoding="utf-8")
-    untracked = [p for p in git(cwd, "ls-files", "--others", "--exclude-standard").splitlines() if p]
+    diff = git_bytes(cwd, *WORK_DIFF, start_sha, "--", ".", *(f":(exclude){r}" for r in rels))
+    patch.write_bytes(diff)
+    if diff:  # prove the file on a throwaway index before the reset destroys the only other copy
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {"GIT_INDEX_FILE": str(Path(tmp) / "index")}
+            try:
+                git_bytes(root, "read-tree", start_sha, env=env)
+                git_bytes(root, "apply", "--check", "--cached", str(patch), env=env)
+            except GuardError as exc:
+                why = str(exc).split(" failed: ", 1)[-1]
+                raise GuardError(
+                    f"the patch saved for ticket {ticket} does not apply to its start state; nothing was reset: {why}"
+                ) from exc
+    untracked = [p for p in git_paths(cwd, "ls-files", "--others", "--exclude-standard") if p not in rels]
     tarball = None
     if untracked:
         tarball = out / f"{ticket}-untracked.tar.gz"
         with tarfile.open(tarball, "w:gz") as tar:
             for rel in untracked:
                 tar.add(root / rel, arcname=rel)
-    plan_text = plan_file.read_text(encoding="utf-8") if plan_file.is_file() else None
+    texts = {p: p.read_text(encoding="utf-8") for p in kept if p.is_file()}
     git(cwd, "reset", "-q", "--hard", start_sha)
     for rel in untracked:
         (root / rel).unlink(missing_ok=True)
-    if plan_text is not None:
-        plan_file.write_text(plan_text, encoding="utf-8")
+    for path, text in texts.items():
+        if path == changed and git(cwd, "ls-tree", start_sha, "--", rels[-1]):
+            # Only the rows the ticket added outlive it: a deleted row or a rewritten table is restored.
+            text = plan.keep_added_rows(path.read_text(encoding="utf-8"), text)
+        path.write_text(text, encoding="utf-8")
     return {
         "patch": str(patch),
         "untracked": str(tarball) if tarball else None,
@@ -61,6 +80,7 @@ def block(
     require_path_segment(ticket, "ticket")
     if spec is not None:
         require_path_segment(spec, "spec")
+    cwd = top(cwd)  # the restore can delete the folder the command was run from
     data = marker.read(cwd)
     own = data is not None and data["ticket"] == ticket
     if own:
