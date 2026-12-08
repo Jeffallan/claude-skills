@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - react-native-expert, vue-expert-js: each records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baselines are React Native 0.73 with Expo SDK 50, and Vue 3 (#435)
 - pandas-pro: the baseline moves from pandas 2.0 to pandas 3.0. The examples follow the pandas 3 defaults: Copy-on-Write as the only mode, `observed=True` in groupby, no `include_groups=True` in `groupby.apply`, no `errors="ignore"` in `to_numeric`, and no silent upcasting on assignment (#446, closing #443)
 - django-storages-s3, kotlin-specialist, wordpress-pro: each baseline moves to the oldest version still supported: Django 4.2 to 5.2, Kotlin 1.9 to 2.4, and PHP 8.1 to 8.3 for WordPress 6.4. The Kotlin examples use `compilerOptions` and `lowercase()` (#536)
+- php-pro: the baseline moves from Laravel 12 to Laravel 13, in `metadata.baseline` and the Knowledge Reference. Laravel 12 security fixes end on 2027-02-24, and no example needed a change (#500)
 
 ### Fixed
 - Repo: the workflow check in `scripts/tests/test_intake_owasp.py` tests what its name says. A workflow that uses `pull_request_target` fails it only when it checks code out, so `contribution-pacing.yml`, which reads the event and the API only, passes and `make test` is green again
