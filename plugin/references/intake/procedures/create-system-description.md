@@ -63,7 +63,7 @@ When the baseline exists, leave it alone: it records the system at intake, and l
 
 ### Phase 3: Plan the pass
 - **Full pass**: on the first run (no `docs/system-description.md`), or with `--full`. Every section is written from the intake docs and the completed specs. Without intake docs, every section comes from the completed specs (overview and Completion report, in index order) and the code, with the discovery outputs read as plans to check, never as proof.
-- **Incremental pass**: otherwise. Only the completed specs missing from the Change history are folded in, each changing just the sections its feature areas and completion report touch.
+- **Incremental pass**: otherwise. Only the completed specs missing from the Change history are folded in, each changing just the sections its feature areas and completion report touch. No completed spec is missing from the Change history: check each section against the code changed since the `verified:` commit, add no Change history row, and name that commit in the Accuracy audit.
 
 **MANDATORY CHECKPOINT: confirm scope before writing.** Present the pass type, the inputs found and missing, the baseline spec's feature areas (first run) and the specs to fold in. Do not write until the user confirms. In a goal run, follow the checkpoint rule in `references/intake/rules.md`.
 
@@ -91,7 +91,13 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 
 ## 1. Purpose and scope
 ## 2. Components
-<services, apps, workers, data stores, queues and caches, with a Mermaid component diagram and a table: component, what it does, status (`wired`: on a running request or job path; `built, not wired`: code and tests exist, nothing in production calls it; `planned`: named by an outstanding spec only, never drawn as current)>
+<services, apps, workers, data stores, queues and caches, with a Mermaid component diagram, then this table, one row per component. The Status cell holds exactly one of `wired`, `built, not wired` or `planned` and nothing else: `guard current-state` rejects any other text in it. The call path goes in `Wired by`.>
+
+| Component | What it does | Status | Wired by |
+|---|---|---|---|
+| <name (`path/`)> | <what it does> | wired | <the running request or job path that calls it> |
+| <name (`path/`)> | <what it does> | built, not wired | <"Nothing calls it": code and tests exist, nothing in production calls it> |
+| <name> | <what it does> | planned | <the outstanding spec that names it; never drawn as current> |
 ## 3. Data flow
 <Mermaid flowchart of how data enters, moves, is stored and leaves; where personal data lives>
 ## 4. Security architecture

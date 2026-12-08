@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from fnmatch import fnmatch
 import json
 import os
 from pathlib import Path
 from typing import Any
 
-from ticket_guard import evidence, settings
+from ticket_guard import evidence, files, settings
 from ticket_guard.errors import CorruptGuardFile, GuardError
 from ticket_guard.gitutil import (
     branch,
     git,
     git_dir,
+    git_paths,
     guard_dir,
     head,
     require_path_segment,
@@ -69,7 +71,7 @@ def _dirty(cwd: Path, spec: str) -> list[str]:
     # The plan's Completion Status may hold uncommitted Blocked rows from guard block
     # (a ticket commits only in ticket:complete), so it never counts as dirty.
     plan = (settings.spec_dir(cwd, spec) / "implementation-plan.md").relative_to(top(cwd))
-    lines = git(cwd, "status", "--porcelain", "--untracked-files=all").splitlines()
+    lines = git_paths(cwd, "status", "--porcelain", "--no-renames", "--untracked-files=all")
     return [line for line in lines if line[3:] != plan.as_posix()]
 
 
@@ -98,6 +100,77 @@ def refuse_goal_session(cwd: Path, data: dict[str, Any], action: str, way_out: s
         raise GuardError(f"{action} is refused: this session runs ticket {data['ticket']} in goal mode; {way_out}")
 
 
+def _names(cwd: Path, old: str, new: str) -> set[str]:
+    """The paths that differ between two commits; none when git no longer has one of them."""
+    try:
+        return set(git_paths(cwd, "diff", "--name-only", "--no-renames", old, new))
+    except GuardError:
+        return set()
+
+
+def _guard_files(cwd: Path, tries: list[dict[str, Any]]) -> set[str]:
+    """The files the guard rewrites for every ticket: the plan and `assumptions.md` of each spec an attempt recorded.
+
+    The spec comes from the start record, never from the caller, and an older guard's record names none. The paths
+    are built as text, so none is followed through a symlink. A path the tamper scan reads as a test or snapshot
+    file (by the default convention or by the patterns an attempt started with) is not one of them.
+    """
+    root = Path(settings.get(cwd, "specsRoot"))
+    lists = [t["test_patterns"] for t in tries if isinstance(t.get("test_patterns"), list)]
+    scanned = [files.test_matcher(patterns) for patterns in (None, *lists)]
+    found = {
+        (root / state / t["spec"] / name).as_posix()
+        for t in tries
+        if t.get("spec")
+        for state in ("todo", "completed")
+        for name in ("implementation-plan.md", "assumptions.md")
+    }
+    return {
+        p
+        for p in found
+        if not any(fnmatch(p, s) for s in files.SNAPSHOTS) and not any(is_test(p) for is_test in scanned)
+    }
+
+
+def _refuse_committed(cwd: Path, ticket: str, mode: str) -> None:
+    """Refuse a goal run a fresh start of a ticket that has its commit: the new start SHA would hide that commit
+    from the tamper scan. The owner reopens it attended; a session that ran it in goal mode cannot pose as one.
+
+    The search runs from the ticket's first recorded start, which the guard itself wrote and which always precedes
+    the ticket's commit. A fork point needs the default branch's name and is empty on that branch, and older
+    history may hold the same id from an earlier spec.
+
+    Every recorded attempt of the id counts, whichever spec it was started under: the spec is the caller's word,
+    so an id a later spec uses again is the owner's to start, attended.
+
+    A reverted ticket is not committed. Git's `This reverts commit` line is only a message, so the trees decide:
+    the ticket's change is every path its attempts changed between their start and their `marker_clear` (HEAD for
+    an attempt with no end recorded: a lost marker, or an older guard's clear), with the paths of each commit that
+    carries its trailer. It is gone when HEAD holds each of them as the first start did, and the new start SHA then
+    hides nothing. The plan and `assumptions.md` of the specs the attempts were recorded under are left out
+    (`_guard_files`): every later ticket rewrites them.
+    """
+    tries = evidence.attempts(cwd, ticket)
+    ran_goal = {s for t in tries for s in t["goal_sessions"]}
+    if not tries or (mode != "goal" and not ran_goal & set(caller_sessions())):
+        return
+    first = git(cwd, "rev-parse", "-q", "--verify", f"{tries[0]['start_sha']}^{{commit}}", check=False)
+    revs = f"{first}..HEAD" if first else "HEAD"  # a start SHA git no longer has: search the whole branch
+    done = git(cwd, "log", "--reverse", "--format=%H", "--grep", f"^Ticket: {ticket}$", revs).splitlines()
+    if not done:
+        return
+    changed = {p for t in tries for p in _names(cwd, t["start_sha"], t.get("end") or "HEAD")}
+    for sha in done:
+        changed |= set(git_paths(cwd, "diff-tree", "--no-commit-id", "--name-only", "-r", "-m", "--no-renames", sha))
+    changed -= _guard_files(cwd, tries)
+    if first and not changed & _names(cwd, first, "HEAD"):
+        return
+    raise GuardError(
+        f"ticket {ticket} already has a commit ({done[0][:12]}); a goal run does not start it again: "
+        "the owner reopens it from an attended session"
+    )
+
+
 def start(cwd: Path, spec: str, ticket: str, mode: str) -> dict[str, Any]:
     """Write the marker for a clean start, or resume the same ticket on the same branch."""
     require_path_segment(spec, "spec")
@@ -119,6 +192,7 @@ def start(cwd: Path, spec: str, ticket: str, mode: str) -> dict[str, Any]:
             f"(started {current['started_at']}); finish or block it, or clear it with "
             f"`guard marker clear`: {path(cwd)}"
         )
+    _refuse_committed(cwd, ticket, mode)
     dirty = _dirty(cwd, spec)
     if dirty:
         raise GuardError("working tree is not clean; commit or stash first:\n" + "\n".join(dirty))
@@ -137,10 +211,19 @@ def start(cwd: Path, spec: str, ticket: str, mode: str) -> dict[str, Any]:
         "blocked_stop": None,
         "green_failures": 0,
         "green_failed_at": None,
+        # Fixed for the whole ticket: RED, the freeze and the tamper scan read these, never the config again.
+        "test_patterns": files.test_patterns(cwd) or "default",
     }
     write_json(path(cwd), data)
     evidence.append(
-        cwd, ticket, "marker_start", mode=mode, start_sha=data["start_sha"], caller_sessions=caller_sessions()
+        cwd,
+        ticket,
+        "marker_start",
+        spec=spec,
+        mode=mode,
+        start_sha=data["start_sha"],
+        test_patterns=data["test_patterns"],
+        caller_sessions=caller_sessions(),
     )
     return data
 
@@ -185,7 +268,7 @@ def clear(cwd: Path, by_command: bool = False) -> dict[str, Any] | None:
             f"no commit carries `Ticket: {data['ticket']}` since the ticket started. "
             "Finish it with ticket:complete or run `guard block`; the owner clears a stale marker from another session",
         )
-    evidence.append(cwd, data["ticket"], "marker_clear")
+    evidence.append(cwd, data["ticket"], "marker_clear", head=head(cwd))  # where the ticket ended
     path(cwd).unlink()
     return data
 

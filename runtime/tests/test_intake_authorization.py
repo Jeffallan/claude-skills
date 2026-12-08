@@ -46,6 +46,10 @@ OPERATIONS = {
     "hook post-tool-use": "OP-028",
     "hook session-start": "OP-029",
     "hook stop": "OP-030",
+    "tally": "OP-031",
+    "plan-check": "OP-032",
+    "launch": "OP-033",
+    "test-files": "OP-034",
 }
 
 
@@ -69,7 +73,7 @@ def _resolved_subcommands() -> list[str]:
 def test_route_ratchet_every_subcommand_has_an_operation_id():
     """A new subcommand with no row here has no access decision: add it to the inventory and the matrix first."""
     assert sorted(_resolved_subcommands()) == sorted(OPERATIONS)
-    assert len(set(OPERATIONS.values())) == 30
+    assert len(set(OPERATIONS.values())) == 34
 
 
 # --- principals: the state of the marker when the caller runs a command ---
@@ -79,6 +83,16 @@ def _enter(repo, principal: str) -> None:
     if principal != "anonymous":
         started = guard_cli("marker", "start", "demo", "T1", "--mode", principal, cwd=repo.root)
         assert started.returncode == 0, started.stderr
+
+
+@pytest.fixture(autouse=True)
+def a_finding_to_decide_on(git_repo):
+    """`decide` refuses an id the spec does not hold, so every test here starts with F1 in the committed rollup."""
+    table = (
+        "| ID | Tier | Suggested | Status | Claim |\n|---|---|---|---|---|\n| F1 | blocking | blocking | open | x |\n"
+    )
+    git_repo.write("docs/specs/todo/demo/review/rollup.md", table)
+    git_repo.commit("review")
 
 
 def _decisions(repo) -> list[dict]:
@@ -190,6 +204,7 @@ MATRIX = [
     ),
     ("OP-020-anonymous", ["docs-drift"], 0, "no drift", lambda r: True),
     ("OP-021-anonymous", ["docs-check"], 0, "docs consistent", lambda r: True),
+    ("OP-032-anonymous", ["plan-check", "demo"], 0, "plan consistent", lambda r: True),
     (
         "OP-026-anonymous",
         ["commit-plan", "demo"],

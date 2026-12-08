@@ -24,9 +24,31 @@ def test_A03_every_third_party_action_is_pinned_to_a_commit(workflow: Path) -> N
         assert action.startswith("./") or re.search(r"@[0-9a-f]{40}$", action), action
 
 
+def _runs_pull_request_code(text: str) -> bool:
+    """A `pull_request_target` workflow holds the base repository's token, so it must check no code out."""
+    checks_out = any("checkout" in action for action in _uses(text)) or re.search(r"\b(git|gh pr) checkout\b", text)
+    return "pull_request_target" in text and bool(checks_out)
+
+
 @pytest.mark.parametrize("workflow", WORKFLOWS, ids=[w.name for w in WORKFLOWS])
 def test_A02_no_workflow_runs_pull_request_code_with_the_base_repository_token(workflow: Path) -> None:
-    assert "pull_request_target" not in workflow.read_text(encoding="utf-8")
+    assert not _runs_pull_request_code(workflow.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    ("trigger", "step", "caught"),
+    [
+        ("pull_request_target", "- uses: actions/checkout@" + "0" * 40, True),
+        ("pull_request_target", "- run: gh pr checkout 1", True),
+        ("pull_request_target", "- run: gh api repos/o/r/issues", False),
+        ("pull_request", "- uses: actions/checkout@" + "0" * 40, False),
+    ],
+)
+def test_A02_a_pull_request_target_workflow_is_caught_only_when_it_checks_code_out(
+    trigger: str, step: str, caught: bool
+) -> None:
+    text = f"on:\n  {trigger}:\njobs:\n  a:\n    steps:\n      {step}\n"
+    assert _runs_pull_request_code(text) is caught
 
 
 @pytest.mark.parametrize("workflow", WORKFLOWS, ids=[w.name for w in WORKFLOWS])
@@ -57,9 +79,10 @@ def test_A03_the_shipped_guard_imports_the_standard_library_only() -> None:
     assert _third_party_imports(list((ROOT / "runtime" / "ticket_guard").glob("*.py"))) == set()
 
 
-def test_A03_the_scripts_import_one_third_party_package() -> None:
-    # PyYAML, in the one-off migrate-frontmatter.py; no manifest or lockfile pins it.
-    assert _third_party_imports(list((ROOT / "scripts").glob("*.py"))) == {"yaml"}
+def test_A03_the_scripts_import_the_standard_library_only() -> None:
+    # #513 removed migrate-frontmatter.py, the one script that imported an unpinned package (PyYAML).
+    assert _third_party_imports(list((ROOT / "scripts").glob("*.py"))) == set()
+    assert not (ROOT / "scripts" / "migrate-frontmatter.py").exists()
 
 
 def test_A03_F004_site_bundles_mermaid_at_an_exact_version_and_imports_no_script_by_url() -> None:

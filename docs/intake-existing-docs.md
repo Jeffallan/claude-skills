@@ -35,7 +35,7 @@ A row covers one doc, or one folder whose docs share a purpose. "Claims checked"
 | `examples/*.md`, `research/*.md`, `specs/*.md` | none (examples, research, old specs) | none | 0 | none | 0 |
 | `.claude/old-commands/legacy/*.md` | none (retired commands) | none | 0 | none | 0 |
 
-`guard docs-check` lists three owner docs, `docs/WORKFLOW_COMMANDS.md`, `docs/v0.5.0-restructure-plan.md` and `docs/workflow/spec-complete.md`. Each one shows the citation format with a placeholder (the literal words path and symbol, or a file under src/ that only exists in the example), which the check reads as a citation into this repository. They are examples for plugin users and no finding was raised. The check exits 1 on this repository for that reason alone.
+Three owner docs show the citation format with a placeholder: `docs/WORKFLOW_COMMANDS.md` and `docs/v0.5.0-restructure-plan.md` use the literal words path and symbol, and `docs/workflow/spec-complete.md` named a file under src/ that only exists in its example. `guard docs-check` used to read each one as a citation into this repository and exit 1. The first two now list the placeholder under `example-citations:` in their frontmatter, which the check skips, and the third words its example in plain text, so the check exits 0 here. They are examples for plugin users and no finding was raised.
 
 `docs/specs/` already exists and holds planning notes. The baseline spec that `intake:create-system-description` writes goes under the same folder.
 

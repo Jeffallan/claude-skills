@@ -56,6 +56,8 @@ Only Ready tickets from the overview's Readiness table get rows and sections.
 <What to build, in plain terms, with the files it touches and the reuse it must follow.>
 
 **RED:** <the failing test to write first and the command that runs it; for a stand-in ticket, the check that fails before the change>
+**RED files:** <repo paths, comma separated> | none
+**Proved:** failed <n of m> before, passed <m of m> with a throwaway implementation | not applicable (<type>) | not run (<reason>)
 
 **Acceptance criteria:**
 - [ ] <observable result with the command that checks it>
@@ -84,5 +86,7 @@ Questions a skill or ticket needed answered that no one could answer during the 
 - Every ticket has a `Skill:` line naming up to two skills that exist (a stack skill and a project skill, for example), so the goal run loads them instead of guessing.
 - Every ticket has a `Docs:` line: the docs `spec:create` found citing what it changes, their `related:` docs, and the docs the ticket itself adds or changes. `ticket:execute` adds any doc `guard docs-affected` finds that the line missed, including each doc the diff adds or changes, which it lists as `updated`.
 - Every ticket names its RED check before any implementation step. Refactor fix tickets name the stand-in instead: suite green before and after, test files unchanged by digest, metrics show the clone or dead code gone.
+- Every ticket has a `RED files:` line naming the test files that hold its failing check, each one a file the guard's test patterns match, so the guard freezes them at RED. `none` is only for `stand-in` and `refactor` tickets. `guard plan-check` refuses a ticket not yet Done, Already done or Blocked without the line.
+- Every `test` ticket has a `Proved:` line: a planning agent ran its tests in a temporary worktree, saw them fail, made them pass with a throwaway implementation and discarded both. `stand-in` and `refactor` tickets write `Proved: not applicable (<type>)`. A ticket whose tests need files a fresh worktree lacks writes `Proved: not run (<reason>)`. `guard plan-check` refuses a `test` ticket not yet Done, Already done or Blocked without the line.
 - Dependencies name ticket IDs only, so `guard block` can mark dependents "depends on <ID>".
 - Never delete a Completion Status row. A ticket moved out of the spec gets a Proposed tracker changes entry and stays listed with its reason.

@@ -6,12 +6,12 @@ A goal run works through a spec's tickets on its own: one ticket at a time, a fa
 
 ## Launching
 
-`spec:create` prints two commands for the spec's `goal-prompt.md`. Pick one per run.
+`spec:create` prints two commands for the spec's `goal-prompt.md`. Pick one per run. To print either again later, run `guard launch <spec-name>` for the whole spec or `guard launch <spec-name> --batch` for the next batch.
 
 - **Whole spec:** one session works every ticket, across as many compactions as it needs.
-- **Next batch:** the next few tickets that are neither Done nor Blocked (`goal.batchSize`, default 3), then it stops. Run `/compact` and launch the next batch in the same session, or start a fresh one; the run picks up from the plan and `git log` either way.
+- **Next batch:** the next few tickets that are neither Done nor Blocked (`goal.batchSize`, default 3), then it stops. A check in the goal prompt marked as needing a ticket outside the batch counts as skipped, and the run's final message names it as skipped. Run `/compact` and launch the next batch in the same session, or start a fresh one; the run picks up from the plan and `git log` either way.
 
-For batches without anyone watching, `guard run-batches <spec-name>` runs the batches headless in one session, compacting between them. `guard` is the ticket guard that ships inside the plugin, `runtime/guard.pyz`; `spec:create` prints the full command with your plugin's path.
+For batches without anyone watching, `guard run-batches <spec-name>` runs the batches headless in one session, compacting between them. `guard` is the ticket guard that ships inside the plugin, `runtime/guard.pyz`; `spec:create` prints the full command with your plugin's path. `guard launch` builds its output from the same flags `guard run-batches` passes, your `goal.extraArgs`, `goal.deny` and `goal.allow` included. Both commands print a `warning:` line when `goal.permissionMode` is not `auto` or `goal.extraArgs` is not empty, and refuse a setting that would build a wrong command, such as a `goal.deny` written as one string or a batch size below 1.
 
 Each launch starts a **new** session. Never paste the `/goal` line into a session that's already running: the denies below only apply to the session they start.
 
@@ -57,7 +57,7 @@ This saves the ticket's changes to `.git/ticket-guard/blocked/<ticket>.patch` (n
 
 **"hook error" from a hook.** The guard itself failed while checking a call. In a goal run it blocks the call instead of letting it through unchecked: every edit and Bash call is denied with a message that quotes the error, and the run ends with `BLOCKED: guard could not run`. A stop is blocked once, as above, and the same caution applies to that run's report. This is a bug in the guard, so please report it with the quoted error. In an attended session the same error is printed and the call goes through, which leaves you free to keep working.
 
-**A run that keeps repeating one of those two `BLOCKED:` lines.** Its `/goal` line was written before these stops existed, so the goal check rejects them and the session cannot end. Stop the run, copy the current `/goal` line from the plugin's `references/specs/launch.md` into your launch command, and start it again.
+**A run that keeps repeating one of those two `BLOCKED:` lines.** Its `/goal` line was written before these stops existed, so the goal check rejects them and the session cannot end. Stop the run, print a current launch command with `guard launch <spec-name>`, and start the run again with it.
 
 **`BLOCKED:` is for the whole spec.** A run ends with `BLOCKED:` only when nothing more can be done: the environment won't build, the sources contradict each other on something every ticket needs, and the like. A run where only blocked tickets remain finishes normally and lists them first in its report.
 
@@ -67,9 +67,9 @@ The commands, the plugin's guard hooks and the runtime check each other.
 
 | Check | When | What it catches |
 |-------|------|-----------------|
-| Clean start | `ticket:execute` | Leftovers from another ticket |
-| RED record | Before any implementation edit | A test that never failed, or failed only because it couldn't import |
-| Test freeze (hook) | Every edit after RED | Weakening the test to get a pass. Goal runs are denied; attended runs are asked |
+| Clean start | `ticket:execute` | Leftovers from another ticket. A goal run also cannot make a fresh start on a ticket that already has its commit; the owner reopens it from an attended session. A ticket with no commit, such as a Blocked one, still starts. A ticket whose commit was reverted starts again; the spec's `implementation-plan.md` and `assumptions.md` do not count in that check, because later tickets rewrite them. A ticket id that already has a commit in this clone is refused whichever spec the start names; the owner starts a reused id from an attended session |
+| RED record | Before any implementation edit | A test that never failed, or failed only because it couldn't import, or a failing run in which an unrelated test failed too. That last refusal applies only to a plain pytest or unittest command (`pytest`, `py.test`, `python -m pytest` or `python -m unittest`, after an optional leading `cd <dir> &&` and an optional bare `uv run` or `poetry run`) whose failing tests the guard can place. Any other command, a wrapped one such as `bash -c '...'` or `uv run --no-project pytest` included, is accepted and the ticket's notes say `failed tests: not checked` |
+| Test freeze (hook) | Every edit after RED | Weakening the test to get a pass. Goal runs are denied; attended runs are asked. A file an earlier ticket froze may gain lines: only an edit that changes or removes a line of its recorded tests is denied or asked. A shell write that does so is not seen by the hook, and the tamper scan flags it as `frozen-test-changed`. The rule holds the recorded lines only: an added line that disables a recorded test (an early return, a second definition with the same name, quote marks around a test) is not caught by it. |
 | GREEN re-run (Stop hook) | Each time a goal run tries to stop | Stopping with failing tests. After three failures it lets the stop through and the ticket fails at `ticket:complete` |
 | Compaction recovery (hook) | After a compaction | Lost context: it prints the ticket, the mode and the next step |
 | Clean re-run | `ticket:complete` | Work that only passes in the dirty tree |

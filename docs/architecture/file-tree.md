@@ -1,6 +1,6 @@
 ---
 command: intake:document-file-tree
-verified: cef44af
+verified: 606a0ea
 sources: [Makefile, pyproject.toml, plugin/commands/workflow-manifest.yaml, site/astro.config.mjs, site/scripts/sync-content.mjs]
 related: [operations/configuration.md, system-description.md]
 ---
@@ -22,7 +22,7 @@ This repository ships a Claude Code plugin made mostly of Markdown: 72 skills, t
 .
 ├── plugin/                       # everything that ships; the marketplace entry points here
 │   ├── .claude-plugin/plugin.json  # plugin manifest (name, version)
-│   ├── skills/<name>/SKILL.md      # one folder per skill (71)
+│   ├── skills/<name>/SKILL.md      # one folder per skill (72)
 │   ├── skills/<name>/references/   # deeper files a skill loads on demand
 │   ├── commands/                   # workflow commands: <name>.md and <name>.yaml side by side
 │   │   ├── workflow-manifest.yaml  # phases and the commands in each
@@ -30,7 +30,7 @@ This repository ships a Claude Code plugin made mostly of Markdown: 72 skills, t
 │   │   └── discovery/, spec/, ticket/  # one folder per phase; the folder is the command prefix
 │   ├── references/                 # shared reference files for the commands
 │   │   ├── adapters/               # one file per tracker or code host
-│   │   ├── intake/                 # rules, tracker, severity, checklist, procedures/
+│   │   ├── intake/                 # rules, findings, severity, checklist, procedures/
 │   │   └── specs/, review/, common-ground/
 │   ├── agents/                     # eight agent definitions the commands start
 │   ├── hooks/hooks.json            # the four hooks that call the guard
@@ -44,7 +44,6 @@ This repository ships a Claude Code plugin made mostly of Markdown: 72 skills, t
 │   ├── build-guard.py              # builds and checks plugin/runtime/guard.pyz
 │   ├── eval_*.py, eval_dir.py      # scorers for the evals in evals/
 │   ├── eol_check.py, skill_baselines.py, eol_slugs.json  # weekly end-of-support check
-│   ├── migrate-frontmatter.py      # one-off frontmatter migration
 │   ├── test-*.sh                   # shell test suites run by `make test`
 │   ├── evidence.sh                 # `make evidence`
 │   └── tests/                      # pytest suite for the scripts (`make scripts-test`)
@@ -119,9 +118,9 @@ The site uses Starlight's content routing: a file under `site/src/content/docs/`
 
 ## Gotchas for implementers
 
-- `plugin/runtime/guard.pyz` is a build output that is committed. Any byte changed under `runtime/`, a comment included, makes `make guard-check` fail until the archive is rebuilt.
+- `plugin/runtime/guard.pyz` is a build output that is committed. Any byte changed in `runtime/__main__.py` or under `runtime/ticket_guard/`, a comment included, makes `make guard-check` fail until the archive is rebuilt.
 - `runtime/` is outside the scope of ruff and pyright, which read `scripts/` only.
-- `docs/` serves two readers: GitHub and the site. A new file there is picked up by `scripts/test-doc-links.sh` at once, and by the site only when `site/scripts/sync-content.mjs` names it.
+- `docs/` serves two readers: GitHub and the site. A new file there, outside the planning notes, is picked up by `scripts/test-doc-links.sh` at once, and by the site only when `site/scripts/sync-content.mjs` names it.
 - `docs/specs/` holds planning notes and is also the default `specsRoot` the guard reads (`runtime/ticket_guard/settings.py::DEFAULTS`).
 - The installed plugin a session loads is the released copy in the plugin cache, not this working tree. `docs/local_skill_development.md` describes how to load the working copy.
 
@@ -129,3 +128,4 @@ The site uses Starlight's content routing: a file under `site/src/content/docs/`
 
 - 2026-11-28, at cef44af. Every path in the tree and the tables was checked against the tracked files. The command-prefix rule was checked against `plugin/commands/workflow-manifest.yaml`, the lint scope against `ruff.toml`, `pyrightconfig.json` and `.pre-commit-config.yaml`, the handbook pieces against `.copier-answers.yml`, and the tracked content pages against the files tracked under `site/src/content`. Findings raised: F-003.
 - 2026-12-03, at a5d98bc, after the merge with `main`. A partial pass: only the statements that the fixes for the intake findings changed were rewritten (the root `.astro/` folder, no longer tracked since f0bd7ca), each checked against the code or test named. The rest of the doc was not re-verified, so `verified:` still names the earlier commit.
+- 2026-12-07, at 606a0ea, ticket 512. A full pass by a read-only agent, whose report was checked against the code before each edit. Every path, folder and count was compared with the files on disk and both citations were resolved. Four statements changed: the skill count in the tree (72, as the summary already said), the file names under `plugin/references/intake/` (the tracker is `findings.md`), the scope of `make guard-check` (`scripts/build-guard.py::sources` reads `runtime/__main__.py` and `runtime/ticket_guard/` only) and the planning notes that `scripts/test-doc-links.sh` leaves out. The doc lists no guard commands, so `guard tally` adds nothing here. Not checked: that `plugin/LICENSE` equals the root `LICENSE`, and the site routes, which need a build.

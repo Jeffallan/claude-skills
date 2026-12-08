@@ -20,6 +20,7 @@ docs/specs/                             # specsRoot
 │       ├── overview.md                 # header lines first, then the Readiness table
 │       ├── implementation-plan.md      # Completion Status table, Proposed tracker changes, open questions
 │       ├── goal-prompt.md              # per-run content for /goal
+│       ├── assumptions.md              # what the spec assumes about the current system, checked by spec:create
 │       └── review/
 │           ├── metrics.md              # `guard metrics`, before the reviewer panel
 │           ├── <reviewer>.md           # one file per reviewer subagent
@@ -110,6 +111,7 @@ Paths and launch commands inside an old `goal-prompt.md` go stale after a move. 
 | `overview.md` | `spec:create`; `spec:complete` appends the completion report | Plan subagents, the goal run, reviewers, `spec:complete` |
 | `implementation-plan.md` | `spec:create`; `ticket:complete` updates rows; the goal run appends Proposed tracker changes and open questions; `spec:review` and `spec:complete` add fix tickets | The goal run, the ticket commands, `spec:complete` |
 | `goal-prompt.md` | `spec:create`; `spec:review` and `spec:complete` write a fresh one for fix tickets | `/goal` |
+| `assumptions.md` | `spec:create`, in the plan commit; `ticket:execute` appends the assumptions a ticket changed | The goal run, reviewers, the owner in `spec:review`, `guard gate` |
 | `review/metrics.md` | `guard metrics` | Reviewers |
 | `review/<reviewer>.md` | That reviewer subagent | The main session |
 | `review/repro/` | The main session, from verifier reports | Recheck |
