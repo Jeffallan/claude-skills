@@ -4,7 +4,7 @@
 
 ## Overview
 
-Aggregation transforms data from individual records to summary statistics. This reference covers GroupBy, pivot tables, crosstab, and advanced aggregation patterns with pandas 2.0+.
+Aggregation transforms data from individual records to summary statistics. This reference covers GroupBy, pivot tables, crosstab, and advanced aggregation patterns with pandas 3.0+.
 
 ---
 
@@ -40,7 +40,7 @@ grouped = df.groupby('department')['salary'].mean().reset_index()
 ### Multiple Columns, Multiple Aggregations
 
 ```python
-# Named aggregation (pandas 2.0+ preferred)
+# Named aggregation (pandas 3.0+ preferred)
 result = df.groupby('department').agg(
     avg_salary=('salary', 'mean'),
     max_salary=('salary', 'max'),
@@ -122,16 +122,20 @@ df['salary'] = df.groupby('department')['salary'].transform(
 ### Apply - Flexible Operations
 
 ```python
-# Apply runs function on each group DataFrame
+# Apply runs function on each group DataFrame. In pandas 3 the function
+# never sees the grouping column; the result carries it as an index level
 def top_n_by_salary(group, n=2):
     return group.nlargest(n, 'salary')
 
 top_earners = df.groupby('department').apply(top_n_by_salary, n=2)
 
-# Reset index after apply
-top_earners = df.groupby('department', group_keys=False).apply(
-    top_n_by_salary, n=2
-).reset_index(drop=True)
+# Turn department back into a column, then reset the row index
+top_earners = (
+    df.groupby('department')
+    .apply(top_n_by_salary, n=2)
+    .reset_index(level='department')
+    .reset_index(drop=True)
+)
 
 # Complex group operations
 def group_summary(group):
@@ -142,7 +146,7 @@ def group_summary(group):
         'avg_tenure': group['years'].mean(),
     })
 
-summary = df.groupby('department').apply(group_summary)
+summary = df.groupby('department').apply(group_summary)  # department is the index
 ```
 
 ### Filter - Keep/Remove Groups
@@ -237,7 +241,7 @@ pivot = df.pivot_table(
     index='product',
     columns='region',
     aggfunc='sum',
-    observed=True  # pandas 2.0+ default changed
+    observed=True  # default since pandas 3.0
 )
 ```
 
@@ -384,15 +388,17 @@ def full_summary(group):
         'sum': group['salary'].sum(),
     })
 
-summary = df.groupby('department').apply(full_summary)
+summary = df.groupby('department').apply(full_summary)  # department is the index
 ```
 
 ### Top N Per Group
 
 ```python
-# Top 2 salaries per department
-top_2 = df.groupby('department', group_keys=False).apply(
-    lambda x: x.nlargest(2, 'salary')
+# Top 2 salaries per department (department comes back as an index level)
+top_2 = (
+    df.groupby('department')
+    .apply(lambda x: x.nlargest(2, 'salary'))
+    .reset_index(level='department')
 )
 
 # Using head after sorting
@@ -401,8 +407,10 @@ top_2 = df.sort_values('salary', ascending=False).groupby(
 ).head(2)
 
 # Bottom N
-bottom_2 = df.groupby('department', group_keys=False).apply(
-    lambda x: x.nsmallest(2, 'salary')
+bottom_2 = (
+    df.groupby('department')
+    .apply(lambda x: x.nsmallest(2, 'salary'))
+    .reset_index(level='department')
 )
 ```
 
@@ -454,7 +462,7 @@ df['running_pct'] = df.groupby('department')['salary'].transform(
 df = df.sort_values('department')
 grouped = df.groupby('department', sort=False)  # Already sorted
 
-# Use observed=True for categorical columns (pandas 2.0+ default)
+# Use observed=True for categorical columns (the default since pandas 3.0)
 df['department'] = df['department'].astype('category')
 grouped = df.groupby('department', observed=True)['salary'].mean()
 
