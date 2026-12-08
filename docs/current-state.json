@@ -1,0 +1,345 @@
+{
+  "schema": 2,
+  "built_at": {
+    "head": "ab647ce255829395b5b5a347fad8186ee504b762",
+    "system_description": "a87cbde",
+    "date": "2026-12-08"
+  },
+  "components": [
+    {
+      "name": "Skills and commands (`plugin/skills/`, `plugin/commands/`, `plugin/references/`, `plugin/agents/`)",
+      "does": "The instructions Claude follows",
+      "status": "wired",
+      "source": "docs/system-description.md#2-components"
+    },
+    {
+      "name": "Guard (`runtime/ticket_guard/`, shipped as `plugin/runtime/guard.pyz`)",
+      "does": "Marker, RED and GREEN evidence, frozen tests, blocking, completion checks, owner decisions, review gate, metrics, doc drift, the current-state compile and its freshness check, table tallies, spec status, the spec index, plan checks before a run, the list of files the test patterns match, headless batches and the command that starts a goal run",
+      "status": "wired",
+      "source": "docs/system-description.md#2-components"
+    },
+    {
+      "name": "Hooks (`plugin/hooks/hooks.json`)",
+      "does": "Start the guard on edits, shell commands, stops and compactions while a marker exists",
+      "status": "wired",
+      "source": "docs/system-description.md#2-components"
+    },
+    {
+      "name": "Guard store (`<git-dir>/ticket-guard/` in the user's repository; decisions in `<git-common-dir>/ticket-guard/`)",
+      "does": "Marker, evidence, decisions, logs, saved work",
+      "status": "wired",
+      "source": "docs/system-description.md#2-components"
+    },
+    {
+      "name": "Guard build (`scripts/build-guard.py`)",
+      "does": "Packs the guard and checks the committed archive",
+      "status": "wired",
+      "source": "docs/system-description.md#2-components"
+    },
+    {
+      "name": "Baseline check (`scripts/skill_baselines.py`, `scripts/eol_check.py`)",
+      "does": "Weekly end-of-support report",
+      "status": "wired",
+      "source": "docs/system-description.md#2-components"
+    },
+    {
+      "name": "Eval scorers (`scripts/eval_*.py`)",
+      "does": "Score finished runs against gold sets",
+      "status": "wired",
+      "source": "docs/system-description.md#2-components"
+    },
+    {
+      "name": "Test suites (`runtime/tests/`, `scripts/tests/`, `scripts/test-*.sh`)",
+      "does": "`make test`",
+      "status": "wired",
+      "source": "docs/system-description.md#2-components"
+    },
+    {
+      "name": "Docs site (`site/`)",
+      "does": "Static site built from the root docs",
+      "status": "wired",
+      "source": "docs/system-description.md#2-components"
+    }
+  ],
+  "findings": [],
+  "drift": [
+    {
+      "doc": "README.md",
+      "command": "intake:create-onboarding",
+      "verified": "d30fa7e",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "guard docs-drift"
+    },
+    {
+      "doc": "architecture/api-reference.md",
+      "command": "intake:document-api",
+      "verified": "3c1d7c0",
+      "reasons": [
+        "cites runtime/ticket_guard/currentstate.py::check",
+        "cites runtime/ticket_guard/block.py::block",
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "guard docs-drift"
+    },
+    {
+      "doc": "architecture/data-model.md",
+      "command": "intake:document-data-model",
+      "verified": "606a0ea",
+      "reasons": [
+        "cites runtime/ticket_guard/cli.py::add_parser",
+        "cites runtime/ticket_guard/gitutil.py::require_path_segment",
+        "cites runtime/ticket_guard/block.py::_save_and_restore",
+        "cites runtime/ticket_guard/boundary.py::rerun",
+        "cites runtime/ticket_guard/review.py::gate",
+        "edited outside the workflow since its audit",
+        "cites runtime/ticket_guard/runs.py::red",
+        "cites runtime/ticket_guard/runs.py::red"
+      ],
+      "notes": [
+        "matches sources runtime/ticket_guard/block.py: runtime/ticket_guard/block.py",
+        "matches sources runtime/ticket_guard/gitutil.py: runtime/ticket_guard/gitutil.py",
+        "matches sources runtime/ticket_guard/marker.py: runtime/ticket_guard/marker.py",
+        "matches sources runtime/ticket_guard/decisions.py: runtime/ticket_guard/decisions.py",
+        "matches sources runtime/ticket_guard/runs.py: runtime/ticket_guard/runs.py"
+      ],
+      "source": "guard docs-drift"
+    },
+    {
+      "doc": "architecture/external-integrations.md",
+      "command": "intake:document-integrations",
+      "verified": "606a0ea",
+      "reasons": [
+        "cites runtime/ticket_guard/runs.py::execute",
+        "cites runtime/ticket_guard/batches.py::run_batches",
+        "cites runtime/ticket_guard/batches.py::run_batches",
+        "cites runtime/ticket_guard/gitutil.py::git",
+        "cites runtime/ticket_guard/gitutil.py::git",
+        "cites runtime/ticket_guard/gitutil.py::git",
+        "cites runtime/ticket_guard/gitutil.py::git_bytes",
+        "cites runtime/ticket_guard/gitutil.py::git",
+        "cites runtime/ticket_guard/gitutil.py::git",
+        "cites runtime/ticket_guard/gitutil.py::git_paths"
+      ],
+      "notes": [
+        "matches sources .github/workflows/*.yml: .github/workflows/contribution-pacing.yml",
+        "matches sources runtime/ticket_guard/batches.py: runtime/ticket_guard/batches.py",
+        "matches sources runtime/ticket_guard/metrics.py: runtime/ticket_guard/metrics.py"
+      ],
+      "source": "guard docs-drift"
+    },
+    {
+      "doc": "architecture/file-tree.md",
+      "command": "intake:document-file-tree",
+      "verified": "606a0ea",
+      "reasons": [
+        "cites runtime/ticket_guard/cli.py::add_parser",
+        "cites runtime/ticket_guard/settings.py::DEFAULTS"
+      ],
+      "notes": [],
+      "source": "guard docs-drift"
+    },
+    {
+      "doc": "domain/features.md",
+      "command": "intake:document-features",
+      "verified": "606a0ea",
+      "reasons": [
+        "cites runtime/ticket_guard/cli.py::add_parser",
+        "cites runtime/ticket_guard/plan.py::check",
+        "cites runtime/ticket_guard/plan.py::fenced",
+        "cites runtime/ticket_guard/boundary.py::rerun",
+        "cites runtime/ticket_guard/boundary.py::TEST_CASE",
+        "cites runtime/ticket_guard/metrics.py::report",
+        "cites runtime/ticket_guard/docs.py::affected",
+        "cites runtime/ticket_guard/docs.py::drift",
+        "cites runtime/ticket_guard/block.py::block",
+        "cites runtime/ticket_guard/review.py::gate",
+        "cites runtime/ticket_guard/review.py::gate",
+        "cites runtime/ticket_guard/plan.py::set_status",
+        "cites runtime/ticket_guard/decisions.py::subjects",
+        "cites runtime/ticket_guard/decisions.py::decide",
+        "cites runtime/ticket_guard/decisions.py::decide",
+        "cites runtime/ticket_guard/decisions.py::standing",
+        "cites runtime/ticket_guard/marker.py::start",
+        "cites runtime/ticket_guard/marker.py::clear",
+        "edited outside the workflow since its audit",
+        "cites runtime/ticket_guard/batches.py::run_batches",
+        "cites runtime/ticket_guard/batches.py::launch",
+        "cites runtime/ticket_guard/runs.py::red",
+        "cites runtime/ticket_guard/runs.py::red",
+        "cites runtime/ticket_guard/runs.py::red"
+      ],
+      "notes": [
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/cli.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/currentstate.py",
+        "matches sources scripts/test-*.sh: scripts/test-command-rules.sh",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/plan.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/batches.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/boundary.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/runs.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/settings.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/block.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/gitutil.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/docs.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/review.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/files.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/marker.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/metrics.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/specstatus.py",
+        "matches sources scripts/eval_*.py: scripts/eval_spec_create_gate_run.py",
+        "matches sources scripts/eval_*.py: scripts/eval_spec_triage_advisory_run.py",
+        "matches sources scripts/eval_*.py: scripts/eval_workflow_run.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/decisions.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/evidence.py"
+      ],
+      "source": "guard docs-drift"
+    },
+    {
+      "doc": "domain/glossary.md",
+      "command": "intake:document-glossary",
+      "verified": "606a0ea",
+      "reasons": [
+        "cites runtime/ticket_guard/cli.py::add_parser",
+        "cites runtime/ticket_guard/batches.py::kickoff",
+        "cites runtime/ticket_guard/settings.py::DEFAULTS",
+        "cites runtime/ticket_guard/review.py::gate",
+        "cites runtime/ticket_guard/decisions.py::decide",
+        "cites runtime/ticket_guard/decisions.py::decide",
+        "cites runtime/ticket_guard/boundary.py::scan",
+        "cites runtime/ticket_guard/docs.py::drift",
+        "cites runtime/ticket_guard/docs.py::drift",
+        "cites runtime/ticket_guard/block.py::block",
+        "cites runtime/ticket_guard/docs.py::mark_checked",
+        "cites runtime/ticket_guard/decisions.py::standing",
+        "cites runtime/ticket_guard/marker.py::start",
+        "cites runtime/ticket_guard/marker.py::start",
+        "edited outside the workflow since its audit",
+        "cites runtime/ticket_guard/batches.py::launch",
+        "cites runtime/ticket_guard/batches.py::SETTLED",
+        "cites runtime/ticket_guard/runs.py::red"
+      ],
+      "notes": [
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/cli.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/currentstate.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/plan.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/batches.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/files.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/settings.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/boundary.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/runs.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/block.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/gitutil.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/docs.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/tally.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/review.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/specstatus.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/decisions.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/marker.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/metrics.py",
+        "matches sources runtime/ticket_guard/*.py: runtime/ticket_guard/evidence.py"
+      ],
+      "source": "guard docs-drift"
+    },
+    {
+      "doc": "domain/user-model.md",
+      "command": "intake:document-user-model",
+      "verified": "606a0ea",
+      "reasons": [
+        "cites runtime/ticket_guard/files.py::set_patterns",
+        "cites runtime/ticket_guard/decisions.py::_refuse_goal",
+        "cites runtime/ticket_guard/decisions.py::_refuse_goal",
+        "cites runtime/ticket_guard/block.py::block",
+        "cites runtime/ticket_guard/marker.py::caller_sessions",
+        "cites runtime/ticket_guard/marker.py::start",
+        "cites runtime/ticket_guard/marker.py::start",
+        "cites runtime/ticket_guard/marker.py::clear",
+        "cites runtime/ticket_guard/marker.py::_refuse_committed",
+        "cites runtime/ticket_guard/marker.py::refuse_goal_session",
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [
+        "matches sources runtime/ticket_guard/decisions.py: runtime/ticket_guard/decisions.py",
+        "matches sources runtime/ticket_guard/marker.py: runtime/ticket_guard/marker.py",
+        "matches sources runtime/ticket_guard/hooks.py: runtime/ticket_guard/hooks.py"
+      ],
+      "source": "guard docs-drift"
+    },
+    {
+      "doc": "operations/configuration.md",
+      "command": "intake:document-config",
+      "verified": "606a0ea",
+      "reasons": [
+        "cites runtime/ticket_guard/boundary.py::rerun",
+        "cites runtime/ticket_guard/hooks.py::pre_tool_use",
+        "cites runtime/ticket_guard/marker.py::start",
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [
+        "matches sources .github/workflows/*.yml: .github/workflows/contribution-pacing.yml"
+      ],
+      "source": "guard docs-drift"
+    },
+    {
+      "doc": "security/authorization.md",
+      "command": "intake:document-authorization",
+      "verified": "3c1d7c0",
+      "reasons": [
+        "cites runtime/ticket_guard/cli.py::add_parser",
+        "cites runtime/ticket_guard/cli.py::add_parser",
+        "cites runtime/ticket_guard/review.py::gate",
+        "cites runtime/ticket_guard/decisions.py::_refuse_goal",
+        "cites runtime/ticket_guard/decisions.py::_refuse_goal",
+        "cites runtime/ticket_guard/decisions.py::decide",
+        "cites runtime/ticket_guard/decisions.py::_refuse_goal",
+        "cites runtime/ticket_guard/decisions.py::_refuse_goal",
+        "cites runtime/ticket_guard/decisions.py::decide",
+        "cites runtime/tests/test_guard_tally.py::test_prints_totals_for_a_complete_table",
+        "edited outside the workflow since its audit",
+        "cites runtime/ticket_guard/decisions.py::legacy",
+        "cites runtime/ticket_guard/decisions.py::standing",
+        "cites runtime/ticket_guard/decisions.py::legacy",
+        "cites runtime/ticket_guard/runs.py::red"
+      ],
+      "notes": [
+        "matches sources runtime/ticket_guard/cli.py: runtime/ticket_guard/cli.py",
+        "matches sources runtime/ticket_guard/boundary.py: runtime/ticket_guard/boundary.py",
+        "matches sources runtime/ticket_guard/decisions.py: runtime/ticket_guard/decisions.py",
+        "matches sources runtime/ticket_guard/marker.py: runtime/ticket_guard/marker.py",
+        "matches sources runtime/ticket_guard/batches.py: runtime/ticket_guard/batches.py"
+      ],
+      "source": "guard docs-drift"
+    },
+    {
+      "doc": "security/security.md",
+      "command": "intake:document-security",
+      "verified": "606a0ea",
+      "reasons": [
+        "cites runtime/ticket_guard/gitutil.py::require_path_segment",
+        "cites runtime/ticket_guard/boundary.py::scan",
+        "cites runtime/ticket_guard/boundary.py::tamper_scan",
+        "cites runtime/ticket_guard/settings.py::load",
+        "cites runtime/ticket_guard/review.py::gate",
+        "cites runtime/ticket_guard/review.py::gate",
+        "cites runtime/ticket_guard/decisions.py::_refuse_goal",
+        "cites runtime/ticket_guard/decisions.py::decide",
+        "cites runtime/ticket_guard/boundary.py::summary",
+        "cites runtime/ticket_guard/decisions.py::import_",
+        "cites runtime/ticket_guard/marker.py::_refuse_committed",
+        "cites runtime/ticket_guard/marker.py::refuse_goal_session",
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [
+        "matches sources .github/workflows/*.yml: .github/workflows/contribution-pacing.yml",
+        "matches sources runtime/ticket_guard/cli.py: runtime/ticket_guard/cli.py",
+        "matches sources runtime/ticket_guard/batches.py: runtime/ticket_guard/batches.py",
+        "matches sources runtime/ticket_guard/runs.py: runtime/ticket_guard/runs.py",
+        "matches sources runtime/ticket_guard/decisions.py: runtime/ticket_guard/decisions.py",
+        "matches sources runtime/ticket_guard/marker.py: runtime/ticket_guard/marker.py"
+      ],
+      "source": "guard docs-drift"
+    }
+  ]
+}

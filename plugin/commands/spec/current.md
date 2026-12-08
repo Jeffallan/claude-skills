@@ -28,21 +28,21 @@ flowchart TD
 
 1. Read `.claude/workflow-config.json` for `specsRoot` and `docsRoot` (defaults `docs/specs` and `docs`).
 2. When `docs/system-description.md` is missing, stop: "No system description yet. Run `intake create-system-description` first." A project that started from discovery runs it once its first specs are completed.
-3. Run `guard docs-drift` and `guard docs-check` and keep their output for the report.
+3. Run `guard docs-drift` and `guard docs-check` and keep their output for the report. A `docs-check` row for a doc other than `docs/system-description.md` is not this command's to fix: copy it into the report and go on.
 
 ## Step 2: Update the system description
 
-Start one `fullstack-dev-skills:architect` agent in discovery mode, briefed with the procedure `${CLAUDE_PLUGIN_ROOT}/references/intake/procedures/create-system-description.md` (its rerun path: fold in the completed specs its `## Change history` doesn't list) and the drift rows from Step 1:
+Start one `fullstack-dev-skills:architect` agent in discovery mode, briefed with the procedure `${CLAUDE_PLUGIN_ROOT}/references/intake/procedures/create-system-description.md` (its rerun path: fold in the completed specs its `## Change history` doesn't list, or check the code changed since the `verified:` commit when it lists them all) and the drift rows from Step 1:
 
 ```
-Use the fullstack-dev-skills:architecture-designer skill to check docs/system-description.md against the code and the completed specs. Also load: fullstack-dev-skills:spec-miner.
+Use the fullstack-dev-skills:architecture-designer skill to check docs/system-description.md against the code and the completed specs. Also load: fullstack-dev-skills:spec-miner, fullstack-dev-skills:security-reviewer, fullstack-dev-skills:code-documenter.
 Procedure: <plugin root>/references/intake/procedures/create-system-description.md, rerun path. Plugin root: <${CLAUDE_PLUGIN_ROOT}>.
-Check every row of the section 2 component table: its status (`wired`, `built, not wired`, `planned`) against the code, citing the call path that makes it wired. Drift to fold in: <guard docs-drift rows>.
+Check every row of the section 2 component table: its status (`wired`, `built, not wired`, `planned`) against the code, citing the call path that makes it wired. Drift to fold in: <guard docs-drift rows>. No completed spec is missing from the Change history: check the description against the code changed since its `verified:` commit and add no Change history row.
 Discovery only: return the section changes you would make, each with its source, and write nothing until I resume you.
 End your report with "Skills loaded: ...".
 ```
 
-Attended, show the proposed changes and ask the owner which to apply. Resume the agent with `SendMessage` (load it with ToolSearch, `select:SendMessage`) and the approved list; it applies them and runs the procedure's accuracy audit. A fold is a full audit, so the description's `verified:` frontmatter must move to the commit it was checked against: set it to `git rev-parse --short HEAD`, taken before this commit, and run `guard docs-check`, which stays strict and fails on a `verified` that isn't a commit. Review the diff, then commit: `docs(system): fold <specs> into the system description` with the trailer `Intake: intake:create-system-description`, so `guard docs-drift` counts it as the doc's update. Under a goal, or when the owner approves nothing, change no doc and list the proposed changes in the report as pending.
+Attended, show the proposed changes and ask the owner which to apply. Resume the agent with `SendMessage` (load it with ToolSearch, `select:SendMessage`) and the approved list; it applies them and runs the procedure's accuracy audit. A fold is a full audit, so the description's `verified:` frontmatter must move to the commit it was checked against: set it to `git rev-parse --short HEAD`, taken before this commit, and run `guard docs-check`, which stays strict and fails on a `verified` that isn't a commit. Set the `**Last updated:**` line below the summary to today's date and the same SHA (`**Last updated:** <YYYY-MM-DD> at <short-sha>`): `guard current-state` compiles its `built_at` from that line, and `guard current-state --check` compares the result. The commit needs no row for `docs/system-description.md`. A row for any other doc does not block it: leave that doc unchanged and list the row in the report as pending for its owner. When such a row only illustrates the citation format, the owner's fix is to list the exact string under `example-citations:` in that doc's frontmatter. Review the diff, then commit: `docs(system): fold <specs> into the system description`, or `docs(system): fold the code changes since <sha> into the system description` when no spec was folded in (`<sha>` is the `verified:` value before this run), with the trailer `Intake: intake:create-system-description`, so `guard docs-drift` counts it as the doc's update. Under a goal, or when the owner approves nothing, change no doc and list the proposed changes in the report as pending.
 
 ## Step 3: Compile the current state
 
@@ -58,7 +58,7 @@ It writes `docs/current-state.json` from section 2 of the system description, th
 ## Current state at <short HEAD>
 
 ### Components
-| Component | Status | Source |
+| Component | Status | Wired by |
 
 ### Open findings
 | ID | Finding | Severity | Status |
@@ -72,6 +72,8 @@ It writes `docs/current-state.json` from section 2 of the system description, th
 ### Next
 `spec:diff` to see what the outstanding specs change, then `common-ground` to check their assumptions.
 ```
+
+`Wired by` is the call path the description or the architect's check cites for the component, `none` when it isn't wired.
 
 A doc in drift is fixed by rerunning its intake procedure (`intake <procedure>`) or by the ticket that changed its code; this command reports it and changes no doc but the system description.
 

@@ -33,6 +33,7 @@ def test_documented_defaults_are_what_an_empty_config_gives(git_repo):
     assert {key: settings.get(git_repo.root, key) for key in settings.DEFAULTS} == {
         "specsRoot": "docs/specs",
         "guard.markerWarnHours": 24,
+        "guard.verifyWarnSeconds": 90,
         "guard.greenFailLimit": 3,
         "goal.batchSize": 3,
         "goal.allow": ["Skill(fullstack-dev-skills:ticket-guard)"],

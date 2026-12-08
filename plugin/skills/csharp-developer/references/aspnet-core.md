@@ -392,3 +392,34 @@ app.MapHealthChecks("/health");
 | Options Pattern | Configuration | - |
 | Output Caching | Performance | Configurable |
 | Rate Limiting | API protection | Per partition |
+
+## ASP.NET Core 11 Additions for `net11.0`
+
+Use these only when the project targets `net11.0`. The sections above stay valid for .NET 10.
+
+- Minimal API validation runs asynchronous validators: attributes derived from `AsyncValidationAttribute` and types that implement `IAsyncValidatableObject`. Register validation with `builder.Services.AddValidation()`, and await the database or remote call inside the validator instead of blocking a thread.
+- `[ShortCircuit]` is the attribute form of the existing `.ShortCircuit()` endpoint convention. It works on Minimal API handlers and on MVC controllers and actions, and it accepts an optional status code such as `[ShortCircuit(404)]`.
+- Generated OpenAPI documents target OpenAPI 3.2 by default (the .NET 10 default is 3.1). Set `OpenApiOptions.OpenApiVersion` to `OpenApi3_1` or `OpenApi3_0` when downstream tooling cannot read 3.2 yet. The 3.2 support comes with an upgraded `Microsoft.OpenApi` dependency that has breaking changes of its own, so review document transformers and package usage when upgrading.
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+// Register services before builder.Build()
+builder.Services.AddValidation();
+builder.Services.AddOpenApi(options =>
+{
+    // OpenAPI 3.2 is the .NET 11 default; set this only to target an earlier version
+    options.OpenApiVersion = Microsoft.OpenApi.OpenApiSpecVersion.OpenApi3_1;
+});
+
+var app = builder.Build();
+
+app.MapOpenApi();
+
+// Public probe only: runs right after routing and skips the remaining middleware
+app.MapGet("/health", [ShortCircuit] () => "Healthy");
+
+app.Run();
+```
+
+A short-circuited endpoint runs as soon as routing matches it, and the request ends there. The rest of the middleware pipeline is skipped, authentication and authorization included, along with CORS. Never put `[ShortCircuit]` or `.ShortCircuit()` on an endpoint that needs authentication or authorization; keep it for public responses such as a liveness probe or `robots.txt`. ASP.NET Core throws `InvalidOperationException` at request time when a short-circuited endpoint also carries `[Authorize]`, `RequireAuthorization()`, `[EnableCors]` or `RequireCors()` metadata. Protection that lives only in middleware gets no such error, so the check is yours to make. Middleware placed before `UseRouting` still runs.

@@ -97,3 +97,9 @@ final result = await compute(heavyComputation, data);
 - **Widget rebuilds**: Minimize unnecessary rebuilds
 - **Memory usage**: Watch for leaks
 - **CPU profiler**: Identify bottlenecks
+
+## When Not to Optimize
+
+- Do not add `RepaintBoundary` without profile evidence; extra compositing layers can increase memory use.
+- Do not move work to an isolate without measuring; message passing and data copying can outweigh the benefit for small workloads.
+- Do not split widgets or add selectors on intuition alone; measure rebuilds and confirm improvements in profile mode on a representative device.

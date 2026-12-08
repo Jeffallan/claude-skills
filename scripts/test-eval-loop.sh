@@ -330,13 +330,13 @@ START3=$(git -C "$R3" rev-parse HEAD)
 desc abc1234 "| billing-v2 | 2026-11-21 | 2 |"
 git -C "$R3" add -A && git -C "$R3" commit -qm "docs(system): fold billing-v2 into the system description" -m "Intake: intake:create-system-description"
 cat >"$R3/docs/current-state.json" <<'JSON'
-{"schema": 1, "built_at": {"head": "abc1234def", "system_description": "abc1234", "date": "2026-11-20"},
+{"schema": 2, "built_at": {"head": "abc1234def", "system_description": "abc1234", "date": "2026-11-20"},
  "components": [
    {"name": "API", "does": "serves requests", "status": "wired", "source": "docs/system-description.md#2"},
    {"name": "Exporter", "does": "exports invoices", "status": "wired", "source": "docs/system-description.md#2"},
    {"name": "Plans", "does": "the plan table", "status": "planned", "source": "docs/system-description.md#2"}],
  "findings": [{"id": "F-001", "finding": "Any user sees any invoice", "severity": "High", "area": "access", "status": "open", "source": "docs/intake-findings.md"}],
- "drift": [{"doc": "docs/architecture/api-reference.md", "verified": "abc1234", "reasons": ["src/api.ts changed"], "source": "guard docs-drift"}]}
+ "drift": [{"doc": "docs/architecture/api-reference.md", "verified": "abc1234", "reasons": ["src/api.ts changed"], "notes": [], "source": "guard docs-drift"}]}
 JSON
 git -C "$R3" add -A && git -C "$R3" commit -qm "docs(system): compile current state"
 cat >"$WORK/diff-report.md" <<'MD'

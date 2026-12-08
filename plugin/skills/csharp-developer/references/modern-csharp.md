@@ -246,3 +246,69 @@ var message = GetUser(id) switch
 | Collection expressions | C# 12 | `int[] x = [1, 2, 3];` |
 | Init-only properties | C# 9 | `public string Name { get; init; }` |
 | Record types | C# 9 | `record Person(string Name);` |
+
+## C# 15 on .NET 11
+
+Use these only when the project targets `net11.0`, where C# 15 is the default language version. Union types also need runtime types that ship with .NET 11. The C# 14 examples above stay valid for existing projects.
+
+```csharp
+// Union types and exhaustive switching
+public record class Cat(string Name);
+public record class Dog(string Name);
+public union Pet(Cat, Dog);
+
+public static class PetDescriber
+{
+    public static string Describe(Pet pet) => pet switch
+    {
+        Cat cat => cat.Name,
+        Dog dog => dog.Name
+    };
+}
+```
+
+A default union value holds `null`. Add a `null` arm wherever a default value can reach the switch.
+
+```csharp
+// Closed hierarchies give the compiler a known set of direct descendants
+public closed record class GateState;
+public record class Closed : GateState;
+public record class Open(float Percent) : GateState;
+
+public static class GateDescriber
+{
+    public static string Describe(GateState state) => state switch
+    {
+        Closed => "closed",
+        Open(var percent) => $"{percent}% open"
+    };
+}
+```
+
+The `closed` modifier is not transitive, and a non-closed descendant can still be extended outside its assembly.
+
+```csharp
+// Collection expression arguments configure the created collection
+string[] values = ["one", "two"];
+List<string> names = [with(capacity: values.Length * 2), .. values];
+
+// Labeled jumps target an enclosing loop
+int[][] rows = [[1, 2], [3, -1], [9, 4]];
+outer: foreach (var row in rows)
+{
+    foreach (var cell in row)
+    {
+        if (cell < 0)
+        {
+            continue outer; // next row
+        }
+
+        if (cell > 8)
+        {
+            break outer; // leave both loops
+        }
+    }
+}
+```
+
+Do not use the memory-safety preview syntax without explicitly enabling its preview language version and project settings.

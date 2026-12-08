@@ -134,10 +134,12 @@ spec:
 ### CIS Benchmark Scanning
 
 ```bash
-# Docker CIS benchmark
-docker run --net host --pid host --cap-add audit_control \
-  -v /var/lib:/var/lib -v /var/run/docker.sock:/var/run/docker.sock \
-  docker/docker-bench-security
+# Docker CIS benchmark. Run only on a host you are authorized to audit: it needs root
+# and the Docker daemon. The docker/docker-bench-security image on Docker Hub is out of
+# date, so run the script from a release tag.
+git clone --depth 1 --branch v1.6.1 https://github.com/docker/docker-bench-security.git
+cd docker-bench-security
+sudo sh docker-bench-security.sh
 
 # Kubernetes CIS benchmark
 kube-bench run --targets master,node

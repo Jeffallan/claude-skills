@@ -60,10 +60,10 @@ from django.test.utils import CaptureQueriesContext
 
 with CaptureQueriesContext(connection) as ctx:
     response = client.get("/api/orders/")
-print(len(ctx))  # 203 queries for a page of 100 orders
+print(len(ctx))  # 201 queries for a page of 100 orders
 ```
 
-203 queries for 100 rows confirms the hypothesis: one query for the orders, then one per order for the customer
+201 queries for 100 rows confirms the hypothesis: one query for the orders, then one per order for the customer
 and one per order for its items. Hold off on the fix: the count is the evidence it has to change.
 
 ---
@@ -95,7 +95,7 @@ class OrderListView(ListAPIView):
         )
 ```
 
-Run the step 2 snippet again after this change. The count drops from 203 to 3: orders, customers joined in the
+Run the step 2 snippet again after this change. The count drops from 201 to 2: orders, customers joined in the
 same query, and one prefetch query for all items.
 
 ---
@@ -125,7 +125,7 @@ class OrderListQueryTests(APITestCase):
             OrderItem.objects.create(order=order, sku=f"SKU-{i}", quantity=1)
 
     def test_list_view_uses_a_fixed_number_of_queries(self):
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(2):
             response = self.client.get("/api/orders/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 5)
@@ -136,5 +136,5 @@ class OrderListQueryTests(APITestCase):
 ## Key takeaways
 
 1. Start from per-route duration data. It told us which view to read before we read any code.
-2. Prove the cause with a count (203 queries) before editing. The same count proves the fix (3 queries).
+2. Prove the cause with a count (201 queries) before editing. The same count proves the fix (2 queries).
 3. The regression test asserts the query count, so the bug cannot come back silently.

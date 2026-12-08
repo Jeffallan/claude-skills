@@ -17,6 +17,16 @@ ENDINGS = {
 }
 
 
+@pytest.fixture(autouse=True)
+def a_finding_to_decide_on(git_repo):
+    """`decide` refuses an id the spec does not hold, so every test here starts with F1 in the committed rollup."""
+    table = (
+        "| ID | Tier | Suggested | Status | Claim |\n|---|---|---|---|---|\n| F1 | blocking | blocking | open | x |\n"
+    )
+    git_repo.write("docs/specs/todo/demo/review/rollup.md", table)
+    git_repo.commit("review")
+
+
 def _decisions(repo) -> list[dict]:
     store = repo.guard / "decisions.jsonl"
     return [json.loads(line) for line in store.read_text().splitlines()] if store.is_file() else []

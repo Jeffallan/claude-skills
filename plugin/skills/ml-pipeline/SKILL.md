@@ -129,7 +129,7 @@ def validate_training_data(df):
 
 ## Constraints
 
-**Always:**
+### MUST DO
 - Version all data, code, and models explicitly (DVC, Git tags, model registry)
 - Pin dependencies and random seeds for reproducible training environments
 - Log all hyperparameters, metrics, and artifacts to experiment tracking
@@ -138,7 +138,7 @@ def validate_training_data(df):
 - Implement error handling, retry logic, and pipeline alerting
 - Separate training and inference code clearly
 
-**Never:**
+### MUST NOT DO
 - Run training without experiment tracking or without logging hyperparameters
 - Deploy a model without recorded validation metrics
 - Use non-reproducible random states or skip data validation

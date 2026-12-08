@@ -8,7 +8,7 @@ const response = await fetch('/api/users');
 const data = await response.json();
 
 // POST with JSON
-const response = await fetch('/api/users', {
+const postResponse = await fetch('/api/users', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
@@ -38,7 +38,7 @@ const fetchWithErrorHandling = async (url) => {
 const controller = new AbortController();
 setTimeout(() => controller.abort(), 5000);
 
-const response = await fetch('/api/data', {
+const abortResponse = await fetch('/api/data', {
   signal: controller.signal
 });
 

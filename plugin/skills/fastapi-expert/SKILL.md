@@ -13,7 +13,7 @@ metadata:
   output-format: code
   upstream-docs: https://fastapi.tiangolo.com/
   baseline: "FastAPI 0.165, Pydantic V2"
-  related-skills: fullstack-guardian, django-expert, test-master, flask-expert
+  related-skills: fullstack-guardian, django-expert, test-master, flask-expert, legacy-modernizer
 ---
 
 # FastAPI Expert

@@ -288,18 +288,18 @@ for name, param in model.named_parameters():
     if param.requires_grad:
         print(f"Training: {name}")
 
-# Check 2: Increase rank or alpha
-config = LoraConfig(r=32, lora_alpha=64, ...)
+# Check 2: Increase rank or alpha (keep your other LoraConfig arguments; full config under LoRA Configuration)
+config = LoraConfig(r=32, lora_alpha=64)
 
-# Check 3: Reduce learning rate
-training_args = TrainingArguments(learning_rate=1e-4, ...)
+# Check 3: Reduce learning rate (keep your other TrainingArguments)
+training_args = TrainingArguments(learning_rate=1e-4)
 ```
 
 ### Issue: Out of Memory
 
 ```python
-# Solution 1: Use QLoRA
-bnb_config = BitsAndBytesConfig(load_in_4bit=True, ...)
+# Solution 1: Use QLoRA (full quantization config under QLoRA Configuration)
+bnb_config = BitsAndBytesConfig(load_in_4bit=True)
 
 # Solution 2: Enable gradient checkpointing
 model.gradient_checkpointing_enable()
