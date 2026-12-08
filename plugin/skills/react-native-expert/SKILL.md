@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://reactnative.dev/docs/getting-started
+  baseline: "React Native 0.73, Expo SDK 50"
   related-skills: react-expert, flutter-expert, test-master, firebase-expert
 ---
 
@@ -38,6 +40,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://reactnative.dev/docs/getting-started | An API or behaviour not covered here; read the docs for the version the project pins |
 | Navigation | `references/expo-router.md` | Expo Router, tabs, stacks, deep linking |
 | Platform | `references/platform-handling.md` | iOS/Android code, SafeArea, keyboard |
 | Lists | `references/list-optimization.md` | FlatList, performance, memo |
