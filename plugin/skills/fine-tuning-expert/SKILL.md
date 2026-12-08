@@ -11,6 +11,7 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
+  baseline: "Transformers 5.26"
   related-skills: devops-engineer
 ---
 
@@ -90,7 +91,7 @@ training_args = TrainingArguments(
     gradient_accumulation_steps=4,     # effective batch size = 16
     learning_rate=2e-4,
     lr_scheduler_type="cosine",
-    warmup_ratio=0.03,                 # always use warmup
+    warmup_steps=0.03,                 # always use warmup
     fp16=False,
     bf16=True,
     logging_steps=10,

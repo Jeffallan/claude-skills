@@ -366,7 +366,7 @@ def create_training_args(
         # Learning rate
         learning_rate=config.learning_rate,
         lr_scheduler_type=config.scheduler_type,
-        warmup_ratio=config.warmup_ratio,
+        warmup_steps=config.warmup_ratio,
 
         # Optimization
         weight_decay=config.weight_decay,
@@ -394,7 +394,7 @@ def create_training_args(
         greater_is_better=False,
 
         # Misc
-        group_by_length=True,
+        train_sampling_strategy="group_by_length",
         report_to=["wandb"],
         run_name=f"{config.model_name.split('/')[-1]}-{config.method}"
     )
@@ -439,7 +439,7 @@ def hyperparameter_search(
 
     training_args = TrainingArguments(
         output_dir="./hp_search",
-        evaluation_strategy="epoch",
+        eval_strategy="epoch",
         save_strategy="no",
         report_to="none"
     )
@@ -514,7 +514,7 @@ TrainingArguments(
     per_device_train_batch_size=2,
     gradient_accumulation_steps=8,
     lr_scheduler_type="cosine",
-    warmup_ratio=0.1,
+    warmup_steps=0.1,
     weight_decay=0.05,
     max_grad_norm=0.3
 )
@@ -528,7 +528,7 @@ TrainingArguments(
     per_device_train_batch_size=4,
     gradient_accumulation_steps=4,
     lr_scheduler_type="cosine",
-    warmup_ratio=0.03,
+    warmup_steps=0.03,
     weight_decay=0.01,
     max_grad_norm=1.0
 )
@@ -542,7 +542,7 @@ TrainingArguments(
     per_device_train_batch_size=8,
     gradient_accumulation_steps=2,
     lr_scheduler_type="cosine",
-    warmup_ratio=0.03,
+    warmup_steps=0.03,
     weight_decay=0.01,
     max_grad_norm=1.0
 )
