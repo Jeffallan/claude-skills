@@ -11,7 +11,7 @@ outputs:
   - name: spec-files
     type: directory
     path: "{specsRoot}/todo/{spec-name}/"
-    description: overview.md, implementation-plan.md and goal-prompt.md, committed on the spec branch
+    description: overview.md, implementation-plan.md, goal-prompt.md and assumptions.md, committed on the spec branch
   - name: launch-commands
     type: report
     description: Whole-spec and next-batch goal launch commands carrying the writes-only deny set

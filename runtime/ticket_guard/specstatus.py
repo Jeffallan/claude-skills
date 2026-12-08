@@ -14,7 +14,7 @@ from typing import Any
 
 from ticket_guard import marker, plan, review, settings, specindex
 from ticket_guard.errors import GuardError
-from ticket_guard.gitutil import git
+from ticket_guard.gitutil import git, git_paths, top
 
 NEXT = {
     "Triaged": "spec:create {s}",
@@ -55,7 +55,7 @@ def _specs_in(cwd: Path, ref: str, folder: str) -> set[str]:
         return set()
     return {
         n.rsplit("/", 1)[-1]
-        for n in git(cwd, "ls-tree", "-d", "--name-only", f"{ref}:{folder}").split()
+        for n in git_paths(cwd, "ls-tree", "-d", "--name-only", f"{ref}:{folder}")
         if n != "discovery"
     }
 
@@ -63,13 +63,13 @@ def _specs_in(cwd: Path, ref: str, folder: str) -> set[str]:
 def _gate_passes(cwd: Path, ref: str, folder: str, spec: str) -> bool:
     """Run the gate on a copy of the spec folder taken from `ref`; owner decisions come from the shared git dir."""
     data = subprocess.run(
-        ["git", "archive", "--format=tar", ref, "--", folder], cwd=cwd, capture_output=True, check=True
+        ["git", "archive", "--format=tar", ref, "--", folder], cwd=top(cwd), capture_output=True, check=True
     )
     with tempfile.TemporaryDirectory() as tmp:
         with tarfile.open(fileobj=BytesIO(data.stdout)) as tar:
             tar.extractall(tmp, filter="data")
         try:
-            refusals, _ = review.gate(cwd, spec, Path(tmp) / folder)
+            refusals, _ = review.gate(cwd, spec, Path(tmp) / folder, (ref, folder))
         except review.GateError:
             return False
     return not refusals

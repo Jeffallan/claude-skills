@@ -21,11 +21,24 @@ def require_path_segment(name: str, kind: str) -> str:
     return name
 
 
+# The diff of a ticket's work as a patch: the file's real bytes, whatever diff filters the repo sets
+WORK_DIFF = ("diff", "--binary", "--no-textconv", "--no-ext-diff")
+
+
+def _root(cwd: Path) -> Path:
+    """The worktree root, so a command means the same from any folder; `cwd` itself where git names none."""
+    # Not cached: a repository created inside a folder already asked about becomes that folder's root
+    result = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True, encoding="utf-8", check=False
+    )
+    found = result.stdout.strip()
+    return Path(found) if result.returncode == 0 and found else cwd
+
+
 def git(cwd: Path, *args: str, check: bool = True) -> str:
-    # Strict UTF-8: a replaced byte would give `block` a patch that cannot restore the work it resets.
     result = subprocess.run(
         ["git", *args],
-        cwd=cwd,
+        cwd=_root(cwd),
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -34,6 +47,29 @@ def git(cwd: Path, *args: str, check: bool = True) -> str:
     if check and result.returncode != 0:
         raise GuardError(f"git {' '.join(args)} failed: {result.stderr.strip()}")
     return result.stdout.rstrip()  # keep leading spaces: porcelain status columns
+
+
+def git_bytes(
+    cwd: Path, *args: str, stdin: bytes | None = None, env: dict[str, str] | None = None, check: bool = True
+) -> bytes:
+    """Git's stdout untouched: a patch decoded as text loses CRs and bytes that are not UTF-8."""
+    result = subprocess.run(
+        ["git", *args],
+        cwd=_root(cwd),
+        input=stdin,
+        capture_output=True,
+        env=os.environ | env if env else None,
+        check=False,
+    )
+    if check and result.returncode != 0:
+        first = (result.stderr.decode("utf-8", errors="replace").strip().splitlines() or [""])[0]
+        raise GuardError(f"git {' '.join(args)} failed: {first}")
+    return result.stdout
+
+
+def git_paths(cwd: Path, *args: str) -> list[str]:
+    """The path names a git listing prints, read with `-z`: git C-quotes a non-ASCII or quoted name otherwise."""
+    return [os.fsdecode(p) for p in git_bytes(cwd, args[0], "-z", *args[1:]).split(b"\0") if p]
 
 
 def git_dir(cwd: Path) -> Path | None:

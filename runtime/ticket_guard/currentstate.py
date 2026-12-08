@@ -6,16 +6,18 @@ Every row names its source. A malformed table or an unknown status raises instea
 
 from __future__ import annotations
 
+from fnmatch import fnmatch
 import json
 from pathlib import Path
 import re
+import subprocess
 from typing import Any
 
-from ticket_guard import docs
+from ticket_guard import docs, plan
 from ticket_guard.errors import GuardError
-from ticket_guard.gitutil import git, top
+from ticket_guard.gitutil import git, git_paths, top
 
-SCHEMA = 1
+SCHEMA = 2
 STATUSES = ("wired", "built, not wired", "planned")
 CLOSED = ("fixed", "invalid")  # findings that no longer describe the system
 FINDING_COLUMNS = ("id", "finding", "severity", "area", "status")
@@ -38,10 +40,9 @@ def _section(text: str, heading: re.Pattern[str]) -> str | None:
 
 def _tables(text: str) -> list[list[list[str]]]:
     """Each Markdown table outside code fences, as rows of stripped cells, separator rows dropped."""
-    tables, cur, fenced = [], [], False
-    for line in [*text.splitlines(), ""]:
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
+    tables, cur = [], []
+    lines = [*text.splitlines(), ""]
+    for line, fenced in zip(lines, plan.fenced(lines), strict=True):
         if not fenced and line.strip().startswith("|"):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if not all(re.fullmatch(r":?-+:?", c) for c in cells):
@@ -134,11 +135,11 @@ def build(cwd: Path) -> dict[str, Any]:
 
 
 def validate(data: Any) -> list[str]:
-    """Shape errors in a current-state document; empty when it matches schema 1."""
+    """Shape errors in a current-state document; empty when it matches schema 2 (drift rows carry `notes`)."""
     shape = {
         "components": ("name", "does", "status", "source"),
         "findings": (*FINDING_COLUMNS, "source"),
-        "drift": ("doc", "verified", "reasons", "source"),
+        "drift": ("doc", "verified", "reasons", "notes", "source"),
     }
     if not isinstance(data, dict) or data.get("schema") != SCHEMA:
         return [f"schema is not {SCHEMA}"]
@@ -164,3 +165,47 @@ def write(cwd: Path) -> Path:
     path = top(cwd) / docs.root(cwd).rstrip("/") / "current-state.json"
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
+
+
+def check(cwd: Path) -> str:
+    """`fresh`, or `missing` or `stale` with what to run on a second line. Writes nothing.
+
+    Stale when the description's `Last updated` commit, the component rows, the open findings or the live drift
+    list differ from the compiled file. `fresh` may carry one `warning:` line, which never changes the first word.
+    """
+    base = top(cwd) / docs.root(cwd).rstrip("/")
+    compiled, sd = base / "current-state.json", base / "system-description.md"
+    if not compiled.is_file():
+        return f"missing\n{compiled.name} was never compiled; run `intake`, then `spec:current`"
+    try:
+        data = json.loads(compiled.read_text(encoding="utf-8"))
+        built = "" if validate(data) else data["built_at"]["system_description"]
+    except ValueError:
+        built = ""
+    sd_text = sd.read_text(encoding="utf-8") if sd.is_file() else ""
+    m = LAST_UPDATED.search(sd_text)
+    if not (built and m and m.group(2) == built):
+        return f"stale\n{compiled.name} does not match {sd.name}; run `spec:current`"
+    try:
+        live = build(cwd)
+    except GuardError as e:
+        return f"stale\n{e}"
+    parts = (("components", sd.name), ("findings", "intake-findings.md"), ("drift", "`guard docs-drift`"))
+    for key, source in parts:
+        if live[key] != data[key]:
+            return f"stale\n{compiled.name} does not match {source}; run `spec:current`"
+    head = data["built_at"]["head"]
+    if subprocess.run(["git", "merge-base", "--is-ancestor", head, "HEAD"], cwd=cwd, capture_output=True).returncode:
+        return (
+            f"fresh\nwarning: cannot tell what changed since {compiled.name} was built:"
+            f" its commit {head[:7]} is not an ancestor of HEAD; run `spec:current`"
+        )
+    changed = set(git_paths(cwd, "log", "--format=", "--name-only", "--no-renames", f"{head}..HEAD"))
+    patterns = docs.sources(sd_text)
+    touched = sorted(f for f in changed if any(fnmatch(f, p) for p in patterns))
+    if touched:
+        return (
+            f"fresh\nwarning: files under the sources of {sd.name} changed since {compiled.name} was built"
+            f" ({', '.join(touched)}); run `intake`, then `spec:current`"
+        )
+    return "fresh"
