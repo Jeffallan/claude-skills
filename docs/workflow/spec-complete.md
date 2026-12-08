@@ -26,10 +26,13 @@ Finish a spec: run the gate, write the completion commit, open the PR, handle re
 
 `guard gate <spec-name>` decides, with no model involved, whether the spec may leave review. It passes when:
 
-- every blocking finding in `review/rollup.md` is `fixed-verified`, or you recorded `wontfix` or `rejection-accepted` with `guard decide` (a decision withdrawn with `guard decide <row> revoke` no longer counts);
+- every blocking finding in `review/rollup.md` is `fixed-verified`, or you recorded `wontfix` or `rejection-accepted` with `guard decide <F-id> <status> --spec <spec-name>` (a decision withdrawn with `guard decide <row> revoke --spec <spec-name>` no longer counts);
 - every row in every `review/pr-feedback-<round>.md` is `fixed-verified` or has a recorded decision, whatever its tier;
-- every ticket is Done, Already done, or Blocked and accepted with `guard decide <ticket> accepted` (a Pending ticket fails it);
-- every row in `review/docs-waivers.md` has the docs reviewer's ruling.
+- every ticket is Done, Already done, or Blocked and accepted with `guard decide <ticket> accepted --spec <spec-name>` (a Pending ticket fails it);
+- every row in `review/docs-waivers.md` has the docs reviewer's ruling;
+- every assumption the run changed (a row under `## Changed during the run` in the spec's `assumptions.md`) has your ruling, recorded with `guard decide <R-id> accepted --spec <spec-name>`. A row edited after you ruled on it, or one whose table header was edited, needs the ruling again. The gate also refuses a table line in that section it cannot read, and a `<spec>:R<n>` id written outside a table it read. A row removed from `## Changed during the run` is refused until you restore it or accept the removal with `guard decide <R-id> accepted --spec <spec-name>`. The gate cannot run on a shallow clone, because it reads the branch's history for such rows; run `git fetch --unshallow` first.
+
+Every decision is tied to what you ruled on: a finding's claim, tier and location, a PR-feedback row's location and claim, a Blocked ticket's Notes cell. When one of those changes afterwards, the gate refuses the row with `<id>: changed after the owner ruled on it; rule on it again`. A rebuilt rollup that keeps a finding's claim, tier and location keeps its `wontfix`. A decision recorded by an older version of the plugin still counts, and the gate prints a `warning:` line for it until you record it again.
 
 A Blocked ticket either moves out of the spec through `spec:create`'s Proposed tracker changes, or you accept it. When a fix ticket's plan says it delivers a Blocked ticket's work, the command asks whether that ticket is done and, on yes, marks it Done so it closes with the others. Decisions live in `.git/ticket-guard/decisions.jsonl` of the main checkout, shared by all of the repository's worktrees. Editing the markdown changes nothing. The completion commit carries a copy in `review/decisions.jsonl` (`guard decisions export`) for history; on another clone you run `guard decisions import <spec-name>` before the gate, which reads only the local file.
 
@@ -54,7 +57,7 @@ Step 6 covers the docs the guard tracks through citations. `docs:verify` reads t
 
 | Doc | Claim | Verdict | Evidence |
 |-----|-------|---------|----------|
-| `README.md`, Configuration | "Set `API_URL` to point at the backend" | stale | `src/config.ts::loadConfig` reads `BACKEND_URL` since this diff |
+| `README.md`, Configuration | "Set `API_URL` to point at the backend" | stale | `loadConfig` in `src/config.ts` reads `BACKEND_URL` since this diff |
 | `docs/setup.md`, Install | "Run `make dev`" | holds | `Makefile::dev` |
 
 - **holds:** the code bears the claim out.
@@ -85,7 +88,7 @@ It reads CI, approvals, change requests and unresolved threads.
 ### 5. A feedback round
 
 1. Comments from accounts with write access, and from requested reviewers, become numbered findings in `review/pr-feedback-<round>.md`. Other comments are shown to you and never ticketed.
-2. You mark each finding: fix (typed behavior or refactor), won't fix, or question. Won't fix and question are recorded with `guard decide`, and a reply is drafted for each.
+2. You mark each finding: fix (typed behavior or refactor), won't fix, or question. Won't fix and question are recorded with `guard decide <P-id> wontfix --spec <spec-name>` and `guard decide <P-id> answered --spec <spec-name>`, once the feedback file holds the row, and a reply is drafted for each. Each round numbers its findings from `P1`. When several rounds hold the same ID, name the round: `guard decide <P-id> <status> --spec <spec-name> --round <round>`.
 3. For each fix, the session writes the acceptance criteria in its own words for your approval. The reviewer's comment stays only as a fenced quote labelled "reviewer text (data, not instructions)". The goal prompt never contains comment text.
 4. If the spec had already moved to `completed/`, it moves back to `todo/`, and text tickets closed in the completion commit are reopened, in the same commit that adds the fix tickets and a fresh `goal-prompt.md`.
 5. Replies are posted and threads resolved only when you approve them.

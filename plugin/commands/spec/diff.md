@@ -28,7 +28,7 @@ flowchart TD
 
 1. When `docs/system-description.md` is missing, stop: "No system description yet. Run `intake create-system-description` first." (`spec:current` stops the same way without one.)
 2. Spec names in `$ARGUMENTS`, in that order. With none, every outstanding spec from `guard spec-status` (any state but Completed: `Unbranched` (any branch), Triaged, Drafting, Planned, In progress, Ready for review, In review, Ready to complete, PR open; match `Unbranched` by its prefix, since the state reads `Unbranched (on <branch>)`), in its order. Refuse a name that isn't outstanding, listing the ones that are.
-3. Read `docs/current-state.json` when it exists. When its `built_at.system_description` doesn't match the description's `Last updated` SHA, say the state is stale and suggest `spec:current`; continue with the description.
+3. Read `docs/current-state.json` when it exists. Run `guard current-state --check`: on `stale` (the compiled state no longer matches the description's `Last updated` SHA or component table, the findings or `guard docs-drift`), say the state is stale and suggest `spec:current`; show a `warning:` line under `fresh` as it is. Either way, continue with the description.
 
 ## Step 2: Build the views
 
