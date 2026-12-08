@@ -420,9 +420,8 @@ def test_plain_words_and_a_quoted_k_value_with_spaces_stay_recognised():
 
 
 def test_red_is_not_refused_when_the_shell_expands_a_word_into_unittest_discover(plain, capsys):
-    base = {"test_u.py": U_PASSES}
-    code, rec, err = run_red(
-        plain, capsys, base, {"d/tests/test_u.py": U_FAILS}, ["python -m unittest d{iscover,/tests}"]
-    )
+    # A glob, which every POSIX sh expands; brace expansion is bash's own, and dash leaves it alone.
+    base = {"test_u.py": U_PASSES, "discover": ""}
+    code, rec, err = run_red(plain, capsys, base, {"d/tests/test_u.py": U_FAILS}, ["python -m unittest disc* d/tests"])
     assert "RED is not valid" not in err
     assert (code, rec["valid"], rec.get("failed_tests")) == (0, True, "not checked")
