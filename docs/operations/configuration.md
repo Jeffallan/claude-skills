@@ -1,6 +1,6 @@
 ---
 command: intake:document-config
-verified: c480ed4
+verified: 606a0ea
 sources: [runtime/ticket_guard/settings.py, Makefile, pyproject.toml, version.json, site/astro.config.mjs, site/package.json, .pre-commit-config.yaml, .github/workflows/*.yml, plugin/hooks/hooks.json]
 related: [architecture/external-integrations.md, security/security.md, architecture/file-tree.md, system-description.md]
 ---
@@ -33,7 +33,7 @@ How the repository is configured, built, tested and released. There is one envir
 
 ### The guard's settings file (`.claude/workflow-config.json` in the user's repository)
 
-A missing file or key falls back to the default. A file that is not JSON raises a GuardError. A dotted key is read as nested objects (`runtime/ticket_guard/settings.py::get`). This repository has no such file of its own.
+A missing file or key falls back to the default. A file that is not JSON raises a CorruptGuardFile, a GuardError the hooks fail safe on. A dotted key is read as nested objects (`runtime/ticket_guard/settings.py::get`). This repository has one: it sets `tracker`, `specsRoot`, `github.repo`, `codeHost.type`, `verify`, `goal.extraArgs` and `guard.testPatterns`.
 
 | Setting | Controls | Source (env / hardcoded) | Default | Required | Read in |
 |---|---|---|---|---|---|
@@ -41,14 +41,15 @@ A missing file or key falls back to the default. A file that is not JSON raises 
 | `docsRoot` | Folder the docs commands read | settings file | `docs` | no | `runtime/ticket_guard/docs.py::root` |
 | `guard.markerWarnHours` | Marker age that prints a warning | settings file | 24 | no | `runtime/ticket_guard/marker.py::age_warning` |
 | `guard.greenFailLimit` | Stop blocks per ticket in goal mode | settings file | 3 | no | `runtime/ticket_guard/hooks.py::stop` |
-| `guard.testPatterns` | Glob patterns that mark a test file, replacing the built-in convention | settings file | none (built-in folders and names) | no | `runtime/ticket_guard/files.py::test_matcher` |
-| `verify` | Shell commands the clean rerun runs | settings file | none (the last GREEN command) | no | `runtime/ticket_guard/boundary.py::rerun` |
+| `guard.verifyWarnSeconds` | Total seconds of the `verify` commands above which `guard rerun` prints a warning; it never fails the run | settings file | 90 | no | `runtime/ticket_guard/cli.py::cmd_rerun` |
+| `guard.testPatterns` | Glob patterns that mark a test file, replacing the built-in convention. It must be a list of non-empty strings; a missing key or an empty list means the built-in convention, and any other value is refused. For a ticket, the list is read once, at `guard marker start`, and kept in the marker (`runtime/ticket_guard/marker.py::start`). `guard plan-check` and `guard test-files` read the working tree's list each time they run. RED, the refactor stand-in and the tamper scan use the marker's list (`runtime/ticket_guard/files.py::ticket_patterns`), so a change made during a ticket is not used by that ticket and raises a `patterns-changed` flag. `guard test-files --set` writes it, the one key the guard writes | settings file | none (built-in folders and names) | no | `runtime/ticket_guard/files.py::test_matcher`, `runtime/ticket_guard/files.py::test_patterns`, `runtime/ticket_guard/settings.py::write` |
+| `verify` | Shell commands the clean rerun runs | settings file | none (the last GREEN command; with `--spec`, an error) | no | `runtime/ticket_guard/boundary.py::rerun` |
 | `setup` | Shell commands run first in the clean worktree | settings file | empty | no | `runtime/ticket_guard/boundary.py::_setup_commands` |
-| `goal.batchSize` | Tickets per headless batch | settings file | 3 | no | `runtime/ticket_guard/batches.py::run_batches` |
-| `goal.permissionMode` | `--permission-mode` of headless sessions | settings file | `auto` | no | `runtime/ticket_guard/batches.py::claude_args` |
-| `goal.allow` | Tools pre-approved in headless sessions | settings file | the ticket-guard skill | no | `runtime/ticket_guard/batches.py::claude_args` |
-| `goal.deny` | Extra denied tools, added to the built-in list | settings file | empty | no | `runtime/ticket_guard/batches.py::claude_args` |
-| `goal.extraArgs` | Extra flags for the `claude` call | settings file | empty | no | `runtime/ticket_guard/batches.py::claude_args` |
+| `goal.batchSize` | Tickets per batch, headless or printed by `guard launch --batch`. A number of 1 or more. A value that reads as a number, such as `"2"`, is accepted and rounded down; a value below 1 or one that is no number is refused, and so is a `--batch-size` below 1 | settings file | 3 | no | `runtime/ticket_guard/batches.py::_batch_size` |
+| `goal.permissionMode` | `--permission-mode` of headless sessions and of the command `guard launch` prints. A string. Any value other than `auto` is passed on, and `guard launch` and `guard run-batches` print a `warning:` line on stderr that names it | settings file | `auto` | no | `runtime/ticket_guard/batches.py::claude_args` |
+| `goal.allow` | Tools pre-approved in headless sessions and in the command `guard launch` prints. A list of strings. An empty value of any type (`null`, `false`, `0`, `{}`, `""`, `[]`) reads as an empty list, which drops the default, so no tool is pre-approved; any other value is refused | settings file | the ticket-guard skill | no | `runtime/ticket_guard/batches.py::_strings` |
+| `goal.deny` | Extra denied tools, added to the built-in list. A list of strings. An empty value of any type (`null`, `false`, `0`, `{}`, `""`, `[]`) reads as an empty list; any other value is refused | settings file | empty | no | `runtime/ticket_guard/batches.py::_strings` |
+| `goal.extraArgs` | Extra flags for the `claude` call. A list of strings. An entry that is exactly `--` is refused, since it would turn every deny rule after it into prompt text. A list that is not empty is passed on, and `guard launch` and `guard run-batches` print a `warning:` line on stderr that shows it | settings file | empty | no | `runtime/ticket_guard/batches.py::claude_args` |
 | `text.ticketsDir` | Folder of text tickets that goal mode may not edit | settings file | unset (no check) | no | `runtime/ticket_guard/hooks.py::pre_tool_use` |
 | `status.pullRequests` | Whether `spec-status` asks the code host for pull requests | settings file | on when the code host is GitHub | no | `runtime/ticket_guard/specstatus.py::prs_enabled` |
 | `codeHost.type` | Which code host the repository uses | settings file | inferred from the `origin` address | no | `runtime/ticket_guard/specstatus.py::prs_enabled` |
@@ -59,7 +60,7 @@ A missing file or key falls back to the default. A file that is not JSON raises 
 |---|---|---|---|---|---|
 | `CLAUDE_PROJECT_DIR` | The repository a hook acts on | env, set by Claude Code | the payload's `cwd`, then the working directory | no | `runtime/ticket_guard/hooks.py::project_dir` |
 | `CLAUDE_PLUGIN_ROOT` | Where the hooks find `guard.pyz` | env, set by Claude Code | none | yes, for hooks | `plugin/hooks/hooks.json` |
-| `CLAUDE_SESSION_ID`, `CLAUDE_CODE_SESSION_ID` | The session id recorded on a decision and compared by the refusal of owner decisions | env | the marker's session, then `unknown` | no | `runtime/ticket_guard/marker.py::SESSION_ENV` |
+| `CLAUDE_SESSION_ID`, `CLAUDE_CODE_SESSION_ID` | The session id recorded on a decision and on a marker start or resume, and compared by the refusals of owner decisions, of a resume as attended and of `guard marker clear` in a goal session | env | the `--session` flag first; without either, the marker's session, then `unknown` | no | `runtime/ticket_guard/marker.py::SESSION_ENV` |
 | `INDEXNOW_SUBMIT` | Whether a site build submits changed pages to IndexNow | env, set to `1` only by the deploy workflow | off | no | `site/src/components/site-seo/indexnow.mjs` |
 | `EXPECT_UPSTREAM`, `RETIRED` | Inputs of `make evidence` | Makefile variables | `0`, a list of retired command names | no | `Makefile`, `scripts/evidence.sh` |
 | `EVAL`, `RUN`, `REPO` and the other eval variables | Inputs of the `make eval-*` targets | Makefile variables | empty | per target | `Makefile` |
@@ -91,7 +92,7 @@ No secret is stored in the repository and no code reads one. CI uses two reposit
 
 ## Library security settings
 
-No auth, admin or API library is installed. The guard uses the Python standard library only. The scripts do too, except `scripts/migrate-frontmatter.py`, a one-off tool that imports PyYAML, which no manifest in the repository pins. The site is static. This section has no rows.
+No auth, admin or API library is installed. The guard and the scripts use the Python standard library only. The site is static. This section has no rows.
 
 ## Security settings: test versus deployed
 
@@ -101,7 +102,7 @@ Not applicable in the usual sense: no settings module exists and nothing serves 
 |---|---|---|---|---|
 | Guard under test | `runtime/` source, imported by pytest | `plugin/runtime/guard.pyz`, run by `uv` | yes | The unit tests never run the archive. `make guard-check` proves the archive holds the same files as the source, and `scripts/test-plugin-tree.sh` runs it |
 | Headless deny list | The patterns are matched against sample commands by a matcher inside `runtime/tests/test_guard_batches.py` | Enforced by Claude Code's own matcher | yes | No test starts a real `claude` session, so the patterns are proven against the test's matcher only; the source marks the list provisional |
-| Hook shell line (`uv` lookup, marker test) | Run by `scripts/test-plugin-tree.sh` with and without `uv` on the PATH | Run by Claude Code on every edit | no | none |
+| Hook shell line (`uv` lookup, marker test) | Run by `scripts/test-plugin-tree.sh` with and without `uv` on the PATH | Run by Claude Code on every edit and Bash call, on stop and after compaction | no | none |
 
 ## Scripts
 
@@ -116,7 +117,7 @@ Not applicable in the usual sense: no settings module exists and nothing serves 
 | Format | `make format` | ruff and prettier, writing |
 | Site | `make site-dev`, `make site-build` | Sync and serve, or build |
 | Working copy as the installed plugin | `make dev-link`, `make dev-unlink` | Swap the plugin cache for a link to `plugin/` |
-| Evals | `make eval-intake` and seven more `eval-*` targets | Score a finished run |
+| Evals | `make eval-intake` and nine more `eval-*` targets | Score a finished run |
 | Evidence | `make evidence` | Check which commands load from `plugin/` |
 
 ## Local dev setup
@@ -139,5 +140,7 @@ Not applicable in the usual sense: no settings module exists and nothing serves 
 ## Accuracy audit
 
 - 2026-11-28, corrected by `intake:testing-owasp`: the scripts are not standard library only; `scripts/migrate-frontmatter.py` imports PyYAML. A test now pins the import sets (`scripts/tests/test_intake_owasp.py`).
+- 2026-12-06, ticket 513: that script was removed, so the scripts are standard library only again. The same test now pins an empty set of third-party imports.
 - 2026-11-28, at c480ed4. The guard's setting names were collected by searching `runtime/ticket_guard/` for calls to `settings.get` (15 keys) and compared with `runtime/ticket_guard/settings.py::DEFAULTS` (6 of them have a default there). Environment variables were collected by searching `runtime/`, `site/src/`, `plugin/hooks/hooks.json` and the workflows. Each script row was checked against a target in `Makefile`. The profile rows were checked against the workflow files. No secret value appears in this doc. `uv`, the `python` and `python3` commands and Node were not re-installed to test the local setup steps; `make test` ran in this session as written. Findings raised: F-011.
 - 2026-12-03, at a5d98bc, after the merge with `main`. A partial pass: only the statements that the fixes for the intake findings changed were rewritten (the session variables' source, the archive check, the count of shell suites and the prettier pin), each checked against the code or test named. The rest of the doc was not re-verified, so `verified:` still names the earlier commit.
+- 2026-12-07, at 606a0ea, ticket 512. A full pass by a read-only agent, whose report was checked against the code before each edit. Every settings key was compared with `runtime/ticket_guard/settings.py::DEFAULTS` and the `settings.get` calls (all 15 documented keys are read and no other), and every citation was resolved. Six statements changed: this repository now has a settings file, a file that does not parse raises CorruptGuardFile, `verify` has no fallback with `guard rerun --spec`, the session variables are also recorded on a marker start and compared by two more refusals, the hook line runs on Bash calls, on stop and after compaction, and there are ten `eval-*` targets. Not checked: the prettier pin, and the local setup steps, which need a fresh machine.

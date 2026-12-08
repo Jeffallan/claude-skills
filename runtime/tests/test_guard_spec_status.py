@@ -151,3 +151,17 @@ def test_a_failed_pr_lookup_marks_the_column_unknown(git_repo):
 
     got = rows(git_repo, pr_lookup=broken)
     assert got["built"]["pr"] == "unknown" and got["built"]["state"] == "Ready for review"
+
+
+CHANGED_ROW = "# Assumptions: gone\n\n## Changed during the run\n\n| ID | Ticket | Assumption | Found | Did |\n|----|----|----|----|----|\n| gone:R1 | T1 | new | found | did |\n"
+
+
+def test_a_spec_whose_branch_removed_a_changed_row_is_still_in_review(git_repo):
+    files = {"implementation-plan.md": plan(["Done"]), "review/rollup.md": ROLLUP.format(tier="advisory")}
+    on_branch(git_repo, "gone", files | {"assumptions.md": CHANGED_ROW})
+    git_repo.git("switch", "-q", "spec/gone")
+    git_repo.git("rm", "-q", "docs/specs/todo/gone/assumptions.md")
+    git_repo.commit("drop the file")
+    git_repo.git("switch", "-q", "main")
+
+    assert rows(git_repo)["gone"]["state"] == "In review"

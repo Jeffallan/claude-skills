@@ -32,6 +32,29 @@ def records(cwd: Path, ticket: str) -> list[dict[str, Any]]:
     return read_jsonl(path(cwd, ticket))
 
 
+def attempts(cwd: Path, ticket: str) -> list[dict[str, Any]]:
+    """Each `marker_start` of the ticket, with what the start refusal reads of that attempt.
+
+    `goal_sessions` holds the session ids (a caller's from its environment, a claim's from the hook payload) seen
+    while the attempt was in goal mode. `end` is HEAD as its `marker_clear` recorded it, when it did.
+    """
+    found: list[dict[str, Any]] = []
+    goal = False
+    for rec in records(cwd, ticket):
+        if rec["event"] == "marker_start":
+            found.append(rec | {"goal_sessions": set()})
+        if rec["event"] in ("marker_start", "marker_resume"):
+            goal = rec.get("mode") == "goal"
+        elif rec["event"] == "marker_clear" and found:
+            found[-1]["end"] = rec.get("head")
+            continue
+        elif rec["event"] != "marker_claim":
+            continue
+        if found and goal:
+            found[-1]["goal_sessions"] |= {rec.get("session_id"), *rec.get("caller_sessions", [])} - {None, ""}
+    return found
+
+
 def current(cwd: Path, ticket: str) -> list[dict[str, Any]]:
     """The records of the ticket's latest attempt: from its last `marker_start` on.
 
