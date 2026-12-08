@@ -127,7 +127,7 @@ Completed on 2026-12-08. 18 tickets are Done and none is Blocked. Each had its o
 ### Debt
 
 - **Paid:** the five items of section 6.
-- **Found:** `plan-check` reports a finished plan's goal prompt as out of step with the plan, and its fence reader handles plain three-backtick fences only. Both are in the plan's Proposed tracker changes.
+- **Found:** `plan-check` reports a finished plan's goal prompt as out of step with the plan, and its fence reader does not handle every fence form. Both are in the plan's Proposed tracker changes.
 
 ### Follow-ups
 
