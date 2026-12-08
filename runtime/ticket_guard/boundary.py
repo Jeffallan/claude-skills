@@ -9,13 +9,12 @@ from fnmatch import fnmatch
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import tempfile
 from typing import Any
 
-from ticket_guard import docs, evidence, files, marker, runs, settings
+from ticket_guard import docs, evidence, files, hooks, marker, runs, settings
 from ticket_guard.errors import GuardError
-from ticket_guard.gitutil import git, top
+from ticket_guard.gitutil import WORK_DIFF, git, git_bytes, git_paths, top
 
 SKIP = re.compile(
     r"@pytest\.mark\.(skip|skipif|xfail)|pytest\.(skip|xfail)\(|@unittest\.(skip|expectedFailure)"
@@ -24,8 +23,16 @@ SKIP = re.compile(
 )
 ASSERTION = re.compile(r"\bassert|\bexpect\(|\bshould\b|\.toBe|t\.(Error|Fatal)|require\.|\braises\(")
 # A file that defines no test case (a shared helper under tests/) is not held to the assertion rule.
-TEST_CASE = re.compile(r"\b(it|test|specify)(\.\w+)*\s*\(|\bit\s+['\"]|\bdef test_|\bfunc Test\w*\(|@Test\b|#\[test\]")
-SNAPSHOTS = ("*__snapshots__/*", "*.snap", "*.golden", "*/golden/*", "*/snapshots/*")
+TEST_CASE = re.compile(
+    r"(?<!\.)\b(it|test|specify)(\.\w+)*\s*\(|\bit\s+['\"]|\bdef test_|\bfunc Test\w*\(|@Test\b|#\[test\]"
+    # A namespaced declaration (Deno.test, t.test, lab.it): a name before the dot, then a first argument that opens
+    # a string, a template literal or an object, or starts with the word `function` or `async`. Accepted limits,
+    # since a pattern cannot tell these apart without parsing the language. Not seen: a title held in a variable or
+    # built by an expression, a line break before `.test`, a comment before the title, optional chaining, type
+    # arguments. Flagged although it is no test: a named pattern called on a literal (`pattern.test('abc')`) in a
+    # changed test file with no assertion.
+    r"|(?<![/\w$])[A-Za-z_$][\w$]*\.(it|test|specify)(\.\w+)*\s*\(\s*(['\"`{]|(function|async)(?![\w$]))"
+)
 MOCK_ASSERT = re.compile(r"^assert_(not_)?(called|any_call|has_calls|awaited)")
 
 
@@ -37,6 +44,7 @@ def context(cwd: Path, ticket: str | None = None) -> dict[str, Any]:
             "ticket": data["ticket"],
             "start_sha": data["start_sha"],
             "mode": data["mode"],
+            "patterns": data.get("test_patterns"),
             "marker": True,
         }
     if ticket is None:
@@ -48,6 +56,7 @@ def context(cwd: Path, ticket: str | None = None) -> dict[str, Any]:
         "ticket": ticket,
         "start_sha": starts[-1]["start_sha"],
         "mode": starts[-1]["mode"],
+        "patterns": starts[-1].get("test_patterns"),
         "marker": False,
     }
 
@@ -111,6 +120,7 @@ def rerun(
     else:
         ctx = context(cwd, ticket)
     commands = [command] if command else [[c] for c in settings.get(cwd, "verify") or []]
+    from_verify = bool(commands) and not command
     if not commands and spec is not None:
         raise GuardError("nothing to run: give a command or set `verify` in the workflow config")
     if not commands:
@@ -120,29 +130,25 @@ def rerun(
         commands = [green.get("argv") or [green["command"]]]
     setup = _setup_commands(cwd)
     root = top(cwd)
-    diff = git(cwd, "diff", "--binary", "HEAD")
-    untracked = [p for p in git(cwd, "ls-files", "--others", "--exclude-standard").splitlines() if p]
+    diff = git_bytes(cwd, *WORK_DIFF, "HEAD")
+    untracked = git_paths(cwd, "ls-files", "--others", "--exclude-standard")
     with worktree(cwd, "HEAD") as wt:
         if diff:
-            subprocess.run(
-                ["git", "apply", "--whitespace=nowarn"],
-                cwd=wt,
-                input=diff + "\n",
-                text=True,
-                check=True,
-            )
+            git_bytes(wt, "apply", "--whitespace=nowarn", stdin=diff)
         _copy(root, wt, untracked)
         failed = _run_setup(cwd, ctx["ticket"], "rerun", wt, setup)
         if failed is not None:
             return failed
         result = None
+        timed = []
         for cmd in commands:
             run = runs.execute(cwd, ctx["ticket"], "rerun", cmd, echo=True, run_in=wt)
+            timed.append((run["command"], run["duration_s"]))
             result = _record(cwd, ctx["ticket"], "rerun", run, run["exit_code"] == 0)
             if not result["passed"]:
                 break
     assert result is not None
-    return result
+    return result | {"timed": timed, "from_verify": from_verify}  # for the caller's report; not stored
 
 
 def red_replay(cwd: Path, ticket: str | None = None) -> dict[str, Any]:
@@ -217,17 +223,38 @@ def _python_flags(rel: str, text: str) -> list[dict[str, Any]]:
     return flags
 
 
-def scan(cwd: Path, start_sha: str) -> list[dict[str, Any]]:
+def _patterns_delta(now: list[str] | None, started: list[str] | None) -> str:
+    added, removed = sorted(set(now or []) - set(started or [])), sorted(set(started or []) - set(now or []))
+    return ", ".join([*(f"added {p}" for p in added), *(f"removed {p}" for p in removed)])
+
+
+def _frozen_flags(cwd: Path, start_sha: str, ticket: str | None, rel: str) -> list[dict[str, Any]]:
+    """A file an earlier ticket froze may gain lines; a recorded line changed or removed is a flag."""
+    owner = hooks.earlier_owner(cwd, ticket, rel) if ticket else None
+    if owner is None:
+        return []
+    lost = hooks.lost_line(cwd, start_sha, rel, hooks.on_disk(cwd, rel))
+    if lost is None:
+        return []
+    detail = f"earlier ticket {owner} recorded line {lost[0]}, now changed or removed: {lost[1]}"
+    return [{"kind": "frozen-test-changed", "file": rel, "line": lost[0], "detail": detail}]
+
+
+def scan(
+    cwd: Path, start_sha: str, recorded: list[str] | str | None = None, ticket: str | None = None
+) -> list[dict[str, Any]]:
+    """`recorded` is the ticket's patterns as its marker holds them (a list or "default")."""
     root = top(cwd)
-    is_test = files.test_matcher(cwd)
-    status = git(cwd, "diff", "--name-status", "--no-renames", start_sha).splitlines()
-    changes = {line.split("\t", 1)[1]: line[0] for line in status if "\t" in line}
-    for rel in git(cwd, "ls-files", "--others", "--exclude-standard").splitlines():
-        if rel:
-            changes[rel] = "A"
+    # The patterns the ticket started with: a ticket must not narrow the list its own scan reads.
+    patterns = files.ticket_patterns(cwd, recorded, start_sha)
+    is_test = files.test_matcher(patterns)
+    status = git_paths(cwd, "diff", "--name-status", "--no-renames", start_sha)  # letter, path, letter, path
+    changes = dict(zip(status[1::2], status[::2], strict=True))
+    changes |= dict.fromkeys(git_paths(cwd, "ls-files", "--others", "--exclude-standard"), "A")
     flags: list[dict[str, Any]] = []
     for rel, kind in sorted(changes.items()):
-        snapshot = any(fnmatch(rel, p) for p in SNAPSHOTS)
+        flags.extend(_frozen_flags(cwd, start_sha, ticket, rel))  # before the test-file gates: RED named the file
+        snapshot = any(fnmatch(rel, p) for p in files.SNAPSHOTS)
         if snapshot:
             if kind in "MD":
                 flags.append(
@@ -269,6 +296,21 @@ def scan(cwd: Path, start_sha: str) -> list[dict[str, Any]]:
                     "detail": "no assertion in the file",
                 }
             )
+    # A config git never tracked (gitignored) has no HEAD copy to compare.
+    places = {"working tree": None} | (
+        {"HEAD": "HEAD"} if any(files.config_tracked(cwd, sha) for sha in (start_sha, "HEAD")) else {}
+    )
+    deltas = {place: _patterns_delta(files.test_patterns(cwd, sha), patterns) for place, sha in places.items()}
+    if any(deltas.values()):
+        changed = "; ".join(f"{place}: {delta}" for place, delta in deltas.items() if delta)
+        flags.append(
+            {
+                "kind": "patterns-changed",
+                "file": settings.CONFIG,
+                "detail": f"guard.testPatterns changed since the ticket started ({changed}); "
+                "the scan used the patterns the ticket started with",
+            }
+        )
     for index, flag in enumerate(flags, 1):
         flag["id"] = f"TS{index}"
     return flags
@@ -278,11 +320,20 @@ def tamper_scan(cwd: Path, reasons: dict[str, str], ticket: str | None = None) -
     ctx = context(cwd, ticket)
     if ctx["mode"] == "goal":
         reasons = {}  # the agent must not clear its own flags (answer 101); block the ticket instead
-    flags = scan(cwd, ctx["start_sha"])
+    patterns = files.ticket_patterns(cwd, ctx["patterns"], ctx["start_sha"]) or "default"
+    flags = scan(cwd, ctx["start_sha"], patterns, ctx["ticket"])
     for flag in flags:
         flag["reason"] = reasons.get(flag["id"])
     passed = all(f["reason"] for f in flags)
-    return evidence.append(cwd, ctx["ticket"], "tamper_scan", flags=flags, passed=passed, mode=ctx["mode"])
+    return evidence.append(
+        cwd,
+        ctx["ticket"],
+        "tamper_scan",
+        flags=flags,
+        passed=passed,
+        mode=ctx["mode"],
+        patterns=patterns,
+    )
 
 
 def _last(recs: list[dict[str, Any]], event: str, check: str | None = None) -> dict[str, Any] | None:
@@ -305,6 +356,8 @@ def summary(cwd: Path, ticket: str | None = None, accept_lost: bool = False) -> 
     else:
         unverified = " (not tied to the test files by name)" if red.get("test_link") == "unverified" else ""
         parts.append(f"RED `{red['command']}` exit {red['exit_code']}{unverified}")
+        if red.get("failed_tests") == "not checked":
+            parts.append("failed tests: not checked")
     if green is None or green["exit_code"] != 0 or green.get("tests_changed"):
         missing.append("GREEN: no passing GREEN record with the RED tests unchanged")
     else:

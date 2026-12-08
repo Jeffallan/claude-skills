@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 from typing import Any
@@ -91,16 +92,56 @@ DENY = (
 SETTLED = (*review.FINISHED, plan.BLOCKED)
 
 
+def _strings(cwd: Path, key: str) -> list[str]:
+    """A list-of-strings setting; a string would otherwise become one flag per character.
+
+    An empty value of any type is an empty list, as v0.5.4 read `false`, `0`, `{}` and `""`; for goal.allow
+    that drops the default rule.
+    """
+    value = settings.get(cwd, key)
+    if not value:
+        return []
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise GuardError(f"{key} must be a list of strings")
+    return value
+
+
+def _batch_size(cwd: Path, flag: int | None) -> int:
+    """`--batch-size`, else goal.batchSize; a size below 1 would slice a wrong or empty batch."""
+    name, size = ("--batch-size", flag) if flag is not None else ("goal.batchSize", settings.get(cwd, "goal.batchSize"))
+    try:
+        number = int(size)  # v0.5.4 read "2", 2.5 and true as numbers, so they still are
+    except (TypeError, ValueError):
+        number = 0
+    if number < 1:
+        raise GuardError(f"{name} must be a whole number of 1 or more, got {json.dumps(size)}")
+    return number
+
+
 def claude_args(cwd: Path) -> list[str]:
-    """Flags for every `claude -p` call; the variadic tool lists go last."""
+    """Flags for every `claude -p` call; the variadic tool lists go last. Warns on stderr about an unusual setting."""
     mode = settings.get(cwd, "goal.permissionMode")
     extra = settings.get(cwd, "goal.extraArgs") or []
     if not isinstance(mode, str):
         raise GuardError("goal.permissionMode must be a string")
     if not isinstance(extra, list) or not all(isinstance(a, str) for a in extra):
         raise GuardError("goal.extraArgs must be a list of strings")
-    rules = [*DENY, *(settings.get(cwd, "goal.deny") or [])]
-    allow = settings.get(cwd, "goal.allow") or []
+    if "--" in extra:
+        raise GuardError(
+            'goal.extraArgs must not contain "--": it ends the options, '
+            "so the deny rules after it would be read as prompt text"
+        )
+    rules = [*DENY, *_strings(cwd, "goal.deny")]
+    allow = _strings(cwd, "goal.allow")
+    # Both settings shipped unchecked in v0.5.4, so an unusual value is shown, not refused.
+    default = settings.DEFAULTS["goal.permissionMode"]
+    if mode != default:
+        print(
+            f"warning: goal.permissionMode is {json.dumps(mode)}, not the default {json.dumps(default)}",
+            file=sys.stderr,
+        )
+    if extra:
+        print(f"warning: goal.extraArgs is not empty: {json.dumps(extra)}", file=sys.stderr)
     return (
         ["--permission-mode", mode, *extra]
         + [arg for rule in rules for arg in ("--disallowedTools", rule)]
@@ -115,7 +156,18 @@ def kickoff(goal_prompt: str, tickets: list[str]) -> str:
         f"(tickets {', '.join(tickets)}), each Done or Blocked with its reason, and your latest message "
         "shows the evidence, or your latest message starts with BLOCKED: and names a spec-wide stop from <stops> "
         "in that file or a ticket-guard hook that reported it could not run (unreadable guard state, uv not found, or a hook error). Do only these tickets, in Execution Order, update the Completion Status table, "
-        "then stop. Read that file first, and again after any compaction."
+        "then stop. A check marked as needing a ticket outside this batch counts as skipped, and your final message names it as skipped. "
+        "Read that file first, and again after any compaction."
+    )
+
+
+def whole_kickoff(goal_prompt: str) -> str:
+    """The whole-spec kickoff, word for word the `**Whole spec**` line of references/specs/launch.md."""
+    return (
+        f"/goal Every condition in <done_when> in {goal_prompt} holds, with every ticket in that file Done or Blocked "
+        "with its reason, and your latest message shows the evidence, or your latest message starts with BLOCKED: and "
+        "names a spec-wide stop from <stops> in that file or a ticket-guard hook that reported it could not run "
+        "(unreadable guard state, uv not found, or a hook error). Read that file first, and again after any compaction."
     )
 
 
@@ -156,7 +208,8 @@ def report(plan_file: Path) -> str:
     return "\n".join(f"{k}:\n" + "\n".join(v) for k, v in groups.items() if v)
 
 
-def run_batches(cwd: Path, spec: str, batch_size: int | None = None, claude: str = "claude") -> int:
+def _spec_files(cwd: Path, spec: str, command: str) -> tuple[Path, str]:
+    """The spec's plan file and its goal prompt's path from the repository root."""
     spec_dir = settings.spec_dir(cwd, spec)
     plan_file, goal_file = (
         spec_dir / "implementation-plan.md",
@@ -164,13 +217,41 @@ def run_batches(cwd: Path, spec: str, batch_size: int | None = None, claude: str
     )
     for need in (plan_file, goal_file):
         if not need.is_file():
-            raise GuardError(f"run-batches needs {need}")
-    size = batch_size or int(settings.get(cwd, "goal.batchSize"))
-    goal_rel = goal_file.relative_to(top(cwd)).as_posix()
+            raise GuardError(f"{command} needs {need}")
+    return plan_file, goal_file.relative_to(top(cwd)).as_posix()
+
+
+def _remaining(plan_file: Path) -> list[str]:
+    """Tickets in Execution Order that are neither Done nor Blocked."""
+    state = _state(plan_file)
+    return [t for t in plan.execution_order(plan_file) if not _settled(state.get(t, ""))]
+
+
+def launch(cwd: Path, spec: str, batch: bool = False, batch_size: int | None = None, claude: str = "claude") -> str:
+    """The shell command that starts a goal run, with the flags `run_batches` passes, one flag per line."""
+    plan_file, goal_rel = _spec_files(cwd, spec, "launch")
+    prompt = whole_kickoff(goal_rel)
+    if batch:
+        size = _batch_size(cwd, batch_size)
+        remaining = _remaining(plan_file)
+        if not remaining:
+            raise GuardError("every ticket is Done or Blocked; there is no next batch to launch")
+        prompt = kickoff(goal_rel, remaining[:size])
+    lines = [[claude]]
+    for arg in claude_args(cwd):
+        if arg.startswith("-"):
+            lines.append([])
+        lines[-1].append(arg)
+    lines.append(["--", prompt])
+    return " \\\n  ".join(shlex.join(line) for line in lines)
+
+
+def run_batches(cwd: Path, spec: str, batch_size: int | None = None, claude: str = "claude") -> int:
+    plan_file, goal_rel = _spec_files(cwd, spec, "run-batches")
+    size = _batch_size(cwd, batch_size)
     deny, session = claude_args(cwd), None
     while True:
-        state = _state(plan_file)
-        remaining = [t for t in plan.execution_order(plan_file) if not _settled(state.get(t, ""))]
+        remaining = _remaining(plan_file)
         if not remaining:
             print("every ticket is Done or Blocked\n" + report(plan_file))
             if plan.commit(cwd, spec):

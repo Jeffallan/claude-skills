@@ -10,6 +10,8 @@ Each eval scores finished runs of a claude-skills workflow against the guarantee
 | [Common-ground](common-ground/EVAL.md) | One `common-ground` assumptions check: seeded false assumptions caught, no false flags, the right spec named, true ones held | `scripts/eval_common_ground_run.py` |
 | [spec:current and spec:diff](spec-current-diff/EVAL.md) | One `spec:current` run (its commits, the folded description, `docs/current-state.json`) and the `spec:diff` after it (assumptions, overlaps, changes, read-only) | `scripts/eval_spec_current_diff_run.py` |
 | [spec:complete docs](spec-complete-docs/EVAL.md) | One `spec:complete` run's docs duties: the system description sections and Change history row, and docs:verify's stale-claim flags | `scripts/eval_spec_complete_docs_run.py` |
+| [spec:create gate](spec-create-gate/EVAL.md) | One `spec:create` run's assumptions check: the committed `assumptions.md`, seeded conflicts, the owner's decisions, Readiness and the goal prompt; and, after a goal run, the assumption a ticket changed and the gate's refusal | `scripts/eval_spec_create_gate_run.py` |
+| [spec:triage advisory](spec-triage-advisory/EVAL.md) | One `spec:triage` run's advisory assumptions check: seeded conflicts flagged on their tickets, the tally line quoted, nothing written but the ticket links, the grouping finished | `scripts/eval_spec_triage_advisory_run.py` |
 
 ## Coverage
 
@@ -20,18 +22,18 @@ Every command the plugin ships (`plugin/commands/workflow-manifest.yaml`) and wh
 | `intake` | [Intake](intake/EVAL.md) | `eval_intake_run.py`, `eval_intake_accuracy.py`, `eval_intake_baseline.py` | `test-command-rules.sh`, `test-eval-intake.sh` | [intake-phase](../docs/workflow/intake-phase.md) |
 | `discovery:create` | [Discovery](discovery/EVAL.md) (routing, decisions) | `eval_discovery_run.py` | `test-command-rules.sh` | [discovery-create](../docs/workflow/discovery-create.md) |
 | `discovery:approve` | [Discovery](discovery/EVAL.md) (created and dropped tickets, topic status, synthesis, recorded decisions, goal guard) | `eval_discovery_run.py`, `eval_goal_guard.py` | `test-command-rules.sh` | [discovery-approve](../docs/workflow/discovery-approve.md) |
-| `spec:triage` | **gap**: only through the [Workflow](workflow/EVAL.md) run it starts | **gap** | `test-command-rules.sh` | [spec-triage](../docs/workflow/spec-triage.md) |
-| `spec:create` | **gap**: only through the [Workflow](workflow/EVAL.md) run its plan drives | **gap** | `test-command-rules.sh`, `test-launch-command.sh` | [spec-create](../docs/workflow/spec-create.md) |
+| `spec:triage` | [spec:triage advisory](spec-triage-advisory/EVAL.md) (the advisory assumptions check); the grouping itself only through the [Workflow](workflow/EVAL.md) run it starts | `eval_spec_triage_advisory_run.py` | `test-command-rules.sh` | [spec-triage](../docs/workflow/spec-triage.md) |
+| `spec:create` | [spec:create gate](spec-create-gate/EVAL.md) (the assumptions check); the plan itself only through the [Workflow](workflow/EVAL.md) run it drives | `eval_spec_create_gate_run.py` | `test-command-rules.sh`, `test-launch-command.sh` | [spec-create](../docs/workflow/spec-create.md) |
 | `spec:review` | [Workflow](workflow/EVAL.md) (`fix-tickets`) | `eval_workflow_run.py` | `test-command-rules.sh`, `test-review-wiring.sh` | [spec-review](../docs/workflow/spec-review.md) |
 | `spec:complete` | [spec:complete docs](spec-complete-docs/EVAL.md); [Workflow](workflow/EVAL.md) (ticket outcomes) | `eval_spec_complete_docs_run.py`, `eval_workflow_run.py` | `test-command-rules.sh` | [spec-complete](../docs/workflow/spec-complete.md) |
 | `spec:status` | **gap** | **gap** | `test-command-rules.sh`, `runtime/tests/test_guard_spec_status.py` | [spec-status](../docs/workflow/spec-status.md) |
 | `spec:current` | [spec:current and spec:diff](spec-current-diff/EVAL.md) | `eval_spec_current_diff_run.py` | `runtime/tests/test_guard_current_state.py` | [spec-current](../docs/workflow/spec-current.md) |
 | `spec:diff` | [spec:current and spec:diff](spec-current-diff/EVAL.md) | `eval_spec_current_diff_run.py` | `test-command-rules.sh` | [spec-diff](../docs/workflow/spec-diff.md) |
-| `ticket:execute` | [Workflow](workflow/EVAL.md) (`one-commit-per-ticket`, `red-before-green`) | `eval_workflow_run.py` | `test-command-rules.sh` | [ticket-execute](../docs/workflow/ticket-execute.md) |
+| `ticket:execute` | [Workflow](workflow/EVAL.md) (`one-commit-per-ticket`, `red-before-green`); [spec:create gate](spec-create-gate/EVAL.md) (`changed-recorded`, `changed-in-ticket-commit`) | `eval_workflow_run.py`, `eval_spec_create_gate_run.py` | `test-command-rules.sh` | [ticket-execute](../docs/workflow/ticket-execute.md) |
 | `ticket:complete` | [Workflow](workflow/EVAL.md) (`gold-outcomes`) | `eval_workflow_run.py` | `test-command-rules.sh` | [ticket-complete](../docs/workflow/ticket-complete.md) |
 | `common-ground` | [Common-ground](common-ground/EVAL.md) (the Spec Assumptions Check, unknowns, no spec edits, ground file, goal guard) | `eval_common_ground_run.py`, `eval_goal_guard.py` | `test-command-rules.sh` | [common-ground](../docs/workflow/common-ground.md) |
 
-Gaps: `spec:status` has no eval; `spec:triage` and `spec:create` are scored only by the outcome of the run they set up, so a bad grouping or plan shows as a failed ticket, not as its own check. `common-ground`'s Surface and Adjust modes have no eval. Scorers live in `scripts/`; smoke tests are in `scripts/` unless a path says otherwise.
+Gaps: `spec:status` has no eval; `spec:triage` is scored only by the outcome of the run it sets up, so a bad grouping shows as a failed ticket, not as its own check, and only its advisory assumptions check has its own eval. `spec:create`'s plan is scored the same indirect way, and only its assumptions gate has its own eval. `common-ground`'s Surface and Adjust modes have no eval. Scorers live in `scripts/`; smoke tests are in `scripts/` unless a path says otherwise.
 
 This repo holds the scorers, their tests and the check definitions. It never holds eval data: gold sets, run bundles, transcripts and scores describe real projects and stay in a private results repo.
 

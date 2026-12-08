@@ -24,13 +24,13 @@ Attended only. Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`. When
 guard gate <spec-name>
 ```
 
-It passes only when every blocking rollup row is `fixed-verified`, `wontfix` or `rejection-accepted`, every PR-feedback row is `fixed-verified` or carries a logged owner status, every ticket is Done, Already done, or Blocked and accepted, and every row of `review/docs-waivers.md` has the docs reviewer's ruling. Pending tickets fail it. The gate rules are in `${CLAUDE_PLUGIN_ROOT}/references/review/rollup.md`. Show its refusals and notes (tickets Blocked during a run, with their reasons, and Readiness-blocked tickets that never entered one).
+It passes only when every blocking rollup row is `fixed-verified`, `wontfix` or `rejection-accepted`, every PR-feedback row is `fixed-verified` or carries a logged owner status, every ticket is Done, Already done, or Blocked and accepted, every row under `## Changed during the run` in the spec's `assumptions.md` has an `accepted` owner decision, and every row of `review/docs-waivers.md` has the docs reviewer's ruling. Pending tickets fail it. An owner decision counts only while the row reads as it did when the owner ruled: a row changed since is refused with `<id>: changed after the owner ruled on it; rule on it again`. A `wontfix` survives a rebuilt rollup that keeps the finding's claim, tier and location. When a decision was recorded by an older version of the guard, the gate prints a `warning:` line and still passes; show the warning, and record the decision again on the owner's yes. The gate rules are in `${CLAUDE_PLUGIN_ROOT}/references/review/rollup.md`. Show its refusals and notes (tickets Blocked during a run, with their reasons, and Readiness-blocked tickets that never entered one).
 
 The gate reads owner decisions only from this repository's shared store under the common git directory (shared across worktrees; markers and evidence remain per worktree). On a separate clone other than the one where the owner decided, the owner first runs `guard decisions import <spec-name>` (attended only), which adds the records from the spec's committed `review/decisions.jsonl`. When the gate refuses a row that file would satisfy, its refusal says so.
 
 When a fix ticket's plan section says it delivers a Blocked ticket's work (`Delivers: <ticket>`), ask the owner whether that ticket is done; on yes, set its Completion Status row to Done with the note "delivered by <fix ticket>", so it closes with the others instead of staying open.
 
-For each other Blocked ticket, the owner either moves it out of the spec (a Proposed tracker changes entry, through `spec:create`) or accepts it: `guard decide <ticket> accepted --spec <spec-name>`. Never accept on the owner's behalf. Stop until the gate passes.
+For each other Blocked ticket, the owner either moves it out of the spec (a Proposed tracker changes entry, through `spec:create`) or accepts it: `guard decide <ticket> accepted --spec <spec-name>`. The command takes a ticket only while its row is Blocked, and the acceptance is bound to the row's Notes cell, so a reason edited afterwards needs the owner's ruling again. Never accept on the owner's behalf. Stop until the gate passes.
 
 ## Step 2: Completion commit
 
@@ -74,8 +74,8 @@ Otherwise, through the code-host adapter, each write raising the shared "ask" pr
 ## Step 5: PR feedback round
 
 1. `read-pr-feedback`. Only comments from accounts with write access or requested reviewers become findings; show the rest and never ticket them.
-2. Write `review/pr-feedback-<round>.md` in the row format of `${CLAUDE_PLUGIN_ROOT}/references/review/rollup.md` (ID `P1`, `P2`, ...; Location, Claim linked to the thread, Status `open`).
-3. Ask the owner, one finding at a time, with `AskUserQuestion`: fix (typed behavior or refactor), won't fix (draft a reply), or question (draft a reply). Record the non-fix statuses only through the runtime:
+2. Write `review/pr-feedback-<round>.md` in the row format of `${CLAUDE_PLUGIN_ROOT}/references/review/rollup.md` (ID `P1`, `P2`, ...; Location, Claim linked to the thread, Status `open`). Each round numbers from `P1`: a row is identified by its round and its ID, so `P1` in round 1 and `P1` in round 2 are two rows.
+3. Ask the owner, one finding at a time, with `AskUserQuestion`: fix (typed behavior or refactor), won't fix (draft a reply), or question (draft a reply). `guard decide` refuses an id the spec does not hold and binds the decision to the row's ID, Location and Claim, so item 2's file must hold the row first. To decide an ID that several rounds hold, run `guard decide <P-id> <status> --spec <spec-name> --round <round>`; without the flag the command refuses and names the rounds. Record the non-fix statuses only through the runtime:
 
    ```bash
    guard decide <P-id> wontfix --spec <spec-name>
@@ -86,7 +86,7 @@ Otherwise, through the code-host adapter, each write raising the shared "ask" pr
 5. When the spec already sits in `completed/`, move it back: `mkdir -p <specsRoot>/todo && git mv <specsRoot>/completed/<spec-name> <specsRoot>/todo/<spec-name>` and refresh the index. Text tracker: `reopen` the tickets Step 2 closed, restoring the statuses its commit body recorded.
 6. Add each fix as a Pending ticket (`<spec-name>-fb<round>-<n>`) to the plan, write a fresh `goal-prompt.md` from `${CLAUDE_PLUGIN_ROOT}/references/specs/templates/goal-prompt.md`, marking each check a fix ticket creates `(needs <ticket> Done)`, run `guard decisions export <spec-name>`, and commit the move, the feedback file, `review/decisions.jsonl`, the plan and the prompt together: `docs(<spec-name>): PR feedback round <round>`. That commit is the fix round's start SHA.
 7. Post approved replies and resolve their threads (`reply-resolve`), only on the owner's yes.
-8. Print the launch commands from `${CLAUDE_PLUGIN_ROOT}/references/specs/launch.md`, and tell the owner to run the follow-up `spec:review` and `spec:complete` in a fresh session without the goal flags. After the fixes, `spec:review` rechecks the fix rows until each is `fixed-verified`, and the next `spec:complete` run pushes them to the same PR.
+8. Run `guard launch <spec-name>` and `guard launch <spec-name> --batch`, print each command's output unchanged with any `warning:` line the guard printed, and tell the owner to run the follow-up `spec:review` and `spec:complete` in a fresh session without the goal flags. After the fixes, `spec:review` rechecks the fix rows until each is `fixed-verified`, and the next `spec:complete` run pushes them to the same PR.
 
 ## Step 6: Merge
 

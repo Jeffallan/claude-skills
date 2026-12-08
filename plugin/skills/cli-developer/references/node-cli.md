@@ -207,7 +207,7 @@ await doWork();
 spinner.succeed('Done!');
 
 // Update text
-const spinner = ora('Starting...').start();
+spinner.start('Starting...');
 spinner.text = 'Processing...';
 await process();
 spinner.text = 'Finalizing...';

@@ -37,7 +37,7 @@ Use these only when the official server does not fit, mainly for Jira or Conflue
 **mcp-atlassian (sooperset)** - Python, the most complete community option, and the only one here with Server/DC support. Published on PyPI as `mcp-atlassian` and as a Docker image:
 ```bash
 # Run without installing (recommended)
-uvx mcp-atlassian --help
+uvx --from mcp-atlassian==0.24.8 mcp-atlassian --help
 
 # Or install
 uv tool install mcp-atlassian
@@ -210,7 +210,7 @@ Each server names its tools differently. The examples in `jira-queries.md`, `con
 claude mcp list
 
 # sooperset: confirm it starts and sees its environment
-uvx mcp-atlassian --help
+uvx --from mcp-atlassian==0.24.8 mcp-atlassian --help
 env | grep -E "^(JIRA|CONFLUENCE)_" | sed 's/=.*/=***/'
 ```
 
@@ -222,10 +222,27 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
 async function testConnection(): Promise<void> {
+  const serverEnv: Record<string, string | undefined> = {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    JIRA_URL: process.env.JIRA_URL,
+    JIRA_USERNAME: process.env.JIRA_USERNAME,
+    JIRA_API_TOKEN: process.env.JIRA_API_TOKEN,
+    JIRA_PERSONAL_TOKEN: process.env.JIRA_PERSONAL_TOKEN,
+    CONFLUENCE_URL: process.env.CONFLUENCE_URL,
+    CONFLUENCE_USERNAME: process.env.CONFLUENCE_USERNAME,
+    CONFLUENCE_API_TOKEN: process.env.CONFLUENCE_API_TOKEN,
+    CONFLUENCE_PERSONAL_TOKEN: process.env.CONFLUENCE_PERSONAL_TOKEN,
+    READ_ONLY_MODE: "true",
+  };
+  const env = Object.fromEntries(
+    Object.entries(serverEnv).filter(([, value]) => value !== undefined)
+  ) as Record<string, string>;
+
   const transport = new StdioClientTransport({
     command: "uvx",
-    args: ["mcp-atlassian"],
-    env: process.env as Record<string, string>,
+    args: ["--from", "mcp-atlassian==0.24.8", "mcp-atlassian"],
+    env,
   });
 
   const client = new Client(

@@ -11,6 +11,8 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://www.typescriptlang.org/docs/
+  baseline: "TypeScript 5.0"
   related-skills: fullstack-guardian, api-designer
 ---
 
@@ -30,6 +32,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://www.typescriptlang.org/docs/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Advanced Types | `references/advanced-types.md` | Generics, conditional types, mapped types, template literals |
 | Type Guards | `references/type-guards.md` | Type narrowing, discriminated unions, assertion functions |
 | Utility Types | `references/utility-types.md` | Partial, Pick, Omit, Record, custom utilities |

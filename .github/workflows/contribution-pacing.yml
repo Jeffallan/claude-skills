@@ -1,0 +1,82 @@
+name: Contribution pacing
+
+# Keeps the review queue workable. It never checks out or runs contributed code:
+# it reads the event and the GitHub API only, so a fork cannot influence it.
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+  issues:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: pacing-${{ github.event.sender.login }}
+  cancel-in-progress: false
+
+jobs:
+  pace:
+    # Collaborators and bots (Dependabot, the handbook app, the weekly baseline check) are exempt.
+    if: >-
+      github.event.sender.type != 'Bot' &&
+      !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+        github.event.pull_request.author_association || github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Apply the pacing rules
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KIND: ${{ github.event_name }}
+          AUTHOR: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
+          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          # Passed through the environment, never pasted into the script: the body is untrusted text.
+          BODY: ${{ github.event.pull_request.body }}
+          MAX_OPEN_PRS: "3"
+          MAX_ISSUES_PER_DAY: "3"
+          DRY_RUN: ""
+        run: |
+          set -euo pipefail
+          guide="See [CONTRIBUTING.md](https://github.com/$GH_REPO/blob/main/CONTRIBUTING.md)."
+
+          close() { # close <pr|issue> <comment>
+            echo "closing $1 #$NUMBER by $AUTHOR"
+            if [ -n "$DRY_RUN" ]; then printf '%s\n' "$2"; return; fi
+            gh "$1" comment "$NUMBER" --body "$2"
+            if [ "$1" = pr ]; then gh pr close "$NUMBER"; else gh issue close "$NUMBER" --reason "not planned"; fi
+          }
+
+          if [ "$KIND" = issues ]; then
+            since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+            count=$(gh issue list --author "$AUTHOR" --state all --limit 100 --search "created:>=$since" --json number --jq length)
+            echo "$AUTHOR opened $count issue(s) in the last 24 hours (limit $MAX_ISSUES_PER_DAY)"
+            if [ "$count" -gt "$MAX_ISSUES_PER_DAY" ]; then
+              close issue "Thanks for the report, @$AUTHOR. This repository accepts at most $MAX_ISSUES_PER_DAY new issues per person in 24 hours, so maintainers can read each one, and this is number $count. I am closing it automatically; nothing is wrong with the report itself.
+
+          Two ways forward: add this to one of your open issues when it is the same kind of defect (one issue per defect type, listing every file), or reopen it tomorrow. $guide"
+            fi
+            exit 0
+          fi
+
+          # A pull request that says it fixes an issue someone else is assigned to.
+          for issue in $(printf '%s' "$BODY" | grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#[0-9]+' | grep -oE '[0-9]+$' | sort -u); do
+            assignees=$(gh issue view "$issue" --json assignees --jq '[.assignees[].login] | join(" ")' 2>/dev/null || true)
+            if [ -n "$assignees" ] && ! printf ' %s ' "$assignees" | grep -qiF " $AUTHOR "; then
+              close pr "Thanks, @$AUTHOR. This pull request says it fixes #$issue, which is assigned to someone else ($assignees), so that work is already taken. I am closing it automatically to avoid duplicate effort.
+
+          Please pick an issue nobody is assigned to, or ask on #$issue first. $guide"
+              exit 0
+            fi
+          done
+
+          count=$(gh pr list --author "$AUTHOR" --state open --limit 100 --json number --jq length)
+          echo "$AUTHOR has $count open pull request(s) (limit $MAX_OPEN_PRS)"
+          if [ "$count" -gt "$MAX_OPEN_PRS" ]; then
+            close pr "Thanks, @$AUTHOR. This repository reviews at most $MAX_OPEN_PRS open pull requests per contributor at a time, and this is number $count. I am closing it automatically; it is not a judgment of the change.
+
+          Reopen it once one of your open pull requests is merged or closed. Small fixes of the same kind are welcome as one pull request (one per defect type, not one per file). $guide"
+          fi

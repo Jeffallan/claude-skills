@@ -407,3 +407,29 @@ builder.Services.AddDbContext<AppDbContext>((sp, options) =>
 | Bulk delete | `.ExecuteDeleteAsync()` | .NET 7+ |
 | Compiled query | `EF.CompileAsyncQuery()` | Reusable queries |
 | Soft delete | Query filter | `HasQueryFilter()` |
+
+## EF Core 11 Additions for `net11.0`
+
+EF Core 11 requires .NET 11. Use `FullJoin` when the relational provider supports `FULL JOIN`, and `MaxByAsync` or `MinByAsync` when the provider can translate the query:
+
+```csharp
+var results = await context.Customers
+    .FullJoin(
+        context.Orders,
+        customer => customer.Id,
+        order => order.CustomerId,
+        (customer, order) => new { Customer = customer, Order = order })
+    .ToListAsync();
+
+var blogWithMostPosts = await context.Blogs
+    .MaxByAsync(blog => blog.Posts.Count());
+```
+
+Indexes and keys can use scalar properties nested in non-collection complex types:
+
+```csharp
+modelBuilder.Entity<Customer>()
+    .HasIndex(customer => customer.Address.PostalCode);
+```
+
+Verify provider-specific translation and migration behavior instead of assuming every database supports the same SQL.

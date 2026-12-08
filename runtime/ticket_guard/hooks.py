@@ -11,7 +11,7 @@ from typing import Any
 
 from ticket_guard import evidence, marker, runs, settings
 from ticket_guard.errors import GuardError
-from ticket_guard.gitutil import common_guard_dir, git, guard_dir, top
+from ticket_guard.gitutil import common_guard_dir, git, git_bytes, guard_dir, top
 from ticket_guard.specstatus import default_branch
 
 EDIT_TOOLS = {
@@ -120,6 +120,12 @@ def _frozen_by(cwd: Path, ticket: str, rel: str) -> str | None:
     red = runs.latest(recs, "red")
     if red is not None and rel in red["test_files"]:
         return ticket
+    return earlier_owner(cwd, ticket, rel)
+
+
+def earlier_owner(cwd: Path, ticket: str, rel: str) -> str | None:
+    """The earlier ticket that froze `rel` on this branch; of several, the one whose RED is latest."""
+    found: list[tuple[str, str]] = []
     for owner in (t for t in evidence.tickets(cwd) if t != ticket):
         recs = evidence.current(cwd, owner)
         red = runs.latest(recs, "red")
@@ -127,8 +133,48 @@ def _frozen_by(cwd: Path, ticket: str, rel: str) -> str | None:
             continue
         start = next((r.get("start_sha") for r in recs if r["event"] == "marker_start"), None)
         if _on_this_branch(cwd, start):
-            return owner
+            found.append((red.get("at", ""), owner))
+    return max(found)[1] if found else None
+
+
+def lost_line(cwd: Path, start_sha: str, rel: str, text: str | None) -> tuple[int, str] | None:
+    """The first line of `rel` as the ticket's start SHA holds it that `text` no longer has in order.
+
+    The start SHA is the recorded version: a ticket starts on a clean tree, so it holds what every earlier
+    ticket committed. Adding lines anywhere keeps every recorded line in order; None means only that happened.
+    `text` None (a deleted file, or an edit whose result can't be worked out) keeps no line.
+    """
+    # Split on "\n" only, as git does: `splitlines` also breaks on a form feed, which no language reads as a new line.
+    old = git_bytes(cwd, "show", f"{start_sha}:{rel}", check=False).decode("utf-8", errors="replace").split("\n")
+    new = iter([line.rstrip() for line in (text or "").split("\n")])
+    for number, line in enumerate(old, 1):
+        # Blank lines and trailing spaces are not held. `in` consumes `new` up to the match, so order is kept.
+        if line.strip() and line.rstrip() not in new:
+            return number, line.strip()
     return None
+
+
+def on_disk(cwd: Path, rel: str) -> str | None:
+    """The working file's text, None when it is gone. Bytes, not `read_text`: that turns a lone CR into a new line."""
+    path = top(cwd) / rel
+    return path.read_bytes().decode("utf-8", errors="replace") if path.is_file() else None
+
+
+def _result(cwd: Path, rel: str, payload: dict[str, Any]) -> str | None:
+    """The file's text after the edit the payload describes, or None when it can't be worked out."""
+    tool, given = payload.get("tool_name"), payload.get("tool_input") or {}
+    if tool == "Write":
+        return given["content"] if isinstance(given.get("content"), str) else None
+    text = on_disk(cwd, rel)
+    edits = given.get("edits") if tool == "MultiEdit" else [given] if tool == "Edit" else None
+    if not isinstance(edits, list) or text is None:
+        return None
+    for item in edits:
+        old, new = (item.get("old_string"), item.get("new_string")) if isinstance(item, dict) else (None, None)
+        if not isinstance(old, str) or not isinstance(new, str) or not old or old not in text:
+            return None
+        text = text.replace(old, new) if item.get("replace_all") else text.replace(old, new, 1)
+    return text
 
 
 def _edit_target(payload: dict[str, Any]) -> tuple[Path, dict[str, Any], str] | None:
@@ -152,6 +198,8 @@ def post_tool_use(payload: dict[str, Any]) -> str | None:
     owner = _frozen_by(cwd, ticket, rel)
     if owner is None:
         return None
+    if owner != ticket and lost_line(cwd, data["start_sha"], rel, on_disk(cwd, rel)) is None:
+        return None  # a later ticket only added lines: no amendment
     tool = payload.get("tool_name")
     evidence.append(cwd, ticket, "amendment_applied", file=rel, tool=tool, owner_ticket=owner)
     if owner != ticket:
@@ -194,19 +242,23 @@ def pre_tool_use(payload: dict[str, Any]) -> str | None:
         return None
     where = f"marker {marker.path(cwd)}; if it is stale, clear it with `{CLEAR}`"
     if owner != ticket:
+        lost = lost_line(cwd, data["start_sha"], rel, _result(cwd, rel, payload))
+        if lost is None:
+            return None
+        what = (
+            f"{rel} is frozen after RED for earlier ticket {owner}: this edit changes or removes "
+            f"line {lost[0]} of its recorded tests (`{lost[1]}`)."
+        )
         if goal:
             return _decision(
                 "deny",
-                f"{rel} is frozen after RED for earlier ticket {owner}. Never weaken a test to get a pass; "
+                f"{what} A later ticket may only add lines. Never weaken a test to get a pass; "
                 f"if it contradicts the spec, block ticket {ticket} with `guard block`. ({where})",
             )
         tool = payload.get("tool_name")
         evidence.append(cwd, ticket, "amendment_requested", file=rel, tool=tool, owner_ticket=owner)
         evidence.append(cwd, owner, "amendment_requested", file=rel, tool=tool, from_ticket=ticket)
-        return _decision(
-            "ask",
-            f"{rel} is frozen after RED for earlier ticket {owner}. Approve only as a deliberate test amendment. ({where})",
-        )
+        return _decision("ask", f"{what} Approve only as a deliberate test amendment. ({where})")
     if goal:
         return _decision(
             "deny",

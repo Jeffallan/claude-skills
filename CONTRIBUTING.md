@@ -2,91 +2,137 @@
 
 ## How to Contribute
 
-### Reporting Issues
-- Use GitHub Issues to report bugs or suggest features
-- Check existing issues before creating a new one
-- Provide detailed information:
-  - Steps to reproduce (for bugs)
-  - Expected vs actual behavior
-  - Claude Code version
-  - Relevant error messages or logs
+People and AI agents both contribute here, and the same rules apply whether you write a change yourself or an agent writes it for you. Find your change in the table below, then read [Pacing](#pacing) and the section for your lane.
 
-### Suggesting New Skills
-When suggesting a new skill:
-1. Explain the use case and target audience
-2. Describe what the skill should do
-3. List relevant technologies/frameworks
-4. Provide examples of when it would be triggered
+### Which lane your change is in
 
-### Adding Supported Agents
-To add a new agent that implements the Agent Skills specification, see the [Supported Agents guide](docs/SUPPORTED_AGENTS.md#submit-a-new-agent) for submission instructions and PR template.
+Work is split into two lanes. Lane 1 is open to everyone. Lane 2 is maintainer work.
 
-### Submitting Changes
+| What you want to change | Lane | What to do first |
+|-------------------------|------|------------------|
+| Markdown under `plugin/skills/`: a wrong code example, an outdated API, a broken link, a missing section | [Lane 1](#lane-1-skill-fixes) | For a small correction, open a pull request that describes the defect. For anything larger, open an issue and wait for a reply. |
+| A skill's `baseline` version | [Lane 1](#lane-1-skill-fixes) | Read [Baselines](#baselines). A new upstream release is no reason to raise it. |
+| `runtime/`, `scripts/`, `plugin/commands/`, `plugin/references/`, `plugin/agents/`, `plugin/hooks/`, or the docs that describe them | [Lane 2](#lane-2-runtime-and-workflow-changes) | Open an issue that describes the problem and wait for the maintainer. Do not send code first. |
+| A new skill | See [Suggesting new skills](#suggesting-new-skills) | Open a New Skill issue and wait for a reply. |
+| The list of supported agents | See [Adding supported agents](#adding-supported-agents) | Follow the Supported Agents guide. |
+| Anything else | Ask first | Open an issue and ask before you start. |
 
-#### 1. Fork and Clone
-```bash
-# Fork on GitHub, then:
-git clone https://github.com/jeffallan/claude-skills.git
-cd claude-skills
-```
+### Pacing
 
-#### 2. Create a Branch
-```bash
-git checkout -b feature/your-feature-name
-# or
-git checkout -b fix/your-bug-fix
-```
+A person reads every issue and pull request, so the repository limits how fast they arrive.
 
-#### 3. Make Your Changes
+- At most 3 open pull requests per contributor. A fourth is closed until one of the others is merged or closed. You can reopen it then.
+- At most 3 new issues per person in 24 hours. Further ones are closed. Reopen them the next day, or add them to an issue you already have open.
+- One issue and one pull request per defect type, not per file. Ten wrong code-fence languages are one issue and one pull request that lists all ten files.
+- No pull request for an issue assigned to someone else, because that work is taken. Pick an unassigned issue, or ask on the issue first.
 
-**For New Skills:**
-```bash
-# Create skill directory
-mkdir -p plugin/skills/my-new-skill
+A workflow (`.github/workflows/contribution-pacing.yml`) applies the two limits and the assigned-issue rule automatically to everyone who is not a collaborator. It comments and closes. Nothing is deleted, and a closed item can be reopened later.
 
-# Create SKILL.md following the structure below
-```
+### Lane 1: skill fixes
 
-#### 4. Test Your Changes
-```bash
-# Copy skills to test location
-cp -r plugin/skills/* ~/.claude/skills/
+Lane 1 covers corrections to the Markdown under `plugin/skills/`: a wrong code example, an outdated API, a broken link, a missing section. Anyone can send these.
 
-# Restart Claude Code and test
-# Verify your skill activates correctly
-# Test all examples in the SKILL.md
-```
+#### Issues
 
-#### 4.5. Validate Your Skill
+- A small correction needs no separate issue. Describe the defect in the pull request.
+- For anything larger, open an issue and wait for a reply before you start. The reply tells you whether the change fits, before you spend time on it.
+- Group by defect type. If the same defect is in ten files, open one issue that lists all ten.
 
-Run skill-linter to catch issues before CI:
+An issue for a skill fix names four things:
 
-```bash
-uvx skill-linter@0.5.1 check --skill your-skill-name
-```
+1. The file and lines.
+2. The defect.
+3. How to tell it is fixed, written as "done when ...".
+4. The checks to run: `uvx skill-linter@0.5.1 check --skill <name>` and `make validate`.
 
-#### 5. Commit Your Changes
-```bash
-git add .
-git commit -m "Add: My New Skill for XYZ framework"
-```
+#### Pull requests
 
-**Commit Message Format:**
-- `Add:` for new features/skills
-- `Fix:` for bug fixes
-- `Update:` for improvements to existing content
-- `Docs:` for documentation changes
-- `Refactor:` for code restructuring
+- Send one pull request per defect type, listing every file it changes.
+- Do not open a pull request for an issue assigned to someone else. Pick an unassigned issue, or ask on the issue first.
+- Run both checks from the list above before you submit. [Submitting a pull request](#submitting-a-pull-request) has the full steps.
 
-#### 6. Push and Create Pull Request
-```bash
-git push origin feature/your-feature-name
-```
+#### AI tools
 
-Then create a Pull Request on GitHub with:
-- Clear title describing the change
-- Description of what changed and why
-- Any relevant issue numbers (e.g., "Fixes #123")
+If an AI tool wrote or helped write the change, name the tool in the pull request description.
+
+Verify what the tool produced before you submit, because an example can read well and still be wrong. Either run the example, or check it against the upstream documentation (most skills link theirs in `metadata.upstream-docs`). Say in the description which of the two you did.
+
+#### Baselines
+
+A skill's `baseline`, under `metadata` in its frontmatter, is the oldest version the skill's examples are written for. It is a floor, and a new upstream release is no reason to move it.
+
+Raise a baseline only in one of these cases:
+
+- The current floor is out of upstream support, or will be within 90 days.
+- The skill's examples need a newer version to run.
+
+A pull request that raises a baseline must:
+
+- List the upstream breaking changes between the old floor and the new one.
+- Say which examples were changed and which were confirmed unaffected.
+- Set the new floor to the oldest supported version the examples work on.
+
+### Lane 2: runtime and workflow changes
+
+Lane 2 covers changes to `runtime/`, `scripts/`, `plugin/commands/`, `plugin/references/`, `plugin/agents/`, `plugin/hooks/` and the docs that describe them. This is maintainer work.
+
+The maintainer plans this work as specs. A spec is a parent issue labelled `spec`, with its tickets as sub-issues, each one assigned. Those issues are not open for outside pull requests.
+
+To propose a change in this lane:
+
+1. Open an issue that describes the problem. For a bug, give the steps to reproduce it, what you expected, what happened, your Claude Code version, and any error messages or logs.
+2. Wait for the maintainer. Do not send code first.
+
+Never include a rebuilt `plugin/runtime/guard.pyz` in a pull request. That archive is built only from reviewed source in this repository.
+
+### Suggesting new skills
+
+Check the existing skills for overlap first, then open an issue with the New Skill template and wait for a reply before you write the skill. The issue should give:
+
+1. The use case and who the skill is for.
+2. What the skill should do.
+3. The technologies or frameworks it covers.
+4. Examples of prompts that should trigger it.
+
+[Skill Writing Guidelines](#skill-writing-guidelines) describes the structure a new skill must follow.
+
+### Adding supported agents
+
+To add an agent that implements the Agent Skills specification, follow the [Supported Agents guide](docs/SUPPORTED_AGENTS.md#submit-a-new-agent). It lists what the pull request must contain and gives a description template.
+
+### Submitting a pull request
+
+1. Fork the repository on GitHub, then clone your fork and create a branch:
+
+   ```bash
+   git clone https://github.com/<your-username>/claude-skills.git
+   cd claude-skills
+   git checkout -b fix/short-description
+   ```
+
+2. Make the change. Keep it to one defect type.
+
+3. Try it in Claude Code. [Local Skill Development](docs/local_skill_development.md) shows how to load your working copy.
+
+4. Run the checks. Both need [uv](https://docs.astral.sh/uv/). `make validate` must report 0 errors.
+
+   ```bash
+   uvx skill-linter@0.5.1 check --skill <name>
+   make validate
+   ```
+
+5. Push the branch and open a pull request. The description says:
+   - What changed and why, with every file listed.
+   - The issue it fixes, if there is one (for example "Fixes #123").
+   - Which AI tool wrote or helped write the change, if any.
+   - How you verified it: you ran the example, or you checked it against the upstream documentation.
+
+### What happens to your contribution
+
+- Every external issue and pull request gets the `gratitude` label, whatever its outcome.
+- Pull requests are squash-merged with a subject of the form `type(scope): title (#N)`, for example `fix(react-expert): correct the useActionState example (#123)`.
+- The maintainer records each merge in the changelog, so you do not need to edit `CHANGELOG.md`.
+- Contributors, issue reporters included, are credited by handle in the release notes.
 
 ## Linting & Formatting
 
@@ -321,13 +367,7 @@ function goodExample() {
 
 ### Framework Version Requirements
 
-Keep examples current with latest stable versions:
-- **React**: 19+ (Server Components, use() hook, form actions)
-- **Python**: 3.11+ (X | None syntax, match/case)
-- **FastAPI/Pydantic**: V2 (field_validator, Annotated pattern)
-- **Django**: 5.0+ (async views, async ORM)
-- **TypeScript**: 5.x (satisfies operator, const type parameters)
-- **Node.js**: 20+ LTS
+Write examples for the version in the skill's `metadata.baseline`. That version is a floor, and a new upstream release is no reason to move it. [Baselines](#baselines) says when to raise it.
 
 ### Testing Your Skill
 
@@ -383,6 +423,6 @@ Instances of abusive, harassing, or otherwise unacceptable behavior may be repor
 
 Contributors will be recognized in:
 - [GitHub contributors page](https://github.com/Jeffallan/claude-skills/graphs/contributors)
-- Release notes for significant contributions
+- Release notes, by handle, issue reporters included
 
 

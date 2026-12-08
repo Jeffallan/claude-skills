@@ -1,3 +1,7 @@
+---
+example-citations:
+  - path::symbol
+---
 # Workflow Commands Reference
 
 The workflow commands take a group of tickets from your tracker to a reviewed, merged pull request. Specs live as markdown next to your code. Tickets stay in Jira, GitHub Issues, GitHub Projects, Linear or text files in the repo, and each tracker is reached through its own adapter.
@@ -92,9 +96,10 @@ Discovery is optional. Use it when there are no tickets yet, or when `spec:triag
 1. It refuses to start while the spec's predecessor (`After:`) hasn't merged, unless you override, and rebases the branch when it has.
 2. It sends `code-reader` agents to map the code: `spec-miner` always; `architecture-designer`, `security-reviewer` and `api-designer` when the spec touches their area; `code-documenter` for the docs each ticket will affect when the docs root holds docs.
 3. It writes `overview.md` with the Readiness table first. Each ticket is Ready, Blocked (a question, a decision, or not enough detail) or Already done, and Already done needs commit evidence from `git log --grep`, `git grep` or `git merge-base`. Questions you can answer now go through Feature Forge. You can ask for a challenge pass with `the-fool`.
-4. After you approve the overview, it writes `implementation-plan.md` (only Ready tickets, each with a `Skill:` line and a RED check) and `goal-prompt.md`, and commits all three.
+4. After you approve the overview, it writes `implementation-plan.md` (only Ready tickets, each with a `Skill:` line, a RED check and a `Proved:` line). For a ticket that gets a new test, a `test-writer` agent showed the test failing and then passing with a throwaway implementation, in a temporary worktree it discarded; a `stand-in` or `refactor` ticket records `Proved: not applicable`, and a test that needs files a fresh worktree lacks records `Proved: not run` with the reason.
 5. It makes a few planning writes in the tracker, each behind a permission prompt: links, a comment naming the spec files, an appended plan section, story points. Anything bigger waits in the plan's Proposed tracker changes.
-6. It prints the two launch commands for a goal run and proposes the "ask" permission rules for your shared settings, which go in the plan commit on your yes.
+6. It proposes the "ask" permission rules for your shared settings, writes `goal-prompt.md`, runs `guard plan-check` on the plan and, once that prints `plan consistent`, commits everything in one commit: the spec files with the `assumptions.md` its assumptions check wrote before you saw the overview, `INDEX.md`, the settings change you approved, a `guard.testPatterns` change and any text-ticket edits.
+7. It prints the two launch commands for a goal run, as `guard launch` builds them.
 
 ## Tickets
 
@@ -122,11 +127,11 @@ Neither ticket command writes to the tracker or moves a ticket's status. A ticke
 2. A panel of `reviewer` agents reads the diff without commit messages: `code-reviewer` and `test-master` always, plus `security-reviewer`, `architecture-designer`, `api-designer`, `secure-code-guardian` and the stack skill when the diff touches their area, and `code-documenter` for the docs when the project has them. Each one writes its own file.
 3. Each blocking or warning finding goes to a fresh, blind `verifier` agent. It sees the claim, the code and the ticket's acceptance criteria, but not who raised it, the tier or the reasoning. It returns confirmed, rejected or unresolved, with proof. The verifiers start together, and the command waits for their reports without scheduling a fallback.
 4. `guard rollup` builds `review/rollup.md`, including each verifier's token and minute cost.
-5. You decide what to fix. Won't-fix and accepted rejections are recorded with `guard decide`, and `guard decide <row> revoke` withdraws one, which you do before a decided row becomes a fix. Fixes become new tickets in the plan, each typed `test` (a defect, with its own failing test), `test-gap` (correct code missing a test), `stand-in` (docs or configuration) or `refactor` (suite green before and after, tests untouched), with a fresh goal prompt. A later `spec:review` rechecks them.
+5. You decide what to fix. Won't-fix and accepted rejections are recorded with `guard decide <row> <status> --spec <spec-name>`, and `guard decide <row> revoke --spec <spec-name>` withdraws one, which you do before a decided row becomes a fix. Fixes become new tickets in the plan, each typed `test` (a defect, with its own failing test), `test-gap` (correct code missing a test), `stand-in` (docs or configuration) or `refactor` (suite green before and after, tests untouched), with a fresh goal prompt. A later `spec:review` rechecks them.
 
 **`spec:complete <spec-name>`** finishes the spec, and you can rerun it at any point. It is the only command that closes tickets. See the [spec:complete page](workflow/spec-complete.md) for the full PR loop. In short:
 
-1. **Gate:** `guard gate` passes only when every blocking finding is fixed and verified or decided, every PR-feedback row is closed, and every ticket is Done, Already done, or Blocked and accepted by you.
+1. **Gate:** `guard gate` passes only when every blocking finding is fixed and verified or decided, every PR-feedback row is closed, every ticket is Done, Already done, or Blocked and accepted by you, and every assumption a run changed has your `accepted` decision.
 2. **Completion commit:** before the PR, one commit writes the completion report, moves the spec to `completed/`, and carries the system description and docs updates you approve. Its `docs:verify` step checks the root `README` and `docs/` for claims the spec's diff made stale (the names it changed, and absolute statements such as "no credentials exist" in docs about the components it touched), saves a `| Doc | Claim | Verdict | Evidence |` table (holds, stale or unknown) in `review/docs-verify.md`, and fixes each stale claim only on your yes.
 3. **PR:** it pushes the branch and opens or reuses the PR. The body says `Closes #N` only for Done and Already done GitHub tickets.
 4. **Feedback:** comments from people with write access become numbered findings. You mark each as fix, won't fix or question. Fixes go through the ticket commands, and replies are posted only when you approve them.
@@ -135,7 +140,7 @@ Neither ticket command writes to the tracker or moves a ticket's status. A ticke
 
 ## Current state and assumptions
 
-**`spec:current`** says what is true now. The `architect` agent checks `docs/system-description.md` against the code and the specs completed since its last update, and proposes changes for you to approve. Then `guard current-state` compiles `docs/current-state.json`: every component with its status (`wired`, `built, not wired`, `planned`), the open findings and the docs that have drifted from the code, each row naming its source. The report lists all three, plus any description changes you skipped.
+**`spec:current`** says what is true now. The `architect` agent checks `docs/system-description.md` against the code and the specs completed since its last update (or the code changed since then, when there are none), and proposes changes for you to approve. Then `guard current-state` compiles `docs/current-state.json`: every component with its status (`wired`, `built, not wired`, `planned`), the open findings and the docs that have drifted from the code, each row naming its source. The report lists all three, plus any description changes you skipped.
 
 **`spec:diff [spec ...]`** shows what changes if the given specs land, in that order (every outstanding spec when you name none): the current component diagram beside the target, a table per spec, the overlaps where two specs touch one component or one removes what another needs, and the assumptions each spec makes about the current system. It writes nothing.
 
@@ -149,18 +154,18 @@ Long or parallel work runs in the plugin's agents. Each one is defined by the ki
 |-------|------|------------|
 | `code-reader` | Reads code and returns facts cited as `path::symbol`; never writes | `intake`, `discovery:create`, `discovery:approve`, `spec:triage`, `spec:create`, `spec:diff`, `spec:complete`, `ticket:execute`, `common-ground` |
 | `doc-writer` | Writes one doc from a procedure and audits it against the code | `intake` |
-| `test-writer` | Writes characterization tests and proves they run | `intake` |
+| `test-writer` | Writes characterization tests and proves they run; for a plan, proves each planned test can pass | `intake`, `spec:create` |
 | `security-prober` | Runs the authorization and OWASP test procedures | `intake` |
 | `architect` | Component, status and data-flow views | `intake`, `spec:current`, `spec:diff` |
 | `reviewer` | One review pass over a spec diff, into its own review file | `spec:review` |
 | `verifier` | Decides whether one finding is real, in a scratch worktree | `spec:review` |
-| `assumption-checker` | Checks spec assumptions against the current state; never writes | `common-ground` |
+| `assumption-checker` | Checks spec assumptions against the current state; never writes | `common-ground`, `spec:create`, `spec:triage` |
 
-Agents never commit, and only one writing agent runs at a time, except `intake`'s three testing writers, which write separate test trees at once. Independent read-only agents start in one message so they run together; the command reviews each writer's diff and commits it. Agents can't ask you anything, so every question stays in the command. During ticket work no agent writes: `ticket:execute` and `ticket:complete` keep every edit in the main session, where the guard's hooks apply.
+Agents never commit, and only one writing agent runs at a time, except `intake`'s three testing writers, which write separate test trees at once, and `spec:create`'s test writers, each in a temporary worktree it discards. Independent read-only agents start in one message so they run together; the command reviews each writer's diff and commits it. Agents can't ask you anything, so every question stays in the command. During ticket work no agent writes: `ticket:execute` and `ticket:complete` keep every edit in the main session, where the guard's hooks apply.
 
 ## Goal runs
 
-A goal run works through a spec's tickets without you. `spec:create` prints two launch commands for the same `goal-prompt.md`:
+A goal run works through a spec's tickets without you. `spec:create` prints two launch commands for the same `goal-prompt.md`, and `guard launch <spec-name>` (with `--batch` for the second) prints them again:
 
 - **Whole spec:** one run across compactions.
 - **Next batch:** the next few tickets (`goal.batchSize`, default 3), then stop. For headless runs, `guard run-batches <spec-name>` loops batches in one session and compacts between them.
@@ -175,7 +180,7 @@ Each launch command starts a new session with `--disallowedTools` for every writ
 | `discovery:create` | Topic folder | None | Commits on a small topic branch when you ask |
 | `discovery:approve` | `synthesis.md` when research ran, the topic file; a topic with no tickets moves to `completed/` and `INDEX.md` is refreshed | Creates tickets | Commits on the topic's branch, never the default branch |
 | `spec:triage` | Text-ticket edits only | Groups, links, `Spec:` lines, blocked-by | Creates `spec/<spec-name>` |
-| `spec:create` | The three spec files, `INDEX.md` | Links, a comment, an appended plan, points | Commits on the spec branch |
+| `spec:create` | The four spec files (`assumptions.md` among them), `INDEX.md`; `guard.testPatterns` in `.claude/workflow-config.json` when it was unset; the "ask" rules in `.claude/settings.json` on your yes | Links, a comment, an appended plan, points | Commits on the spec branch |
 | `ticket:execute` | Code and tests (uncommitted) | None | None |
 | `ticket:complete` | Plan row | None | One commit per ticket |
 | `spec:review` | `review/`, fix tickets | None | Commits on the spec branch |

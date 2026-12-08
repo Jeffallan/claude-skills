@@ -11,6 +11,7 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
+  upstream-docs: https://shopify.dev/docs
   related-skills: react-expert, graphql-architect, api-designer
 ---
 
@@ -32,6 +33,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://shopify.dev/docs | An API or behaviour not covered here; read the docs for the version the project pins |
 | Liquid Templating | `references/liquid-templating.md` | Theme development, template customization |
 | Storefront API | `references/storefront-api.md` | Headless commerce, Hydrogen, custom frontends |
 | App Development | `references/app-development.md` | Building Shopify apps, OAuth, webhooks |

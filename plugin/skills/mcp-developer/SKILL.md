@@ -11,6 +11,7 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
+  upstream-docs: https://modelcontextprotocol.io/
   related-skills: fastapi-expert, typescript-pro, security-reviewer, devops-engineer
 ---
 
@@ -33,6 +34,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://modelcontextprotocol.io/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Protocol | `references/protocol.md` | Message types, lifecycle, JSON-RPC 2.0 |
 | TypeScript SDK | `references/typescript-sdk.md` | Building servers/clients in Node.js |
 | Python SDK | `references/python-sdk.md` | Building servers/clients in Python |

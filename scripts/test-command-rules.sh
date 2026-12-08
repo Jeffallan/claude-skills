@@ -188,7 +188,21 @@ assert_contains "$REF/intake/procedures/testing-authorization.md" "skips with an
 echo "command text agrees with itself"
 assert_not_contains "$CMD/spec/create.md" "No tracker write outside Step 6" "spec:create's rules name Step 5, where its tracker writes are"
 assert_contains "$CMD/spec/create.md" "No tracker write outside Step 5" "spec:create keeps tracker writes in Step 5"
+assert_contains "$CMD/spec/create.md" 'Run `guard launch <spec-name>` and `guard launch <spec-name> --batch`, and print each command'"'"'s output unchanged' "spec:create prints the guard's launch commands"
+assert_not_contains "$CMD/spec/create.md" "Print, filled in from" "spec:create fills no launch template by hand"
+for name in review complete; do
+    assert_contains "$CMD/spec/$name.md" 'Run `guard launch <spec-name>` and `guard launch <spec-name> --batch`, print each command'"'"'s output unchanged with any `warning:` line the guard printed' "spec:$name prints the guard's launch commands and its warnings"
+    assert_not_contains "$CMD/spec/$name.md" "Print the launch commands from" "spec:$name fills no launch command in by hand"
+done
+assert_contains "$CMD/spec/create.md" '7. When `.claude/workflow-config.json` has no `guard.testPatterns`, run `guard test-files`' "spec:create shows the matched test files while no patterns are set"
+assert_contains "$CMD/spec/create.md" 'one `--set` for each pattern on the `explicit:` line' "spec:create writes the confirmed defaults as explicit patterns"
 if grep -qE '[^ ] 1\. Read `\.claude/workflow-config\.json`' "$CMD/spec/create.md"; then fail "spec:create's Setup list starts on its own line"; else pass "spec:create's Setup list starts on its own line"; fi
+# #524: spec:create checks the plan before it commits it
+plan_step=$(sed -n '/^## Step 6: Goal prompt and commit$/,/^## Step 7/p' "$CMD/spec/create.md")
+check_line=$(printf '%s\n' "$plan_step" | grep -nF 'Run `guard plan-check <spec-name>`' | head -1 | cut -d: -f1 || true)
+commit_line=$(printf '%s\n' "$plan_step" | grep -nF 'docs(<spec-name>): plan the spec' | head -1 | cut -d: -f1 || true)
+if [ -n "$check_line" ] && [ -n "$commit_line" ] && [ "$check_line" -lt "$commit_line" ]; then pass "spec:create runs guard plan-check before the plan commit"; else fail "spec:create runs guard plan-check before the plan commit"; fi
+if printf '%s\n' "$plan_step" | grep -qF "Never commit a plan that fails it"; then pass "spec:create refuses to commit a plan that fails plan-check"; else fail "spec:create refuses to commit a plan that fails plan-check"; fi
 step6=$(sed -n '/^## Step 6: Owner triage$/,/^## Recheck$/p' "$CMD/spec/review.md")
 for s in "confirmed, unresolved or rejected" "fix (one of the four types below)" "for a rejected row, accept the rejection"; do
     if printf '%s\n' "$step6" | grep -qF "$s"; then pass "spec:review triage asks about every row the gate can block on ($s)"; else fail "spec:review triage asks about every row the gate can block on ($s)"; fi
@@ -284,6 +298,29 @@ for s in "\`verified:\`" "git rev-parse --short HEAD" "guard docs-check"; do
     if printf '%s\n' "$cur2" | grep -qF -- "$s"; then pass "spec:current Step 2 bumps verified: ($s)"; else fail "spec:current Step 2 bumps verified: ($s)"; fi
 done
 assert_contains "$PLUGIN/../docs/workflow/spec-current.md" "\`verified:\`" "the spec:current page says the fold moves verified:"
+if printf '%s\n' "$cur2" | grep -qF -- "does not block it"; then pass "spec:current Step 2: a docs-check row for another doc does not block the commit"; else fail "spec:current Step 2: a docs-check row for another doc does not block the commit"; fi
+assert_contains "$PLUGIN/../docs/workflow/spec-current.md" "does not block it" "the spec:current page says a docs-check row for another doc does not block the commit"
+assert_contains "$REF/intake/rules.md" "example-citations" "rules.md documents the example-citations frontmatter key"
+
+echo "spec:current states the steps its first real run had to work out (#511)"
+PAGE="$PLUGIN/../docs/workflow/spec-current.md"
+PROC="$REF/intake/procedures/create-system-description.md"
+for s in "\`**Last updated:**\`" "guard current-state --check"; do
+    if printf '%s\n' "$cur2" | grep -qF -- "$s"; then pass "spec:current Step 2 moves the Last updated line ($s)"; else fail "spec:current Step 2 moves the Last updated line ($s)"; fi
+done
+assert_contains "$PAGE" "\`**Last updated:**\`" "the spec:current page says the fold moves the Last updated line"
+for s in "No completed spec is missing from the Change history" "fold the code changes since <sha> into the system description"; do
+    if printf '%s\n' "$cur2" | grep -qF -- "$s"; then pass "spec:current Step 2 covers a run with no newly completed spec ($s)"; else fail "spec:current Step 2 covers a run with no newly completed spec ($s)"; fi
+done
+phase3=$(sed -n '/^### Phase 3: Plan the pass$/,/^### Phase 4: Write$/p' "$PROC")
+case "$phase3" in *"No completed spec is missing from the Change history"*) pass "create-system-description's incremental pass covers code changes with no new spec" ;; *) fail "create-system-description's incremental pass covers code changes with no new spec" ;; esac
+assert_contains "$PAGE" "no spec was completed since the last run" "the spec:current page covers a run with no newly completed spec"
+for skill in $(sed -n '/^## Skills to load$/,/^## Workflow$/p' "$PROC" | grep -oE '^- \*\*`fullstack-dev-skills:[a-z-]+' | grep -oE 'fullstack-dev-skills:[a-z-]+'); do
+    if printf '%s\n' "$cur2" | grep -qF -- "$skill"; then pass "spec:current's architect brief names $skill"; else fail "spec:current's architect brief names $skill"; fi
+done
+assert_not_contains "$CMD/spec/current.md" "| Component | Status | Source |" "spec:current's report has no Source column that repeats one value"
+assert_contains "$CMD/spec/current.md" "| Component | Status | Wired by |" "spec:current's report gives each component's call path"
+assert_contains "$PAGE" "the call path that wires it" "the spec:current page says the report gives each component's call path"
 
 echo "docs:verify also checks a doc's absolute statements against the diff"
 verify=$(sed -n '/^## Step 2: Completion commit$/,/^## Step 3: PR$/p' "$CMD/spec/complete.md" | grep -F '**Docs verify (`docs:verify`)**' || true)
@@ -310,6 +347,33 @@ while IFS= read -r line; do
     f=${line%%:*}
     case "$line" in *'git status --short'*) pass "$(basename "$f") guard prints git status after BLOCKED" ;; *) fail "$(basename "$f") guard prints git status after BLOCKED" ;; esac
 done < <(grep -rn 'needs the owner`' "$PLUGIN/commands")
+
+echo "a plan names the test files that hold each ticket's RED check"
+TPL="$REF/specs/templates/implementation-plan.md"
+if grep -A1 -F -- '**RED:** <the failing test' "$TPL" | grep -qF -- '**RED files:** <repo paths, comma separated> | none'; then pass "the plan template has a RED files line directly under RED"; else fail "the plan template has a RED files line directly under RED"; fi
+assert_contains "$TPL" "\`none\` is only for \`stand-in\` and \`refactor\` tickets" "the plan template keeps none for stand-in and refactor tickets"
+assert_contains "$CMD/ticket/execute.md" "its \`RED files:\` line" "ticket:execute requires the RED files line and writes its tests there"
+assert_contains "$CMD/spec/create.md" "a \`RED files:\` line" "spec:create writes a RED files line in each section"
+
+echo "the verify commands are timed at planning (#529)"
+assert_contains "$CMD/spec/create.md" 'run `guard rerun --spec <spec-name>` once' "spec:create times the verify commands with the spec-level rerun"
+assert_contains "$CMD/spec/create.md" 'Report its `total:` line to the owner and repeat a `warning:` line word for word' "spec:create reports the verify total and repeats the slow warning"
+assert_contains "$PLUGIN/../docs/TRACKER_SETUP.md" "They run at least twice per ticket (after the passing run, and in the clean re-run before the commit), so a slow suite belongs in the goal prompt's final check" "the setup guide says verify runs at least twice per ticket"
+
+echo "spec:create proves each planned test can pass, in a worktree the agent discards"
+create4=$(sed -n '/^## Step 4: Plan$/,/^## Step 5: Planning writes$/p' "$CMD/spec/create.md")
+create_rules=$(sed -n '/^## Rules$/,$p' "$CMD/spec/create.md")
+for s in "fullstack-dev-skills:test-writer" "isolation: worktree" "Keep the failing lines" "smallest implementation that makes them pass" "keep the passing line" "\`git status --short\` is empty" "on its \`Proved:\` line" "Blocked: decision" "Proved: not applicable (<type>)"; do
+    case "$create4" in *"$s"*) pass "spec:create Step 4 names $s" ;; *) fail "spec:create Step 4 names $s" ;; esac
+done
+case "$create4" in *"(they only read)"*) fail "spec:create Step 4 no longer says every planning agent only reads" ;; *) pass "spec:create Step 4 no longer says every planning agent only reads" ;; esac
+case "$create_rules" in *"inside a temporary worktree it discards"*) pass "spec:create's rules let a subagent write only in a worktree it discards" ;; *) fail "spec:create's rules let a subagent write only in a worktree it discards" ;; esac
+assert_not_contains "$CMD/spec/create.md" "Subagents read and return text" "spec:create's rules no longer say subagents only read"
+assert_contains "$REF/specs/templates/implementation-plan.md" "**Proved:** failed <n of m> before, passed <m of m> with a throwaway implementation" "the plan template carries the Proved line"
+assert_contains "$PLUGIN/agents/test-writer.md" "report that \`git status --short\` is empty" "test-writer restores its worktree before it reports"
+assert_contains "$PLUGIN/../docs/workflow/spec-create.md" "passing with a throwaway implementation" "the spec:create page explains the proof"
+assert_contains "$PLUGIN/../docs/WORKFLOW_COMMANDS.md" "| \`intake\`, \`spec:create\` |" "the agents table lists spec:create as a test-writer caller"
+
 
 echo ""
 echo "Results: $PASS passed, $FAIL failed"

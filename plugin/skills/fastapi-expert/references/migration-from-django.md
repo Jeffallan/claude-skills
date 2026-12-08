@@ -792,7 +792,7 @@ async def test_list_posts(client, auth_headers, db_session):
 
 Run Django and FastAPI side-by-side, migrating endpoints incrementally.
 
-```python
+```nginx
 # Nginx routing config
 location /api/v2/ {
     proxy_pass http://fastapi:8000;

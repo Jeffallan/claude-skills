@@ -500,7 +500,7 @@ with DAG(
 
 ### Modern Flow-Based Pipeline
 
-```python
+````python
 from prefect import flow, task, get_run_logger
 from prefect.artifacts import create_markdown_artifact
 from prefect.tasks import task_input_hash
@@ -705,7 +705,7 @@ if __name__ == "__main__":
     )
 
     deployment.apply()
-```
+````
 
 ---
 

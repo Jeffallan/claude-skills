@@ -1,0 +1,30 @@
+{
+  "tracker": "github-issues",
+  "specsRoot": "docs/specs",
+  "github": {
+    "repo": "Jeffallan/claude-skills"
+  },
+  "codeHost": {
+    "type": "github"
+  },
+  "verify": [
+    "make guard-check",
+    "make validate",
+    "make guard-test",
+    "make scripts-test",
+    "for s in scripts/test-*.sh; do [ \"$s\" = scripts/test-eval-intake.sh ] || [ \"$s\" = scripts/test-launch-command.sh ] || bash \"$s\" >/dev/null 2>&1 || { echo \"FAILED $s\"; exit 1; }; done"
+  ],
+  "goal": {
+    "extraArgs": [
+      "--plugin-dir",
+      "plugin"
+    ]
+  },
+  "guard": {
+    "testPatterns": [
+      "runtime/tests/*",
+      "scripts/tests/*",
+      "scripts/test-*.sh"
+    ]
+  }
+}

@@ -21,7 +21,7 @@ The text after `/goal` is the condition the goal evaluator checks after every tu
 **Next batch**, the next N tickets that are neither Done nor Blocked, in Execution Order. N is `goal.batchSize` in `.claude/workflow-config.json`, default 3. The line names the batch's tickets:
 
 ```
-/goal Every condition in <done_when> in <specsRoot>/todo/<spec-name>/goal-prompt.md holds for the next batch (tickets <T1>, <T2>, <T3>), each Done or Blocked with its reason, and your latest message shows the evidence, or your latest message starts with BLOCKED: and names a spec-wide stop from <stops> in that file or a ticket-guard hook that reported it could not run (unreadable guard state, uv not found, or a hook error). Do only these tickets, in Execution Order, update the Completion Status table, then stop. Read that file first, and again after any compaction.
+/goal Every condition in <done_when> in <specsRoot>/todo/<spec-name>/goal-prompt.md holds for the next batch (tickets <T1>, <T2>, <T3>), each Done or Blocked with its reason, and your latest message shows the evidence, or your latest message starts with BLOCKED: and names a spec-wide stop from <stops> in that file or a ticket-guard hook that reported it could not run (unreadable guard state, uv not found, or a hook error). Do only these tickets, in Execution Order, update the Completion Status table, then stop. A check marked as needing a ticket outside this batch counts as skipped, and your final message names it as skipped. Read that file first, and again after any compaction.
 ```
 
 After a batch, the owner runs `/compact` and launches the next batch in the same session (`claude --resume <session> ...`), or starts a fresh session the same way; `ticket:execute` re-claims the marker either way. Claude cannot run `/compact` on itself.
@@ -51,7 +51,7 @@ Every launch also carries `--allowedTools 'Skill(fullstack-dev-skills:ticket-gua
 
 ## The launch commands
 
-`spec:create` prints both, filled in, and the owner picks one per run. When the project signs commits, launch from a shell where signing works (`ssh-add -l` lists the key): a new tmux window may not inherit `SSH_AUTH_SOCK`, and every commit in the run then fails or goes unsigned. `--allowedTools` and `--disallowedTools` each take a list of values, so without the `--` before the prompt they swallow it as one more rule and the session starts with no prompt. A launched session serves its run and nothing after it: start attended follow-up work in a fresh session without these flags.
+`spec:create` prints both by running `guard launch <spec-name>` and `guard launch <spec-name> --batch`, which build each command from the flags `guard run-batches` passes, and the owner picks one per run. The example below shows the shape of that output; never fill it in by hand. When the project signs commits, launch from a shell where signing works (`ssh-add -l` lists the key): a new tmux window may not inherit `SSH_AUTH_SOCK`, and every commit in the run then fails or goes unsigned. `--allowedTools` and `--disallowedTools` each take a list of values, so without the `--` before the prompt they swallow it as one more rule and the session starts with no prompt. A launched session serves its run and nothing after it: start attended follow-up work in a fresh session without these flags.
 
 ```bash
 # Whole spec
@@ -101,6 +101,8 @@ claude \
 ```
 
 **Headless batches:** `guard run-batches <spec-name>` runs the next-batch goal with the same deny set and allow rule (it adds `goal.deny` and `goal.allow` itself), with `--permission-mode` from `goal.permissionMode` (default `auto`; a headless session without one has every edit refused) and any `goal.extraArgs` such as `--plugin-dir`, judges each batch by its final message and the plan, compacts in the same session, repeats until every ticket is Done or Blocked, and runs `guard commit-plan` at the end. `--batch-size N` overrides `goal.batchSize`.
+
+**Settings the guard checks:** `guard launch` and `guard run-batches` refuse these settings, each with one line that names it: a `goal.deny` or `goal.allow` that is neither empty nor a list of strings, a batch size below 1 from `--batch-size` or `goal.batchSize`, a `goal.batchSize` that is no number (one that reads as a number is rounded down; `guard launch` reads the batch size only with `--batch`), and a `goal.extraArgs` entry that is exactly `--`. Both print a `warning:` line on stderr when `goal.permissionMode` is not `auto` and another when `goal.extraArgs` is not empty, each with the setting's value, so the owner sees that the command differs from the example above. The command on stdout stays the same and can still be pasted.
 
 ## Shared ask rules
 
@@ -190,4 +192,4 @@ Judge every run by its final message, never by its exit status. A headless goal 
 
 ## Blocked rows left uncommitted
 
-`guard block` commits the Blocked row on its own, as `docs(<spec-name>): record Blocked rows in the plan`, once no ticket holds the marker, so the row never lands in another ticket's commit. It leaves the row uncommitted only when another ticket is in progress or other files are dirty. A whole-spec run commits what's left in its `<final_report>` step with `guard commit-plan <spec-name>`. When a run ended before that step, `spec:review` runs the same command first. The batch runner does it after its last batch.
+`guard block` commits the Blocked row on its own, as `docs(<spec-name>): record Blocked rows in the plan`, once no ticket holds the marker, so the row never lands in another ticket's commit. The same commit carries the spec's `assumptions.md` when the blocked ticket had added a row to it. It leaves the row uncommitted only when another ticket is in progress or other files are dirty. A whole-spec run commits what's left in its `<final_report>` step with `guard commit-plan <spec-name>`. That command refuses, and commits nothing, when `assumptions.md` is deleted or lacks a changed-assumption row that HEAD has. When a run ended before that step, `spec:review` runs the same command first. The batch runner does it after its last batch.

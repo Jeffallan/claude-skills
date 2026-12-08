@@ -1,29 +1,33 @@
 # Livewire Components
 
+These examples target **Livewire 3**, with components in the `App\Livewire` namespace. Livewire 2 forms do not apply.
+
 ## Component Patterns
 
 ```php
-namespace App\Http\Livewire;
+namespace App\Livewire;
 
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Livewire\WithFileUploads;
 use App\Models\Post;
 
 class PostList extends Component
 {
-    use WithPagination, WithFileUploads;
+    use WithPagination;
 
+    private const SORTABLE = ['title', 'created_at'];
+
+    #[Url(except: '')]
     public string $search = '';
-    public string $sortBy = 'created_at';
-    public string $sortDirection = 'desc';
-    public ?int $categoryId = null;
 
-    protected $queryString = [
-        'search' => ['except' => ''],
-        'sortBy' => ['except' => 'created_at'],
-        'categoryId' => ['except' => null],
-    ];
+    #[Url(except: 'created_at')]
+    public string $sortBy = 'created_at';
+
+    public string $sortDirection = 'desc';
+
+    #[Url]
+    public ?int $categoryId = null;
 
     public function updatingSearch(): void
     {
@@ -42,11 +46,15 @@ class PostList extends Component
 
     public function render()
     {
+        // The browser can set any public property, so check both before they reach the query
+        $sortBy = in_array($this->sortBy, self::SORTABLE, true) ? $this->sortBy : 'created_at';
+        $sortDirection = $this->sortDirection === 'asc' ? 'asc' : 'desc';
+
         return view('livewire.post-list', [
             'posts' => Post::query()
                 ->when($this->search, fn($q) => $q->where('title', 'like', "%{$this->search}%"))
                 ->when($this->categoryId, fn($q) => $q->where('category_id', $this->categoryId))
-                ->orderBy($this->sortBy, $this->sortDirection)
+                ->orderBy($sortBy, $sortDirection)
                 ->paginate(10),
         ]);
     }
@@ -57,16 +65,16 @@ class PostList extends Component
 
 ```blade
 <div>
-    {{-- Search --}}
+    {{-- Search: .live syncs as the user types, debounced --}}
     <input
         type="text"
-        wire:model.debounce.300ms="search"
+        wire:model.live.debounce.300ms="search"
         placeholder="Search posts..."
         class="form-input"
     >
 
-    {{-- Filter by category --}}
-    <select wire:model="categoryId">
+    {{-- Filter by category: .live syncs on every change --}}
+    <select wire:model.live="categoryId">
         <option value="">All Categories</option>
         @foreach($categories as $category)
             <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -114,7 +122,7 @@ class PostList extends Component
 ## Form Component
 
 ```php
-namespace App\Http\Livewire;
+namespace App\Livewire;
 
 use Livewire\Component;
 use App\Models\Post;
@@ -187,13 +195,14 @@ class PostForm extends Component
 ## Form Template
 
 ```blade
-<form wire:submit.prevent="save">
-    {{-- Title --}}
+{{-- wire:submit prevents the default submit in Livewire 3 --}}
+<form wire:submit="save">
+    {{-- Title: .blur syncs on blur, so updated() validates each field as the user leaves it --}}
     <div>
         <label for="title">Title</label>
         <input
             type="text"
-            wire:model.defer="title"
+            wire:model.blur="title"
             id="title"
             class="@error('title') border-red-500 @enderror"
         >
@@ -206,7 +215,7 @@ class PostForm extends Component
     <div>
         <label for="content">Content</label>
         <textarea
-            wire:model.defer="content"
+            wire:model.blur="content"
             id="content"
             class="@error('content') border-red-500 @enderror"
         ></textarea>
@@ -278,7 +287,8 @@ class PostForm extends Component
         'title' => 'required|min:3|unique:posts,title',
     ];
 
-    // Real-time validation
+    // Real-time validation: runs when a property syncs, so pair it with
+    // wire:model.blur or wire:model.live (plain wire:model syncs only on the next action)
     public function updated($propertyName): void
     {
         $this->validateOnly($propertyName);
@@ -301,38 +311,41 @@ class PostForm extends Component
 ## Events
 
 ```php
-// Emit event
+use Livewire\Attributes\On;
+
+// Dispatch event
 class PostList extends Component
 {
     public function deletePost($postId): void
     {
         Post::find($postId)->delete();
 
-        $this->emit('postDeleted', $postId);
+        $this->dispatch('post-deleted', postId: $postId);
     }
 }
 
 // Listen to event
 class PostStats extends Component
 {
-    protected $listeners = ['postDeleted' => 'updateStats'];
-
+    #[On('post-deleted')]
     public function updateStats($postId): void
     {
         // Update statistics
     }
 }
 
-// Emit to specific component
-$this->emitTo('post-stats', 'refresh');
+// Dispatch to a specific component
+$this->dispatch('refresh')->to(PostStats::class);
 
-// Emit to parent/children
-$this->emitUp('saved');
-$this->emitSelf('refresh');
+// Dispatch to this component only
+$this->dispatch('refresh')->self();
 
-// Browser events
-$this->dispatchBrowserEvent('post-saved', ['id' => $post->id]);
+// Browser events: every dispatched event also reaches the browser,
+// with the named parameters in event.detail
+$this->dispatch('post-saved', id: $post->id);
 ```
+
+Livewire 3 has one `dispatch()` for component and browser events, replacing Livewire 2's `emit`, `emitTo`, `emitSelf` and `dispatchBrowserEvent`. Livewire 2's `emitUp` has no direct replacement: dispatch a regular event and listen for it in the parent with `#[On]`, or call a parent method from the child's template with `$parent`, as in `wire:click="$parent.save()"`.
 
 ## Listen to Browser Events
 
@@ -364,7 +377,7 @@ window.addEventListener('post-saved', event => {
     Status: {{ $status }}
 </div>
 
-{{-- Keep polling until condition --}}
+{{-- Keep polling while the tab is in the background --}}
 <div wire:poll.keep-alive.2s>
     <!-- content -->
 </div>
@@ -477,13 +490,13 @@ class PostForm extends Component
 
 ## Performance Tips
 
-1. **Use wire:model.defer** - Batch updates on form submit
-2. **Lazy load components** - Use wire:init for heavy operations
+1. **Keep wire:model deferred** - Plain wire:model syncs on the next action; add .live only where needed
+2. **Lazy load components** - Use the lazy attribute or #[Lazy] for heavy components
 3. **Cache computed properties** - Use #[Computed] attribute
 4. **Disable polling when hidden** - Use wire:poll.visible
 5. **Optimize queries** - Eager load relationships
 6. **Use wire:key** - Prevent re-rendering entire lists
-7. **Debounce input** - Use wire:model.debounce
+7. **Debounce input** - Use wire:model.live.debounce
 8. **Use pagination** - Don't load all records at once
 
 ```php

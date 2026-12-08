@@ -24,8 +24,8 @@ clinic doctor --visualize-only PID.clinic-doctor
 
 ### Built-in Node.js Profiler
 
-```javascript
-// Start profiling
+```bash
+# Start profiling
 node --prof app.js
 
 # Process the output

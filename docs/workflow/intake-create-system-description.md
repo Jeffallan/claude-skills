@@ -29,7 +29,7 @@ Each later run reads the description's Change history and folds in only the comp
 
 `spec:diff` shows where the outstanding specs take the architecture; it prints the plan and writes no page.
 
-`spec:complete` keeps the description current one spec at a time: in its completion commit, before the PR opens, it proposes updates for the finished spec and applies the ones the owner approves. `spec:current` runs this procedure's rerun path through the `architect` agent to fold in anything still missing, then compiles `docs/current-state.json` from it.
+`spec:complete` keeps the description current one spec at a time: in its completion commit, before the PR opens, it proposes updates for the finished spec and applies the ones the owner approves. `spec:current` runs this procedure's rerun path through the `architect` agent to fold in anything still missing, or the code changes when no spec is missing, then compiles `docs/current-state.json` from it.
 
 ## Next steps
 

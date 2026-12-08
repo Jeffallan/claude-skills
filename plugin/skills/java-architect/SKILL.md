@@ -11,6 +11,8 @@ metadata:
   role: architect
   scope: implementation
   output-format: code
+  upstream-docs: https://docs.oracle.com/en/java/javase/
+  baseline: "Java 21, Spring Boot 3.x"
   related-skills: fullstack-guardian, api-designer, devops-engineer, database-optimizer
 ---
 
@@ -33,6 +35,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://docs.oracle.com/en/java/javase/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Spring Boot | `references/spring-boot-setup.md` | Project setup, configuration, starters |
 | Reactive | `references/reactive-webflux.md` | WebFlux, Project Reactor, R2DBC |
 | Data Access | `references/jpa-optimization.md` | JPA, Hibernate, query tuning |

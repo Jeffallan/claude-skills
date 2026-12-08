@@ -11,7 +11,9 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
-  related-skills: fullstack-guardian, django-expert, test-master, flask-expert
+  upstream-docs: https://fastapi.tiangolo.com/
+  baseline: "FastAPI 0.165, Pydantic V2"
+  related-skills: fullstack-guardian, django-expert, test-master, flask-expert, legacy-modernizer
 ---
 
 # FastAPI Expert
@@ -146,6 +148,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://fastapi.tiangolo.com/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Pydantic V2 | `references/pydantic-v2.md` | Creating schemas, validation, model_config |
 | SQLAlchemy | `references/async-sqlalchemy.md` | Async database, models, CRUD operations |
 | Endpoints | `references/endpoints-routing.md` | APIRouter, dependencies, routing |

@@ -11,6 +11,7 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
+  upstream-docs: https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/
   related-skills: mcp-developer, api-designer, security-reviewer
 ---
 
@@ -42,6 +43,7 @@ Load detailed guidance based on context:
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
+| Official docs | https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/ | An API or behaviour not covered here; read the docs for the version the project pins |
 | Server Setup | `references/mcp-server-setup.md` | Installation, choosing servers, configuration |
 | Jira Operations | `references/jira-queries.md` | JQL syntax, issue CRUD, sprints, boards, issue linking |
 | Confluence Ops | `references/confluence-operations.md` | CQL search, page creation, spaces, comments |

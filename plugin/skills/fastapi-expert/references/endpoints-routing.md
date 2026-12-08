@@ -117,14 +117,14 @@ app.include_router(posts.router, prefix="/api/v1")
 from fastapi import Response
 
 @router.get("/", response_model=list[UserOut], response_model_exclude_unset=True)
-async def list_users(...) -> list[User]:
+async def list_users() -> list[User]:
     ...
 
 @router.get("/{id}", responses={
     200: {"model": UserOut},
     404: {"description": "User not found"},
 })
-async def get_user(...) -> User:
+async def get_user(id: int) -> User:
     ...
 ```
 

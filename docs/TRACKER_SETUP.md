@@ -31,7 +31,7 @@ Every workflow command reads `.claude/workflow-config.json` first. Only the bloc
 | `docsRoot` | Where the project's docs live; tickets must keep the docs here current | `docs` |
 | `status.pullRequests` | Whether `spec:status` shows each spec's pull request | On for GitHub projects, off otherwise |
 | `setup` | Commands that prepare a fresh checkout, such as `npm ci`, run before the checks in a clean copy | None |
-| `verify` | Commands every ticket and goal run must pass | The plan's own checks |
+| `verify` | Commands every ticket and goal run must pass. They run at least twice per ticket (after the passing run, and in the clean re-run before the commit), so a slow suite belongs in the goal prompt's final check | The plan's own checks |
 | `triage.staleDays` | Days without an update before `spec:triage` flags a ticket | 30 |
 | `triage.warnAboveTickets` | Spec size that triggers a split suggestion | 10 |
 | `goal.batchSize` | Tickets per next-batch run | 3 |
@@ -41,7 +41,8 @@ Every workflow command reads `.claude/workflow-config.json` first. Only the bloc
 | `goal.allow` | Tools allowed on every headless batch call; a list replaces the default | The `ticket-guard` skill |
 | `guard.markerWarnHours` | Age at which an abandoned ticket marker is reported | 24 |
 | `guard.greenFailLimit` | Failed test re-runs the goal-mode Stop hook allows before letting the stop through | 3 |
-| `guard.testPatterns` | Glob patterns for test files, if your project doesn't follow the usual names | Common conventions |
+| `guard.verifyWarnSeconds` | Total seconds of your `verify` commands above which `guard rerun` prints a warning; it never fails the run | 90 |
+| `guard.testPatterns` | Glob patterns for test files, if your project doesn't follow the usual names. A list of non-empty strings; anything else is refused when a ticket starts. `spec:create` asks once, while the key is unset, and writes what you confirm | Common conventions |
 
 ### Naming gotcha: what counts as a test
 
@@ -52,7 +53,7 @@ Out of the box, the ticket guard treats a file as a test when either of these is
 
 That catches files that aren't tests. A top-level `spec/` folder of product documentation counts, and so do schemas named `user.spec.json` or `user.test.json`. Change one during a ticket and the guard calls it test tampering.
 
-To avoid it, name the folder `specs/` (the default `specsRoot`, `docs/specs`, is already safe) and keep `.spec.` and `.test.` out of non-test file names. If you can't rename, set `guard.testPatterns` when you set the project up, before any goal run. Auto mode refuses to change that setting in the middle of a run, because narrowing it weakens a safeguard.
+To avoid it, name the folder `specs/` (the default `specsRoot`, `docs/specs`, is already safe) and keep `.spec.` and `.test.` out of non-test file names. If you can't rename, set `guard.testPatterns` when you set the project up, before any goal run. `guard test-files` lists every folder holding files the guard treats as tests, with a count for each, so a folder that isn't tests stands out; `spec:create` shows that list while the key is unset. `guard test-files --set "<pattern>"`, once per pattern, writes the setting. It refuses while a ticket runs in goal mode, because narrowing the patterns weakens a safeguard, and auto mode refuses to change the setting in the middle of a run for the same reason.
 
 The file never holds credentials. Tokens stay with the tool that uses them: `gh auth`, your MCP server's login, or environment variables.
 

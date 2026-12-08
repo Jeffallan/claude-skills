@@ -109,7 +109,8 @@ Nested per tracker. Only the chosen tracker's block is required; every other key
 | `goal.allow` | Tools `guard run-batches` allows on every headless call; a list here replaces the default | `["Skill(fullstack-dev-skills:ticket-guard)"]` |
 | `guard.markerWarnHours` | Warn when a ticket marker is older than this | `24` |
 | `guard.greenFailLimit` | Consecutive GREEN failures the goal-mode Stop hook blocks before letting the stop through | `3` |
-| `guard.testPatterns` | Glob patterns for test files, replacing the runtime's default convention | Runtime default |
+| `guard.verifyWarnSeconds` | Total seconds of the `verify` commands above which `guard rerun` prints a warning; the run never fails on it | `90` |
+| `guard.testPatterns` | Glob patterns for test files, replacing the runtime's default convention. A list of non-empty strings; any other value is refused at `guard marker start`. A ticket keeps the list it started with | Runtime default |
 
 The config never holds credentials. Tokens stay in the tool that uses them (`gh auth`, the MCP server's login, environment variables).
 

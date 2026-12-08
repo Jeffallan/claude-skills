@@ -188,7 +188,14 @@ docs/ground.index.json
 
 ## Checking spec assumptions
 
-Each outstanding spec rests on assumptions about the system as it stands: a component is wired, a route has a shape, a finding is fixed, another spec lands first. `common-ground` lists them (the same list `spec:diff` prints) and checks each against `docs/current-state.json`, the compiled state `spec:current` writes. The `assumption-checker` agent marks each one holds, conflicts or unknown and names the source that settles it. The report is one table, conflicts first; a conflict points to `spec:create <spec>` to rework that spec, or to `spec:current` when the state is what's wrong. Name specs to check only those: `common-ground billing-v2 sso`. The check runs first in the default flow, when any outstanding spec exists. When `docs/current-state.json` is missing, or was compiled from an older `docs/system-description.md` than the one committed, it stops and suggests `spec:current`, since a stale state flags the wrong specs.
+Each outstanding spec rests on assumptions about the system as it stands: a component is wired, a route has a shape, a finding is fixed, another spec lands first. `common-ground` lists them (the same list `spec:diff` prints) and checks each against `docs/current-state.json`, the compiled state `spec:current` writes. The `assumption-checker` agent marks each one holds, conflicts or unknown and names the source that settles it. The report is one table, conflicts first; a conflict points to `spec:create <spec>` to rework that spec, or to `spec:current` when the state is what's wrong. Name specs to check only those: `common-ground billing-v2 sso`. The check runs first in the default flow, when any outstanding spec exists. When `docs/current-state.json` is missing, was compiled from an older `docs/system-description.md` than the one committed, or no longer matches the open findings or the docs drift list, it stops and suggests `spec:current`, since a stale state flags the wrong specs. When code the description covers changed after the compile, it prints a warning and carries on.
+
+The same check runs inside planning, so you rarely need to start it yourself:
+
+- `spec:triage` runs it on the groupings it proposes and shows each conflict as a flag. It writes nothing.
+- `spec:create` runs it on the spec it is planning and asks you about each conflict before you approve the overview. Your answers are recorded in the spec's own `assumptions.md` and copied into the goal prompt, so a goal run starts from settled assumptions.
+
+Neither writes the ground file, which two spec branches would otherwise change at the same time. Every count comes from `guard tally`, a script that refuses a table with a missing, repeated or unknown row. For one spec's table it also refuses a row that sits outside the table, an empty table, and a row count that differs from the number listed before the check.
 
 ### File Format
 
@@ -296,14 +303,14 @@ flowchart TD
     P2 --> I1[Access token: 15min]
     P2 --> I2[Refresh token: 7 days]
 
-    style D1 fill:#ffcc00,stroke:#333
-    style D2 fill:#ffcc00,stroke:#333
-    style P1 fill:#90EE90,stroke:#333
-    style P2 fill:#90EE90,stroke:#333
-    style A1 fill:#cccccc,stroke:#333
-    style U1 fill:#FFB366,stroke:#333
-    style I1 fill:#87CEEB,stroke:#333
-    style I2 fill:#87CEEB,stroke:#333
+    style D1 fill:#ffcc00,stroke:#333,color:#111
+    style D2 fill:#ffcc00,stroke:#333,color:#111
+    style P1 fill:#90EE90,stroke:#333,color:#111
+    style P2 fill:#90EE90,stroke:#333,color:#111
+    style A1 fill:#cccccc,stroke:#333,color:#111
+    style U1 fill:#FFB366,stroke:#333,color:#111
+    style I1 fill:#87CEEB,stroke:#333,color:#111
+    style I2 fill:#87CEEB,stroke:#333,color:#111
 ```
 
 ### Node Colors
@@ -357,13 +364,11 @@ See Claude's mental model of the project structure and make corrections early.
 
 ### Before Major Refactoring
 
-Validate assumptions haven't drifted:
+Run a quick check that existing assumptions still hold before making sweeping changes:
 
 ```bash
 /common-ground --check
 ```
-
-Quick validation that existing assumptions still hold before making sweeping changes.
 
 ### Debugging Misaligned Output
 
