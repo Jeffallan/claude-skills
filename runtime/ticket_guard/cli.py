@@ -15,14 +15,17 @@ from ticket_guard import (
     decisions,
     docs,
     evidence,
+    files,
     hooks,
     marker,
     metrics,
     plan,
     review,
     runs,
+    settings,
     specindex,
     specstatus,
+    tally,
 )
 from ticket_guard.errors import CorruptGuardFile, GuardError, NotARepo
 from ticket_guard.gitutil import top
@@ -32,7 +35,7 @@ EXIT_NO_METRICS = 3  # guard metrics: code changed, but no metric tool that read
 
 
 def add_parser(sub: argparse._SubParsersAction) -> None:
-    guard = sub.add_parser("guard", help="workflow runtime: marker, hooks, evidence, review")
+    guard = sub.add_parser("guard", prog="guard", help="workflow runtime: marker, hooks, evidence, review")
     gsub = guard.add_subparsers(dest="guard_command", required=True)
 
     mk = gsub.add_parser("marker", help="start, show or clear the ticket marker")
@@ -69,6 +72,7 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     dec.add_argument("row", help="finding or ticket ID, such as F3 or T2")
     dec.add_argument("status", help=", ".join(decisions.STATUSES))
     dec.add_argument("--spec")
+    dec.add_argument("--round", help="the PR-feedback round, when more than one round's file holds the id")
     dec.add_argument("--session", help="session id (default: the environment's, then the marker's)")
     dec.set_defaults(func=cmd_decide)
     dl = gsub.add_parser("decisions", help="carry owner decisions between clones through the spec's review/ folder")
@@ -156,10 +160,32 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     dd.set_defaults(func=cmd_docs_drift)
     dc = gsub.add_parser("docs-check", help="one-sided or missing related: links, citations that no longer resolve")
     dc.set_defaults(func=cmd_docs_check)
+    tf = gsub.add_parser("test-files", help="tracked files the guard's test patterns match, by folder")
+    tf.add_argument("--json", action="store_true", help="print the patterns and every file as JSON")
+    tf.add_argument(
+        "--set", action="append", metavar="PATTERN", help="write guard.testPatterns first; repeat per pattern"
+    )
+    tf.set_defaults(func=cmd_test_files)
+    pc = gsub.add_parser("plan-check", help="Pending plan sections that lack a required line or name a missing skill")
+    pc.add_argument("spec")
+    pc.add_argument("--skills-dir", help="default: the skills folder of the plugin this archive ships in")
+    pc.set_defaults(func=cmd_plan_check)
     cs = gsub.add_parser(
         "current-state", help="compile <docs root>/current-state.json: components, open findings, drift"
     )
+    cs.add_argument(
+        "--check", action="store_true", help="write nothing; print fresh, stale or missing, and exit 1 unless fresh"
+    )
     cs.set_defaults(func=cmd_current_state)
+    tl = gsub.add_parser("tally", help="count a table's verdict rows; refuse a missing, repeated or unknown one")
+    tl.add_argument("file", type=Path, help="a Markdown file whose first table with ID and verdict columns is counted")
+    tl.add_argument("--allowed", required=True, help="the verdicts a row may carry, comma-separated")
+    tl.add_argument("--column", default="Verdict", help="the verdict column (default: Verdict)")
+    ids = tl.add_mutually_exclusive_group()
+    ids.add_argument("--sequence", help="IDs must run <prefix>1, <prefix>2, ... with none skipped")
+    ids.add_argument("--expected", type=Path, help="a file naming every expected ID, one per line")
+    tl.add_argument("--count", type=int, help="the number of rows the table must hold")
+    tl.set_defaults(func=cmd_tally, usage_error=tl.error)
 
     ss = gsub.add_parser("spec-status", help="where every spec stands, read from each spec branch")
     ss.add_argument("--all", action="store_true", help="include completed specs")
@@ -181,6 +207,13 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     rb.add_argument("--batch-size", type=int, help="default: goal.batchSize, else 3")
     rb.add_argument("--claude", default="claude", help="the claude binary")
     rb.set_defaults(func=cmd_run_batches)
+
+    la = gsub.add_parser("launch", help="print the command that starts a goal run, with the flags run-batches passes")
+    la.add_argument("spec")
+    la.add_argument("--batch", action="store_true", help="the next batch instead of the whole spec")
+    la.add_argument("--batch-size", type=int, help="default: goal.batchSize, else 3")
+    la.add_argument("--claude", default="claude", help="the claude binary")
+    la.set_defaults(func=cmd_launch)
 
     cp = gsub.add_parser("commit-plan", help="commit Blocked rows guard block left in the plan")
     cp.add_argument("spec")
@@ -248,7 +281,8 @@ def _command(args) -> list[str]:
 def cmd_run_red(args) -> int:
     rec = runs.red(Path.cwd(), _command(args), args.red_type)
     if not rec["valid"]:
-        print(f"RED not recorded as valid: {rec['reason']}", file=sys.stderr)
+        own = rec["reason"].startswith("RED is not valid: ")  # the failed-test refusal reads whole on its own
+        print(rec["reason"] if own else f"RED not recorded as valid: {rec['reason']}", file=sys.stderr)
         return EXIT_REFUSED
     if rec["test_link"] == "unverified":
         print("note: the output names none of the changed test files; RED is recorded as unverified", file=sys.stderr)
@@ -277,8 +311,9 @@ def cmd_block(args) -> int:
 
 
 def cmd_decide(args) -> int:
-    rec = decisions.decide(Path.cwd(), args.row, args.status, args.spec, args.session)
-    print(f"recorded {rec['row']}: {rec['status']} ({decisions.path(Path.cwd())})")
+    rec = decisions.decide(Path.cwd(), args.row, args.status, args.spec, args.session, args.round)
+    where = f", round {rec['round']}" if rec.get("round") else ""
+    print(f"recorded {rec['row']}: {rec['status']}{where} ({decisions.path(Path.cwd())})")
     return EXIT_OK
 
 
@@ -300,6 +335,18 @@ def cmd_rerun(args) -> int:
     cmd = args.cmd[1:] if args.cmd[:1] == ["--"] else args.cmd
     rec = boundary.rerun(Path.cwd(), cmd or None, args.ticket, args.spec)
     print(f"clean re-run: `{rec['command']}` exit {rec['exit_code']}")
+    timed = rec.get("timed", [])  # absent when a setup command failed
+    for command, seconds in timed:
+        print(f"`{command}` took {seconds}s")
+    if timed:
+        total = round(sum(seconds for _, seconds in timed), 1)
+        print(f"total: {total}s")
+        if rec["from_verify"] and total > settings.get(Path.cwd(), "guard.verifyWarnSeconds"):
+            print(
+                f"warning: the verify commands take {total}s and run at least twice per ticket; "
+                "move the slow one to the run's final check",
+                file=sys.stderr,
+            )
     return EXIT_OK if rec["passed"] else EXIT_REFUSED
 
 
@@ -368,7 +415,7 @@ def cmd_gate(args) -> int:
         print(str(exc), file=sys.stderr)
         return EXIT_USAGE
     for note in notes:
-        print(note)
+        print(note, file=sys.stderr if note.startswith(review.WARNING) else sys.stdout)
     if refusals:
         print("gate refused:\n" + "\n".join(f"- {r}" for r in refusals), file=sys.stderr)
         return EXIT_REFUSED
@@ -407,7 +454,8 @@ def cmd_docs_waivers(args) -> int:
 
 
 def cmd_docs_drift(args) -> int:
-    rows = docs.drift(Path.cwd())
+    found = docs.drift(Path.cwd(), all_rows=True)
+    rows = [r for r in found if r["reasons"]]
     if args.json:
         _print(rows)
     else:
@@ -415,6 +463,9 @@ def cmd_docs_drift(args) -> int:
             print(f"{r['doc']} ({r['command'] or 'no command'}, verified {r['verified']}): {'; '.join(r['reasons'])}")
         if not rows:
             print("no drift since each doc's verified commit")
+        for r in found:
+            if not r["reasons"]:
+                print(f"note {r['doc']}: {'; '.join(r['notes'])}")
     return EXIT_OK
 
 
@@ -427,8 +478,61 @@ def cmd_docs_check(args) -> int:
     return EXIT_REFUSED if problems else EXIT_OK
 
 
+def cmd_test_files(args) -> int:
+    cwd = Path.cwd()
+    if args.set:
+        files.set_patterns(cwd, args.set)
+    patterns = settings.get(cwd, "guard.testPatterns")
+    folders = files.tracked_tests(cwd)
+    if args.json:
+        _print({"patterns": patterns or "default", "folders": folders})
+        return EXIT_OK
+    print(f"patterns: {' '.join(patterns) if patterns else 'default'}")
+    if not patterns:
+        print(f"explicit: {' '.join(files.explicit_defaults())}")
+    for folder, found in folders.items():
+        print(f"{len(found):>5}  {folder}/")
+    print(f"total: {sum(map(len, folders.values()))} files in {len(folders)} folders")
+    return EXIT_OK
+
+
+def cmd_plan_check(args) -> int:
+    problems = plan.check(Path.cwd(), args.spec, Path(args.skills_dir) if args.skills_dir else None)
+    for warning in plan.warnings(Path.cwd(), args.spec):
+        print(f"warning: {warning}", file=sys.stderr)
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if not problems:
+        print("plan consistent")
+    return EXIT_REFUSED if problems else EXIT_OK
+
+
 def cmd_current_state(args) -> int:
+    if args.check:
+        state = currentstate.check(Path.cwd())
+        print(state)
+        return EXIT_OK if state.split("\n", 1)[0] == "fresh" else EXIT_REFUSED
     print(f"wrote {currentstate.write(Path.cwd()).relative_to(top(Path.cwd())).as_posix()}")
+    return EXIT_OK
+
+
+def cmd_tally(args) -> int:
+    if args.sequence is not None and args.count is None:
+        args.usage_error("--sequence requires --count <n>")
+    allowed = [a.strip() for a in args.allowed.split(",") if a.strip()]
+    expected = args.expected.read_text(encoding="utf-8").split() if args.expected else None
+    found = tally.rows(args.file, args.column, fenced=args.sequence is None)
+    counts, problems = tally.tally(found, args.column, allowed, args.sequence, expected)
+    if args.sequence is not None:
+        problems += tally.unread(args.file, found, args.sequence)
+    if args.count is not None and args.count != len(found):
+        problems.append(f"{len(found)} rows were counted, --count says {args.count}")
+    if problems:
+        print(f"{args.file}: the table is not complete, so it has no totals:", file=sys.stderr)
+        for problem in problems:
+            print(f"  {problem}", file=sys.stderr)
+        return EXIT_REFUSED
+    print(f"{len(found)} rows: " + ", ".join(f"{counts[a]} {a}" for a in allowed))
     return EXIT_OK
 
 
@@ -456,6 +560,11 @@ def cmd_spec_index(args) -> int:
 
 def cmd_run_batches(args) -> int:
     return batches.run_batches(Path.cwd(), args.spec, args.batch_size, args.claude)
+
+
+def cmd_launch(args) -> int:
+    print(batches.launch(Path.cwd(), args.spec, args.batch, args.batch_size, args.claude))
+    return EXIT_OK
 
 
 def cmd_commit_plan(args) -> int:

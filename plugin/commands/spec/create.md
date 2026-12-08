@@ -6,7 +6,7 @@ argument-hint: "<spec-name>"
 
 # Spec Create
 
-Plan one spec that `spec:triage` grouped. Write `overview.md` first, with a Readiness table that checks every ticket against the code; after the owner approves it, write `implementation-plan.md` and `goal-prompt.md`, commit all three on the spec branch, and print the two launch commands. Rerunning picks up at the plan when an approved `overview.md` already exists, so plans can be regenerated.
+Plan one spec that `spec:triage` grouped. Write `overview.md` first, with a Readiness table that checks every ticket against the code; it also checks what the spec assumes about the current system and records the result in `assumptions.md`. After the owner approves the overview, write `implementation-plan.md` and `goal-prompt.md`, commit them all on the spec branch, and print the two launch commands. Rerunning picks up at the plan when an approved `overview.md` already exists, so plans can be regenerated.
 
 ## Unattended guard
 
@@ -21,6 +21,8 @@ Attended only. Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`. When
 3. Read the group's `After:` line. When the predecessor has not merged into the default branch, refuse and name it, unless the owner overrides.
 4. Check out `spec/<spec-name>` (made by `spec:triage`; when missing, send the owner back to triage). The working tree must be clean. When the predecessor has merged, rebase onto the current default branch first: `git fetch origin && git rebase origin/<default-branch>`.
 5. List the spec's tickets with `list-spec-tickets` and `read` each one.
+6. Run `guard current-state --check` and keep its first word for Step 3. On `stale`, stop before any agent starts: the compiled state no longer matches the system description, the findings or `guard docs-drift`, and a check against it flags the wrong tickets. Tell the owner to run `spec:current` on the default branch, rebase this branch onto it (it has no plan commit yet) and rerun. `fresh` and `missing` continue; a `warning:` line under `fresh` goes to the owner with the overview and never stops the command.
+7. When `.claude/workflow-config.json` has no `guard.testPatterns`, run `guard test-files` and show the owner its whole output: every folder holding files the guard treats as tests, with a count for each. Ask with `AskUserQuestion` whether each folder listed holds tests. On yes, write the defaults out: run `guard test-files` with one `--set` for each pattern on the `explicit:` line. Otherwise take the owner's patterns and pass each with `--set "<pattern>"`. Show the list the command prints after the write. Leave the config change uncommitted: it goes in the plan commit in Step 6, so the spec branch keeps one start point. With the key set, skip this step.
 
 ## Step 1: Codebase analysis
 
@@ -65,21 +67,43 @@ Write `<specsRoot>/todo/<spec-name>/overview.md` from `${CLAUDE_PLUGIN_ROOT}/ref
 
 Run `guard spec-index` so `INDEX.md` lists the spec.
 
-Show the overview. Offer an optional challenge pass with the `fullstack-dev-skills:the-fool` skill in this session. Ask the owner to approve, edit or stop. Nothing after this step runs before approval. On approval, set the overview's `**Status:**` line to `Approved <date>`.
+**Assumptions check.** Before showing the overview, check what it and the tickets assume about the system as it stands, so the goal run starts from settled assumptions. This is `common-ground`'s spec check for this one spec, kept in the spec's folder. The listing rules, the checker's brief, `guard tally` and the file format are in `${CLAUDE_PLUGIN_ROOT}/references/specs/assumptions.md`.
+
+1. When Setup found the state `missing`, write `<specsRoot>/todo/<spec-name>/assumptions.md` with only its `**Not checked:**` line (no compiled current state; `intake`, then `spec:current`, builds one), tell the owner the check did not run, and skip to showing the overview.
+2. List this spec's assumptions from the drafted overview and its tickets, each with the ticket that rests on it, and write them to `assumptions.md` with the Verdict `pending`. Note the number of rows listed, `<n>`, now: it is fixed here, before the checker touches the file.
+3. Start one `fullstack-dev-skills:assumption-checker` agent with the list and that reference's brief. Fill in each row's Verdict and Source from its report.
+4. Run `guard tally "<specsRoot>/todo/<spec-name>/assumptions.md" --allowed holds,conflicts,unknown --sequence "<spec-name>:A" --count <n>`, with the `<n>` noted in step 2, never a number read from the file after the check. Without `--count` the command exits 2. When it refuses, rerun the checker for the rows it names and run it again. Every count shown to the owner is quoted from its output.
+5. Settle each `conflicts` row:
+   - When Step 1's reading of the code shows the code already does what the spec assumes, the compiled state is behind the code. Set the Decision to `state is wrong: spec:current`, leave the ticket as it is, and tell the owner to run `spec:current` after this spec is planned.
+   - Otherwise ask the owner with `AskUserQuestion`, one conflict at a time: rework the ticket, accept the conflict as intended because this spec changes that part of the system, or leave the ticket blocked. Record the answer in the Decision column. A reworked or blocked ticket's row in the Readiness table becomes `Blocked: decision` and quotes the assumption ID; an accepted one stays Ready.
+   - A conflict never adds a row to the Readiness table: that table holds tickets only, and `guard gate` reads every Blocked row in it as a ticket.
+6. `unknown` rows block nothing. Show them so the owner can answer the ones they know.
+
+Show the overview with the tally line and every `conflicts` and `unknown` row. Offer an optional challenge pass with the `fullstack-dev-skills:the-fool` skill in this session. Ask the owner to approve, edit or stop. Nothing after this step runs before approval. On approval, set the overview's `**Status:**` line to `Approved <date>`.
 
 ## Step 4: Plan
 
-After approval, start `fullstack-dev-skills:code-reader` agents per Ready ticket, all of them in one message so they run together (they only read), and fold their output into the plan:
+After approval, start the agents below, all of them in one message so they run together, and fold their output into the plan. The first and last rows are `fullstack-dev-skills:code-reader` agents, which only read. The middle row is a `fullstack-dev-skills:test-writer` agent started with worktree isolation (`isolation: worktree`): the one kind of subagent here that writes, and only inside its own temporary worktree.
 
 | Subagent | Task | Skill |
 |----------|------|-------|
-| One per Ready ticket | Steps, files, acceptance criteria, naming what it reuses or extracts from the Reuse section | The ticket's stack skill, chosen from the ticket, the files it touches and the repo's manifests |
-| One per Ready ticket | The failing tests to write first (the RED check), importing the symbol under test inside the test body. Assert the specific error (type or message), never a bare throw; cover each boundary the acceptance criteria name; after an expected throw, check the state is unchanged | `test-master` |
-| One | Execution order, dependencies and risks (one ticket at a time, no waves) | None fits; the brief says so |
+| One per Ready ticket (`code-reader`) | Steps, files, acceptance criteria, naming what it reuses or extracts from the Reuse section | The ticket's stack skill, chosen from the ticket, the files it touches and the repo's manifests |
+| One per Ready ticket that gets a new test (`test-writer`, own worktree) | The failing tests to write first (the RED check), importing the symbol under test inside the test body. Assert the specific error (type or message), never a bare throw; cover each boundary the acceptance criteria name; after an expected throw, check the state is unchanged. Then the proof below | `test-master` |
+| One (`code-reader`) | Execution order, dependencies and risks (one ticket at a time, no waves) | None fits; the brief says so |
 
-Write `<specsRoot>/todo/<spec-name>/implementation-plan.md` from `${CLAUDE_PLUGIN_ROOT}/references/specs/templates/implementation-plan.md`. Only Ready tickets get Completion Status rows, Execution Order rows and sections. Each section has a `Skill:` line naming up to two existing skills (or `none`), a `Docs:` line from the `code-documenter` report (or `none`), a `Type:` and a RED line. Where an owner decision changed what a ticket's text asks for, restate the decided acceptance criteria in its plan section.
+**Proof that each planned test can pass.** A test that fails before the code exists can still be impossible to satisfy, and the goal run blocks on it. The brief of each test-writing agent gives it the spec branch's head SHA and these steps:
 
-Run `setup` from `.claude/workflow-config.json` first when the checkout lacks what it installs, then run every check command the plan names once before writing it in. A RED command must fail for the reason the ticket expects, never a collection, import or environment error; any other check must at least start. Rewrite a check that can't run in this repo (a missing package setup, a wrong path) before the plan goes to the goal run. Gated tracker changes (create, split, close, transition, membership, labels) go in Proposed tracker changes.
+1. In its worktree, run `git log -1 --format=%h` and, when that is not the SHA in the brief, `git checkout --detach <sha>` (a subagent's worktree starts from the default branch). Run `setup` from `.claude/workflow-config.json` when the worktree lacks what it installs. Write nowhere else, and never commit or push: the spec branch is never touched.
+2. Write the tests and run them. Each must fail on an assertion about the behaviour, never a collection, import or environment error. Keep the failing lines.
+3. Write the smallest implementation that makes them pass, with a stand-in for another ticket's code where this ticket depends on it. Run the same command again and keep the passing line.
+4. Restore the worktree (`git checkout -- .` and `git clean -fdq`) and report that `git status --short` is empty.
+5. Return the test code, the command, both results and a few lines on what the throwaway implementation did.
+
+The plan section records both results on its `Proved:` line: `failed <n of m> before, passed <m of m> with a throwaway implementation`. A ticket whose test cannot be made to pass is not Ready. Change its Readiness row to `Blocked: decision`, naming the contradiction (the test, and the ticket text, spec rule or code it conflicts with), and take it back to the owner. `stand-in` and `refactor` tickets have no new test, so they get no test-writing agent and write `Proved: not applicable (<type>)`. Rerun an agent whose report lacks either result or the empty `git status --short`. A ticket whose tests need files a fresh worktree lacks (ignored files such as `.env`, a shared database) cannot be proved there: it writes `Proved: not run (<reason>)`, which `guard plan-check` accepts.
+
+Write `<specsRoot>/todo/<spec-name>/implementation-plan.md` from `${CLAUDE_PLUGIN_ROOT}/references/specs/templates/implementation-plan.md`. Only Ready tickets get Completion Status rows, Execution Order rows and sections. Each section has a `Skill:` line naming up to two existing skills (or `none`), a `Docs:` line from the `code-documenter` report (or `none`), a `Type:`, a RED line, a `RED files:` line (the test files that hold the failing check, or `none` for a stand-in or refactor ticket) and a `Proved:` line. Where an owner decision changed what a ticket's text asks for, restate the decided acceptance criteria in its plan section.
+
+Run `setup` from `.claude/workflow-config.json` first when the checkout lacks what it installs, then run every other check command the plan names once before writing it in; each must at least start. The RED commands already ran in the agents' worktrees, failing and then passing, and this session never writes their tests to the spec branch to run them again. Rewrite a check that can't run in this repo (a missing package setup, a wrong path) before the plan goes to the goal run. When the config sets `verify`, run `guard rerun --spec <spec-name>` once: it runs the `verify` commands in a clean copy and prints each command's seconds and a total. Report its `total:` line to the owner and repeat a `warning:` line word for word; the warning never stops the command, and a `verify` command that fails here goes to the owner as well. Gated tracker changes (create, split, close, transition, membership, labels) go in Proposed tracker changes.
 
 ## Step 5: Planning writes
 
@@ -97,12 +121,13 @@ Everything else waits in Proposed tracker changes for the owner, or for `spec:co
 ## Step 6: Goal prompt and commit
 
 1. When `.claude/settings.json` lacks the shared "ask" rules from `${CLAUDE_PLUGIN_ROOT}/references/specs/launch.md`, propose them, so attended commands prompt before pushes, PR writes, tracker writes and self-scheduling (`ScheduleWakeup`, `CronCreate`, `RemoteTrigger`). On the owner's yes they go in the plan commit.
-2. Write `<specsRoot>/todo/<spec-name>/goal-prompt.md` from `${CLAUDE_PLUGIN_ROOT}/references/specs/templates/goal-prompt.md`: the Ready tickets in Execution Order, the verification commands (each one a ticket in this run creates marked `(needs <ticket> Done)`), the run's limits, the spec-wide stops and the settled decisions. Copy every owner decision from this session (Readiness answers, Feature Forge answers, accepted challenge-pass mitigations) into `<decisions_already_made>`: a run reads the ticket text literally and would otherwise block on a contradiction the owner already settled. Use the `fullstack-dev-skills:prompt-engineer` skill for the wording.
-3. Commit the three files, `INDEX.md`, any approved `.claude/settings.json` change and any ticket-file edits from Step 5 on the spec branch in one commit: `docs(<spec-name>): plan the spec`. That commit is the run's start SHA: the goal prompt resolves it with `git log -1 --format=%h -- <path to goal-prompt.md>`, so `<done_when>` never counts this commit or any earlier one.
+2. Write `<specsRoot>/todo/<spec-name>/goal-prompt.md` from `${CLAUDE_PLUGIN_ROOT}/references/specs/templates/goal-prompt.md`: the Ready tickets in Execution Order, the verification commands (each one a ticket in this run creates marked `(needs <ticket> Done)`), the run's limits, the spec-wide stops and the settled decisions. Copy every owner decision from this session (Readiness answers, Feature Forge answers, accepted challenge-pass mitigations, and each `accepted:` row of `assumptions.md` as one line naming the assumption and what changes it) into `<decisions_already_made>`: a run reads the ticket text literally and would otherwise block on a contradiction the owner already settled. Use the `fullstack-dev-skills:prompt-engineer` skill for the wording.
+3. Run `guard plan-check <spec-name>`. It exits 1 and names each ticket not yet Done, Already done or Blocked whose section lacks a required line or names a skill this plugin does not have. It also names a status that is not one of Pending, Done, Already done and Blocked, a `Type:` that is not one of `test`, `test-gap`, `stand-in` and `refactor`, and a ticket that only one of the Execution Order and Completion Status tables has. Fix the plan and run it again until it prints `plan consistent`. Never commit a plan that fails it. The check is for a plan no run has started: once tickets finish, it reports a goal prompt that still lists them.
+4. Commit the three files, `assumptions.md`, `INDEX.md`, any approved `.claude/settings.json` change, the `guard.testPatterns` change Setup made in `.claude/workflow-config.json` and any ticket-file edits from Step 5 on the spec branch in one commit: `docs(<spec-name>): plan the spec`. That commit is the run's start SHA: the goal prompt resolves it with `git log -1 --format=%h -- <path to goal-prompt.md>`, so `<done_when>` never counts this commit or any earlier one.
 
 ## Step 7: Launch commands and permission rules
 
-Print, filled in from `${CLAUDE_PLUGIN_ROOT}/references/specs/launch.md`:
+Run `guard launch <spec-name>` and `guard launch <spec-name> --batch`, and print each command's output unchanged, in a `bash` block under its name. The guard builds both from the flags `guard run-batches` passes, `goal.extraArgs`, `goal.deny` and `goal.allow` included, so never fill a launch command in by hand. `${CLAUDE_PLUGIN_ROOT}/references/specs/launch.md` explains the flags:
 
 - **Whole spec:** one goal run across compactions.
 - **Next batch:** the next `goal.batchSize` (3) tickets that are neither Done nor Blocked; or `guard run-batches <spec-name>` headless, printed with the full `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz"` path so the owner can paste it into a shell.
@@ -115,7 +140,7 @@ After the plan commit, the spec branch takes no commit before the run: the start
 
 ## Rules
 
-- Subagents read and return text; only this session writes files and changes the tracker.
+- Subagents return text. The only files a subagent may write are inside a temporary worktree it discards; only this session writes to the spec branch and changes the tracker.
 - No tracker write outside Step 5 and no status change.
 - Links by name, never by path.
 

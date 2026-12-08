@@ -1,6 +1,6 @@
 ---
 command: intake:document-integrations
-verified: 3cbebfd
+verified: 606a0ea
 sources: [scripts/eol_check.py, site/astro.config.mjs, site/src/components/SocialIcons.astro, site/package.json, .github/workflows/*.yml, runtime/ticket_guard/batches.py, runtime/ticket_guard/metrics.py]
 related: [security/security.md, operations/configuration.md, operations/analytics-events.md, system-description.md]
 ---
@@ -46,7 +46,7 @@ flowchart TB
   guard --> tools[jscpd, knip, vulture, lizard]
 ```
 
-Every edge is a direct call. Nothing calls in: the repository has no webhook or event handler of its own.
+Every edge is a direct call. One thing calls in: the handbook's publish workflow starts `.github/workflows/handbook-update.yml` with a `repository_dispatch` event. The repository has no other webhook or event handler.
 
 ## Integration summary
 
@@ -59,7 +59,7 @@ Every edge is a direct call. Nothing calls in: the repository has no webhook or 
 | IndexNow | `@jdevalk/astro-seo-graph` ^2.2.0 | build (deploy only) | `site/src/components/site-seo/indexnow.mjs` (handbook piece) | none (the key is public by design) |
 | endoflife.date | `urllib`, no package | CI, weekly | `scripts/eol_check.py::API_BASE` | none |
 | GitHub Issues, Releases, Pages | `gh` CLI and pinned actions | CI | `.github/workflows/baseline-eol.yml`, `release.yml`, `docs-deploy.yml` | the workflow's `GITHUB_TOKEN` |
-| Private handbook | Copier, `actions/create-github-app-token` | CI, weekly | `.github/workflows/handbook-update.yml`, `.copier-answers.yml` | repository secrets `HANDBOOK_APP_PRIVATE_KEY` and `ORG_APP_PRIVATE_KEY` |
+| Private handbook | Copier, `actions/create-github-app-token` | CI, weekly and on the handbook's dispatch | `.github/workflows/handbook-update.yml`, `.copier-answers.yml` | repository secrets `HANDBOOK_APP_PRIVATE_KEY` and `ORG_APP_PRIVATE_KEY` |
 | skill-linter | PyPI package pinned at 0.5.1 | CI and maintainer | `Makefile`, `.github/workflows/validate.yml`, `pyproject.toml` | none |
 | git | subprocess | user's machine | `runtime/ticket_guard/gitutil.py::git` | the user's own git setup |
 | claude CLI | subprocess | user's machine | `runtime/ticket_guard/batches.py::_claude` | the user's own Claude Code login |
@@ -107,10 +107,10 @@ Not an outside service since #417. The library is a site dependency at an exact 
 
 ## Programs the guard starts
 
-**What they are.** The guard has no network code. It starts `git` for every repository question, the `claude` binary for headless batches, the GitHub CLI when `spec-status` asks for pull request status (on by default for a GitHub code host, `runtime/ticket_guard/specstatus.py::prs_enabled`), and up to four metric tools.
-**Where they are configured.** `runtime/ticket_guard/gitutil.py::git`; `runtime/ticket_guard/batches.py::run_batches` (the binary name comes from `--claude`, default `claude`); `runtime/ticket_guard/metrics.py::TOOLS`.
-**Failure mode.** A failed git call raises a GuardError with git's message. A metric tool that is not installed is reported as missing with its install hint, and `guard metrics` exits 3 when code changed and none ran. Unreadable output from `claude` raises a GuardError.
-**Credentials / setup.** None of the guard's own. `uv` must be on the PATH for the hooks to start the guard at all.
+**What they are.** The guard has no network code. It starts `git` for every repository question, the `claude` binary for headless batches, the GitHub CLI when `spec-status` asks for pull request status (on by default for a GitHub code host, `runtime/ticket_guard/specstatus.py::prs_enabled`), up to four metric tools, and the project's own test, `verify` and setup commands (`runtime/ticket_guard/runs.py::execute`, through the shell when given as one string).
+**Where they are configured.** `runtime/ticket_guard/gitutil.py::git` (a few modules also call `git` directly with `subprocess.run`). `runtime/ticket_guard/gitutil.py::git`, `runtime/ticket_guard/gitutil.py::git_bytes` and `runtime/ticket_guard/gitutil.py::git_paths` run every command from the worktree root, whatever folder the guard was started in (`runtime/ticket_guard/gitutil.py::_root`); `runtime/ticket_guard/batches.py::run_batches` (the binary name comes from `--claude`, default `claude`); `runtime/ticket_guard/metrics.py::TOOLS`.
+**Failure mode.** A failed git call made through `runtime/ticket_guard/gitutil.py::git` raises a GuardError with git's message, unless the caller passes `check=False`. A metric tool that is not installed is reported as missing with its install hint, and `guard metrics` exits 3 when code changed and none ran. Unreadable output from `claude` raises a GuardError.
+**Credentials / setup.** None of the guard's own. `uv` must be on the PATH, or in `~/.local/bin` or `~/.cargo/bin`, for the hooks to start the guard at all.
 
 ## Developer tooling (not part of any runtime)
 
@@ -130,3 +130,4 @@ Not an outside service since #417. The library is a site dependency at an exact 
 - 2026-11-28, corrected by `intake:document-config`: added the GitHub CLI, which `runtime/ticket_guard/specstatus.py::gh_pr` starts and the first audit missed because it searched for network imports only. The site's privacy page (`site/src/content/docs/privacy.md`, owner-written) lists the same browser services and was not in the existing-docs inventory, which left `site/` out.
 - 2026-11-28, at 3cbebfd. Checked: the head entries in `site/astro.config.mjs`; the fetch in `site/src/components/SocialIcons.astro`; the form action and the IndexNow file; `scripts/eol_check.py::fetch_releases`; every `secrets.` name and `gh` call under `.github/workflows/`; the versions in `site/package.json` and the skill-linter pin. `runtime/ticket_guard/` was searched for `urllib`, `http`, `socket` and `requests` imports and has none. No secret value appears in this doc: the ids quoted in the code are public and are not repeated here. Findings raised: F-004.
 - 2026-12-03, at a5d98bc, after the merge with `main`. A partial pass: only the statements that the fixes for the intake findings changed were rewritten (mermaid, the malformed-date failure mode and the skill-linter pin), each checked against the code or test named. The rest of the doc was not re-verified, so `verified:` still names the earlier commit.
+- 2026-12-07, at 606a0ea, ticket 512. A full pass by a read-only agent, whose report was checked against the code before each edit. Every program and service the doc names was traced to the call that starts it, and every citation was resolved. Six statements changed: the inbound `repository_dispatch` event and the handbook row's trigger, the project's own commands among the programs the guard starts, the direct `git` calls outside `runtime/ticket_guard/gitutil.py::git`, the failure mode of a git call, and the two folders the hook line looks in for `uv`. The `raw` flag that `git` gained in ticket 520 contradicts nothing here, since the doc says nothing about trimming. Not checked: the behaviour of outside services, and where the user's git, claude and gh credentials live.

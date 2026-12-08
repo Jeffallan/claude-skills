@@ -7,7 +7,7 @@ import shutil
 import subprocess
 
 from ticket_guard import settings
-from ticket_guard.gitutil import git, top
+from ticket_guard.gitutil import git, git_paths, top
 
 CODE = (
     ".py",
@@ -72,9 +72,7 @@ def report(cwd: Path, spec: str, base: str | None = None) -> tuple[Path, dict[st
     root = top(cwd)
     base = base or default_base(cwd)
     changed = [
-        p
-        for p in git(cwd, "diff", "--name-only", "--diff-filter=AMR", base, "HEAD").splitlines()
-        if p and (root / p).is_file()
+        p for p in git_paths(cwd, "diff", "--name-only", "--diff-filter=AMR", base, "HEAD") if (root / p).is_file()
     ]
     lines = [
         f"# Metrics for {spec}",

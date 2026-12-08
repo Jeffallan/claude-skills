@@ -18,4 +18,4 @@ When `docs/system-description.md` is missing, it stops: "No system description y
 
 It also lists the assumptions each spec makes about the current system, with `references/specs/assumptions.md`: which components, interfaces, flows, findings and docs it takes for granted, and where each can be checked. `common-ground` checks that list against `docs/current-state.json`.
 
-The command writes nothing, so it runs the same attended or under a goal. It replaces the `--roadmap` mode of `intake:create-system-description`, which wrote a roadmap page into `docs/`. When `docs/current-state.json` is older than the system description, it says so and suggests `spec:current`.
+The command writes nothing, so it runs the same attended or under a goal. It replaces the `--roadmap` mode of `intake:create-system-description`, which wrote a roadmap page into `docs/`. When `docs/current-state.json` is older than the system description, or no longer matches the open findings or the docs drift list, it says so and suggests `spec:current`.

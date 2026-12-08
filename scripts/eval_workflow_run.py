@@ -37,6 +37,62 @@ def cells(line: str) -> list[str]:
     return [c.strip().replace(r"\|", "|") for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
 
 
+class BadInput(Exception):
+    """An input a scorer cannot use. It is raised where the input is read; main() prints one `error:` line, exits 2."""
+
+
+def names(text: str, ident: str) -> bool:
+    """`ident` is in `text` as a whole id: not inside `SS-110`, `SS-11.2`, `x/SS-11` or `#SS-11`.
+
+    `.`, `:`, `/` and `#` after it join it to a longer id only when id text follows, so `SS-11.` ends a sentence.
+    """
+    return re.search(rf"(?<![\w.:/#-]){re.escape(ident)}(?![\w-]|[.:/#]+\w)", text) is not None
+
+
+def read(path: Path) -> str:
+    """The text of an input file, or "" when the run has none."""
+    try:
+        return path.read_text(encoding="utf-8") if path.is_file() else ""
+    except (OSError, UnicodeDecodeError) as exc:
+        raise BadInput(f"{path}: {exc}") from exc
+
+
+def inputs(
+    run: Path | None,
+    gold: Path,
+    entries: dict[str, tuple[str, ...]],
+    text: tuple[str, ...] = (),
+    maybe: tuple[str, ...] = (),
+) -> dict:
+    """The gold set, once the run folder is a folder and the gold has its shape.
+
+    `entries` maps a gold list to the text fields each of its entries needs (`match` must compile);
+    `text` keys must be text, `maybe` keys must be text when present.
+    """
+    if run is None or not run.is_dir():
+        raise BadInput(f"{run}: not a run folder")
+    try:
+        data = json.loads(gold.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise BadInput(f"{gold}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise BadInput(f"{gold}: the gold set is not a JSON object")
+    for key in (*text, *maybe):
+        if not isinstance(data.get(key, "" if key in maybe else None), str):
+            raise BadInput(f"{gold}: `{key}` is not text")
+    for key, fields in entries.items():
+        if not isinstance(data.get(key, []), list):
+            raise BadInput(f"{gold}: `{key}` is not a list")
+        for g in data.get(key, []):
+            if not (isinstance(g, dict) and all(isinstance(g.get(f), str) and g[f] for f in fields)):
+                raise BadInput(f"{gold}: each `{key}` entry needs text for {', '.join(fields)}")
+            try:
+                re.compile(g["match"])
+            except re.error as exc:
+                raise BadInput(f"{gold}: `{g['match']}` is not a regex: {exc}") from exc
+    return data
+
+
 def table(path: Path, heading: str | None) -> dict[str, list[str]]:
     """Ticket -> its row's cells, from the first table under `## heading` (or every table)."""
     rows: dict[str, list[str]] = {}
