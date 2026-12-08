@@ -27,23 +27,25 @@ project/
 
 ```kotlin
 // build.gradle.kts
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
-    kotlin("multiplatform") version "1.9.22"
-    kotlin("plugin.serialization") version "1.9.22"
+    kotlin("multiplatform") version "2.4.21"
+    kotlin("plugin.serialization") version "2.4.21"
 }
 
 kotlin {
     // JVM target
     jvm {
-        compilations.all {
-            kotlinOptions.jvmTarget = "17"
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
         }
     }
 
     // Android target
     androidTarget {
-        compilations.all {
-            kotlinOptions.jvmTarget = "17"
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
         }
     }
 
@@ -282,13 +284,13 @@ fun openURL(url: String) {
     UIApplication.sharedApplication.openURL(nsUrl ?: return)
 }
 
-// Freezing for thread safety (Kotlin/Native memory model)
+// Kotlin/Native memory manager shares objects across threads without freezing
 class IosViewModel {
     private val scope = MainScope()
 
     fun loadData() {
         scope.launch {
-            val data = api.getData().freeze() // Freeze for iOS
+            val data = api.getData()
             updateUI(data)
         }
     }
@@ -376,5 +378,5 @@ publishing {
 | `jsMain` | JavaScript-specific code |
 | `*Test` | Platform-specific tests |
 | `dependsOn` | Source set hierarchy |
-| `.freeze()` | iOS memory model (legacy) |
+| `compilerOptions` | Type-safe Kotlin compiler DSL |
 | `kotlin("multiplatform")` | KMP Gradle plugin |

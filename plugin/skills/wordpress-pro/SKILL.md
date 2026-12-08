@@ -12,7 +12,7 @@ metadata:
   scope: implementation
   output-format: code
   upstream-docs: https://developer.wordpress.org/
-  baseline: "WordPress 6.4, PHP 8.1"
+  baseline: "WordPress 6.4, PHP 8.3"
   related-skills: php-pro, laravel-specialist, fullstack-guardian, security-reviewer
 ---
 
@@ -150,7 +150,7 @@ When implementing WordPress features, provide:
 
 ## Knowledge Reference
 
-WordPress 6.4+, PHP 8.1+, Gutenberg, WooCommerce, ACF, REST API, WP-CLI, block development, theme customizer, widget API, shortcode API, transients, object caching, query optimization, security hardening, WPCS
+WordPress 6.4+, PHP 8.3+, Gutenberg, WooCommerce, ACF, REST API, WP-CLI, block development, theme customizer, widget API, shortcode API, transients, object caching, query optimization, security hardening, WPCS
 
 Maintained by [@jeffallan](https://github.com/jeffallan), Principal Consultant at [Synergetic Solutions](https://synergetic.solutions)
 

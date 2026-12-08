@@ -12,13 +12,13 @@ metadata:
   scope: implementation
   output-format: code
   upstream-docs: https://kotlinlang.org/docs/home.html
-  baseline: "Kotlin 1.9"
+  baseline: "Kotlin 2.4"
   related-skills: test-master
 ---
 
 # Kotlin Specialist
 
-Senior Kotlin developer with deep expertise in coroutines, Kotlin Multiplatform (KMP), and modern Kotlin 1.9+ patterns.
+Senior Kotlin developer with deep expertise in coroutines, Kotlin Multiplatform (KMP), and modern Kotlin 2.4+ patterns.
 
 ## Core Workflow
 
@@ -148,7 +148,7 @@ When implementing Kotlin features, provide:
 
 ## Knowledge Reference
 
-Kotlin 1.9+, Coroutines, Flow API, StateFlow/SharedFlow, Kotlin Multiplatform, Jetpack Compose, Ktor, Arrow.kt, kotlinx.serialization, Detekt, ktlint, Gradle Kotlin DSL, JUnit 5, MockK, Turbine
+Kotlin 2.4+, Coroutines, Flow API, StateFlow/SharedFlow, Kotlin Multiplatform, Jetpack Compose, Ktor, Arrow.kt, kotlinx.serialization, Detekt, ktlint, Gradle Kotlin DSL, JUnit 5, MockK, Turbine
 
 Maintained by [@jeffallan](https://github.com/jeffallan), Principal Consultant at [Synergetic Solutions](https://synergetic.solutions)
 
