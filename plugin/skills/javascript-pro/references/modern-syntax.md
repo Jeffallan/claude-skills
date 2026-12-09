@@ -1,4 +1,4 @@
-# Modern JavaScript Syntax (ES2026+)
+# Modern JavaScript Syntax (ES2025+)
 
 ## Optional Chaining and Nullish Coalescing
 
