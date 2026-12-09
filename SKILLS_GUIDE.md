@@ -90,6 +90,7 @@ A guide for choosing the right skill for your task. For installation, see [Quick
 - **[WordPress Pro](https://jeffallan.github.io/claude-skills/skills/platform/wordpress-pro/)**: WordPress themes, plugins, Gutenberg blocks, WooCommerce
 - **[Atlassian MCP](https://jeffallan.github.io/claude-skills/skills/platform/atlassian-mcp/)**: Jira/Confluence integration via MCP, JQL, CQL queries
 - **[Firebase Expert](https://jeffallan.github.io/claude-skills/skills/platform/firebase-expert/)**: Firestore, Security Rules, Firebase Auth, Cloud Functions 2nd gen, Hosting and App Hosting
+- **[Floo Developer](https://jeffallan.github.io/claude-skills/skills/platform/floo-developer/)**: Floo app hosting and deploys via MCP, managed Postgres, auth, cron jobs and storage
 
 ### Specialized
 - **[Legacy Modernizer](https://jeffallan.github.io/claude-skills/skills/specialized/legacy-modernizer/)**: Legacy code modernization, migration strategies
