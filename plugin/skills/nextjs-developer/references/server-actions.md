@@ -293,7 +293,7 @@ export async function deletePost(postId: string) {
 // app/actions.ts
 'use server'
 
-import { revalidatePath, revalidateTag } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
 
 export async function updatePost(id: string, data: UpdatePostData) {
   await db.post.update({ where: { id }, data })
@@ -305,8 +305,8 @@ export async function updatePost(id: string, data: UpdatePostData) {
   // Revalidate all paths in a layout
   revalidatePath('/posts', 'layout')
 
-  // Revalidate by cache tag
-  revalidateTag('posts', 'max')
+  // Revalidate by cache tag and refresh immediately (Server Actions)
+  updateTag('posts')
 }
 ```
 
