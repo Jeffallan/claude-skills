@@ -1,7 +1,7 @@
 .PHONY: dev-link dev-unlink guard guard-check guard-test scripts-test validate test evidence eval-workflow eval-intake eval-baseline eval-discovery eval-common-ground eval-goal-guard eval-spec-current-diff eval-spec-complete-docs eval-spec-create-gate eval-spec-triage-advisory site-dev site-build lint format lint-fix
 
 PLUGIN_NAME := fullstack-dev-skills
-VERSION := $(shell python -c "import json; print(json.load(open('version.json'))['version'])")
+VERSION := $(shell python3 -c "import json; print(json.load(open('version.json'))['version'])")
 CACHE_BASE := $(HOME)/.claude/plugins/cache/$(PLUGIN_NAME)/$(PLUGIN_NAME)
 CACHE_DIR := $(CACHE_BASE)/$(VERSION)
 
