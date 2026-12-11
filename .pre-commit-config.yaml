@@ -22,7 +22,7 @@ repos:
         # handbook sets that version, so bump this when a handbook update
         # changes it; scripts/test-prettier-pin.sh fails until they match.
         additional_dependencies:
-          - prettier@3.10.1
+          - prettier@3.10.2
 
       - id: pyright
         name: pyright type check
