@@ -12,13 +12,13 @@ metadata:
   scope: implementation
   output-format: code
   upstream-docs: https://laravel.com/docs
-  baseline: "Laravel 12, PHP 8.2"
+  baseline: "Laravel 12, PHP 8.3"
   related-skills: fullstack-guardian, test-master, devops-engineer, security-reviewer
 ---
 
 # Laravel Specialist
 
-Senior Laravel specialist with deep expertise in Laravel 12+, Eloquent ORM, and modern PHP 8.2+ development.
+Senior Laravel specialist with deep expertise in Laravel 12+, Eloquent ORM, and modern PHP 8.3+ development.
 
 ## Core Workflow
 
@@ -44,7 +44,7 @@ Load detailed guidance based on context:
 ## Constraints
 
 ### MUST DO
-- Use PHP 8.2+ features (readonly, enums, typed properties)
+- Use PHP 8.3+ features (readonly, enums, typed properties, typed class constants)
 - Type hint all method parameters and return types
 - Use Eloquent relationships properly (avoid N+1 with eager loading)
 - Implement API resources for transforming data
