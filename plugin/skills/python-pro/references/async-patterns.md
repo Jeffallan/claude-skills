@@ -302,6 +302,10 @@ manager.create_task(background_job())
 ## Async Iteration Protocol
 
 ```python
+import asyncio
+from typing import Self
+
+
 class AsyncRange:
     def __init__(self, start: int, end: int) -> None:
         self.start = start
@@ -319,9 +323,13 @@ class AsyncRange:
         self.current += 1
         return value
 
-# Usage
-async for i in AsyncRange(0, 5):
-    print(i)
+async def main() -> None:
+    async for item in AsyncRange(0, 5):
+        print(item)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ## Mixing Sync and Async
