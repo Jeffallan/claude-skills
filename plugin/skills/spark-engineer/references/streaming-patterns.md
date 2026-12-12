@@ -429,13 +429,29 @@ result = streaming_df.join(broadcast(static_df), "join_key")
 ```python
 # Join two streams - requires watermarks on both
 from pyspark.sql import functions as F
+from pyspark.sql.types import StructType, StructField, StringType, TimestampType
 
-stream1 = spark.readStream.format("kafka")...
-stream2 = spark.readStream.format("kafka")...
+event_schema = StructType([
+    StructField("user_id", StringType()),
+    StructField("event_time", TimestampType())
+])
 
-# Both streams need watermarks
-stream1_wm = stream1.withWatermark("event_time", "10 minutes")
-stream2_wm = stream2.withWatermark("event_time", "10 minutes")
+def read_events(topic):
+    return (spark.readStream
+        .format("kafka")
+        .option("kafka.bootstrap.servers", "broker1:9092")
+        .option("subscribe", topic)
+        .load()
+        .select(F.from_json(F.col("value").cast("string"), event_schema).alias("data"))
+        .select("data.*"))
+
+stream1 = read_events("topic1")
+stream2 = read_events("topic2")
+
+# Both streams need watermarks; the aliases let the join condition
+# refer to columns as stream1.<col> and stream2.<col>
+stream1_wm = stream1.withWatermark("event_time", "10 minutes").alias("stream1")
+stream2_wm = stream2.withWatermark("event_time", "10 minutes").alias("stream2")
 
 # Inner join with time constraint
 result = stream1_wm.join(
