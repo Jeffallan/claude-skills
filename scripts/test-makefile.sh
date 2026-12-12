@@ -48,7 +48,7 @@ assert_exit_zero() {
 TMPDIR=$(mktemp -d)
 CLEANUP_DIRS+=("$TMPDIR")
 
-VERSION=$(python -c "import json; print(json.load(open('version.json'))['version'])")
+VERSION=$(python3 -c "import json; print(json.load(open('version.json'))['version'])")
 FAKE_CACHE="$TMPDIR/fullstack-dev-skills"
 CACHE_DIR="$FAKE_CACHE/$VERSION"
 
