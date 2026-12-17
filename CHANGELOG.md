@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fastapi-expert, nestjs-expert: the links to legacy-modernizer's migration strategies and strangler fig references climb two folders, so they resolve from each skill's `references/` folder (#540)
 - django-expert: the baseline moves from Django 5.0, which is out of support, to the Django 5.2 LTS (#553)
 - laravel-specialist: the PHP baseline moves from 8.2 to 8.3, and the constraints add typed class constants (#554)
+- nextjs-developer: the baseline moves to Next.js 16: `proxy` in place of middleware, `revalidateTag` with a cache profile, `updateTag` for immediate refresh in Server Actions, and the `default.tsx` a parallel route now needs (#474)
 
 ## [0.6.0] - 2026-12-17
 
