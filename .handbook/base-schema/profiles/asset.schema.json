@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "asset",
+  "description": "A registry asset (D-050): a deck, one-sheeter, image, case study, newsletter, feed list, template, skill or other reusable piece, kept in registry/assets/ of the handbook whose voice it carries. Full envelope plus asset_type, owner and status; the id is asset-<slug> and never changes.",
+  "allOf": [{ "$ref": "envelope-full.schema.json" }],
+  "required": ["type", "asset_type", "owner", "status"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^asset-[a-z0-9]+(-[a-z0-9]+)*$" },
+    "type": { "const": "asset" },
+    "asset_type": { "type": "string", "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$", "description": "The asset's kind: deck, one_sheeter, image, case_study, newsletter, feed_list, template, skill, ..." },
+    "owner": { "$ref": "envelope-lite.schema.json#/$defs/person" },
+    "status": { "enum": ["draft", "approved", "published", "retired"] },
+    "department": { "type": "string" },
+    "derived_from": { "$ref": "envelope-lite.schema.json#/$defs/links", "description": "Ids of the assets this one was made from" },
+    "destinations": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Where the asset lives",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["kind", "file_id"],
+            "properties": { "kind": { "const": "drive" }, "file_id": { "type": "string", "minLength": 1 } },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": ["kind", "file_id", "hubspot_type"],
+            "properties": {
+              "kind": { "const": "hubspot" },
+              "file_id": { "type": "string", "minLength": 1 },
+              "hubspot_type": { "type": "string", "minLength": 1, "description": "file, landing_page, blog_post, email, ..." }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": ["kind", "url"],
+            "properties": { "kind": { "const": "site" }, "url": { "type": "string", "pattern": "^https?://" } },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "review_on": { "$ref": "envelope-lite.schema.json#/$defs/date" },
+    "expires_on": { "$ref": "envelope-lite.schema.json#/$defs/date" },
+    "rights": { "type": "string" },
+    "license": { "type": "string" }
+  }
+}

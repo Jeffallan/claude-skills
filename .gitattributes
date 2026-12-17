@@ -1,0 +1,2 @@
+# The guard archive check compares these files byte for byte with the copies inside guard.pyz.
+runtime/**/*.py text eol=lf

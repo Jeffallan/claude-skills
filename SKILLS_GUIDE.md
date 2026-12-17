@@ -25,6 +25,7 @@ A guide for choosing the right skill for your task. For installation, see [Quick
 - **[Django Expert](https://jeffallan.github.io/claude-skills/skills/backend/django-expert/)**: Building Python web apps with Django/DRF
 - **[Django Storages S3](https://jeffallan.github.io/claude-skills/skills/backend/django-storages-s3/)**: Production AWS S3 file storage with django-storages and boto3
 - **[FastAPI Expert](https://jeffallan.github.io/claude-skills/skills/backend/fastapi-expert/)**: Building async Python APIs with FastAPI
+- **[Flask Expert](https://jeffallan.github.io/claude-skills/skills/backend/flask-expert/)**: Building Flask 3.x web apps and APIs with SQLAlchemy 2.x
 - **[Spring Boot Engineer](https://jeffallan.github.io/claude-skills/skills/backend/spring-boot-engineer/)**: Java enterprise applications with Spring Boot
 - **[Laravel Specialist](https://jeffallan.github.io/claude-skills/skills/backend/laravel-specialist/)**: PHP web applications with Laravel
 - **[Rails Expert](https://jeffallan.github.io/claude-skills/skills/backend/rails-expert/)**: Ruby on Rails web applications
@@ -35,6 +36,7 @@ A guide for choosing the right skill for your task. For installation, see [Quick
 - **[Next.js Developer](https://jeffallan.github.io/claude-skills/skills/frontend/nextjs-developer/)**: Next.js App Router, Server Components, Server Actions
 - **[Vue Expert](https://jeffallan.github.io/claude-skills/skills/frontend/vue-expert/)**: Vue 3 applications with Composition API and Pinia (TypeScript)
 - **[Vue Expert (JS)](https://jeffallan.github.io/claude-skills/skills/frontend/vue-expert-js/)**: Vue 3 applications with JavaScript only (JSDoc typing)
+- **[Nuxt Expert](https://jeffallan.github.io/claude-skills/skills/frontend/nuxt-expert/)**: Nuxt 4 full-stack apps: SSR, server routes, hybrid rendering, deployment
 - **[Angular Architect](https://jeffallan.github.io/claude-skills/skills/frontend/angular-architect/)**: Angular applications with standalone components
 - **[React Native Expert](https://jeffallan.github.io/claude-skills/skills/frontend/react-native-expert/)**: Building cross-platform mobile apps (React Native)
 - **[Flutter Expert](https://jeffallan.github.io/claude-skills/skills/frontend/flutter-expert/)**: Building cross-platform apps with Flutter
@@ -53,12 +55,13 @@ A guide for choosing the right skill for your task. For installation, see [Quick
 - **[Microservices Architect](https://jeffallan.github.io/claude-skills/skills/api-architecture/microservices-architect/)**: Microservices patterns, service mesh, distributed systems
 - **[MCP Developer](https://jeffallan.github.io/claude-skills/skills/api-architecture/mcp-developer/)**: Model Context Protocol development and integration
 - **[Architecture Designer](https://jeffallan.github.io/claude-skills/skills/api-architecture/architecture-designer/)**: System design, choosing architectures, ADRs
-- **[Feature Forge](https://jeffallan.github.io/claude-skills/skills/workflow/feature-forge/)**: Creating new features, gathering requirements, writing specs
+- **[Feature Forge](https://jeffallan.github.io/claude-skills/skills/workflow/feature-forge/)**: Creating new features, gathering requirements, writing specs. The workflow runs it inside `discovery:create` for vague items and inside `spec:create` for open questions
 - **[Spec Miner](https://jeffallan.github.io/claude-skills/skills/workflow/spec-miner/)**: Analyzing existing code, reverse-engineering specifications
 
 ### Quality & Testing
 - **[Test Master](https://jeffallan.github.io/claude-skills/skills/quality/test-master/)**: Overall testing strategy (unit, integration, E2E, performance, security)
 - **[Playwright Expert](https://jeffallan.github.io/claude-skills/skills/quality/playwright-expert/)**: Browser automation and E2E testing
+- **[Playwright Recording Processor](https://jeffallan.github.io/claude-skills/skills/quality/playwright-recording-processor/)**: Process codegen recordings into E2E tests
 - **[Code Reviewer](https://jeffallan.github.io/claude-skills/skills/quality/code-reviewer/)**: Conducting thorough code reviews
 - **[Code Documenter](https://jeffallan.github.io/claude-skills/skills/quality/code-documenter/)**: Adding inline documentation and API docs
 
@@ -86,6 +89,7 @@ A guide for choosing the right skill for your task. For installation, see [Quick
 - **[Shopify Expert](https://jeffallan.github.io/claude-skills/skills/platform/shopify-expert/)**: Liquid templating, Storefront API, Shopify apps, checkout extensions
 - **[WordPress Pro](https://jeffallan.github.io/claude-skills/skills/platform/wordpress-pro/)**: WordPress themes, plugins, Gutenberg blocks, WooCommerce
 - **[Atlassian MCP](https://jeffallan.github.io/claude-skills/skills/platform/atlassian-mcp/)**: Jira/Confluence integration via MCP, JQL, CQL queries
+- **[Firebase Expert](https://jeffallan.github.io/claude-skills/skills/platform/firebase-expert/)**: Firestore, Security Rules, Firebase Auth, Cloud Functions 2nd gen, Hosting and App Hosting
 
 ### Specialized
 - **[Legacy Modernizer](https://jeffallan.github.io/claude-skills/skills/specialized/legacy-modernizer/)**: Legacy code modernization, migration strategies
@@ -100,32 +104,34 @@ A guide for choosing the right skill for your task. For installation, see [Quick
 ## Skill Workflows
 
 ### New Feature Development
-1. **Feature Forge** - Define requirements and spec
-2. **Architecture Designer** - Design system architecture (if complex)
-3. **Fullstack Guardian** + Framework Skills - Implement
-4. **Test Master** + **Playwright Expert** - Test comprehensively
-5. **Code Reviewer** - Review code
-6. **Security Reviewer** - Security review
-7. **DevOps Engineer** - Deploy
-8. **Monitoring Expert** - Add observability
+1. **Feature Forge**: Define requirements and spec
+2. **Architecture Designer**: Design system architecture (if complex)
+3. **Fullstack Guardian** + Framework Skills: Implement
+4. **Test Master** + **Playwright Expert**: Test
+5. **Code Reviewer**: Review code
+6. **Security Reviewer**: Security review
+7. **DevOps Engineer**: Deploy
+8. **Monitoring Expert**: Add observability
 
 ### Bug Fixing
-1. **Debugging Wizard** - Identify root cause
-2. **Fullstack Guardian** + Framework Skills - Fix
-3. **Test Master** - Add regression tests
-4. **Code Reviewer** - Review fix
-5. **DevOps Engineer** - Deploy
+1. **Debugging Wizard**: Identify root cause
+2. **Fullstack Guardian** + Framework Skills: Fix
+3. **Test Master**: Add regression tests
+4. **Code Reviewer**: Review fix
+5. **DevOps Engineer**: Deploy
 
 ### Code Review Process
-1. **Code Reviewer** - General code review
-2. **Security Reviewer** - Security-focused review
-3. **Architecture Designer** - Architectural review (if needed)
+1. **Code Reviewer**: General code review
+2. **Security Reviewer**: Security-focused review
+3. **Architecture Designer**: Architectural review (if needed)
+
+To install the code review skill and see an example report, open the [Code Reviewer page](https://jeffallan.github.io/claude-skills/skills/quality/code-reviewer/).
 
 ### Legacy Code Analysis
-1. **Spec Miner** - Reverse-engineer specs
-2. **Architecture Designer** - Document architecture
-3. **Code Documenter** - Add missing documentation
-4. **Security Reviewer** - Security audit
+1. **Spec Miner**: Reverse-engineer specs
+2. **Architecture Designer**: Document architecture
+3. **Code Documenter**: Add missing documentation
+4. **Security Reviewer**: Security audit
 
 ## Decision Trees
 
@@ -145,6 +151,7 @@ A guide for choosing the right skill for your task. For installation, see [Quick
 - **TypeScript API** → NestJS Expert
 - **Python Django** → Django Expert
 - **Python Async** → FastAPI Expert
+- **Python Lightweight / Flask** → Flask Expert
 - **Java Enterprise** → Spring Boot Engineer
 - **PHP Modern** → Laravel Specialist
 - **Ruby Web** → Rails Expert
@@ -155,6 +162,7 @@ A guide for choosing the right skill for your task. For installation, see [Quick
 - **React SSR/SSG** → Next.js Developer
 - **Vue Apps (TypeScript)** → Vue Expert
 - **Vue Apps (JavaScript)** → Vue Expert (JS)
+- **Vue SSR/SSG / Nuxt** → Nuxt Expert
 - **Angular Apps** → Angular Architect
 - **Mobile (JavaScript)** → React Native Expert
 - **Mobile (Dart)** → Flutter Expert
@@ -185,9 +193,11 @@ A guide for choosing the right skill for your task. For installation, see [Quick
 - **Shopify E-commerce** → Shopify Expert
 - **WordPress Sites** → WordPress Pro
 - **Jira/Confluence** → Atlassian MCP
+- **Firebase / Firestore backend** → Firebase Expert
 
 ### Testing
 - **E2E Browser Tests** → Playwright Expert
+- **Process Codegen Recordings** → Playwright Recording Processor
 - **All Other Testing** → Test Master
 
 ### Operations
@@ -205,7 +215,7 @@ A guide for choosing the right skill for your task. For installation, see [Quick
 
 ## Skill Combinations
 
-Common combinations for maximum effectiveness:
+Skills that are often combined:
 
 ### Full Feature Development
 - Feature Forge + Fullstack Guardian + Framework Skills + Test Master + DevOps Engineer
@@ -308,6 +318,7 @@ Common combinations for maximum effectiveness:
 ### Specific Requests
 - "Generate OpenAPI docs for my Django REST API" → Code Documenter + API Designer
 - "Write Playwright tests for the login flow" → Playwright Expert
+- "Convert this codegen recording to an E2E test" → Playwright Recording Processor
 - "Analyze this legacy codebase and create a spec" → Spec Miner
 - "Help me implement RBAC in NestJS" → NestJS Expert + Secure Code Guardian
 - "Set up SRE practices and SLOs" → SRE Engineer + Monitoring Expert

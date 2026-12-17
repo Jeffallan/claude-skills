@@ -2,9 +2,12 @@ repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.9.7
     hooks:
+      # .handbook/ is delivered by the handbook (Copier) and keeps its own style.
       - id: ruff
         args: [--fix]
+        exclude: ^\.handbook/
       - id: ruff-format
+        exclude: ^\.handbook/
 
   - repo: local
     hooks:
@@ -12,24 +15,21 @@ repos:
         name: prettier
         entry: prettier --write --ignore-unknown
         language: node
+        # Without a system npm, pre-commit installs Node itself; "lts" keeps it off pre-release builds.
+        language_version: lts
         files: ^(site/|assets/).*\.(js|mjs|ts|css)$
+        # Keep at the prettier version site/package-lock.json resolves. The
+        # handbook sets that version, so bump this when a handbook update
+        # changes it; scripts/test-prettier-pin.sh fails until they match.
         additional_dependencies:
-          - prettier@3.5.3
-
-      - id: prettier-markdown
-        name: prettier (markdown)
-        entry: prettier --write
-        language: node
-        files: \.md$
-        exclude: ^commands/
-        additional_dependencies:
-          - prettier@3.5.3
+          - prettier@3.10.2
 
       - id: pyright
         name: pyright type check
         entry: pyright
         language: python
         types: [python]
+        exclude: ^\.handbook/
         files: ^scripts/.*\.py$
         pass_filenames: false
         additional_dependencies:

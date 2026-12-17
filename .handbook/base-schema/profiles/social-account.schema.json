@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "social_account",
+  "description": "A registry social account (D-051), kept in registry/social-accounts/ of the handbook whose voice it carries. Full envelope plus platform, handle, url, voice and status; the id is social-<platform>-<handle> and never changes. People are named by their JSON-LD @id, never by a secret.",
+  "allOf": [{ "$ref": "envelope-full.schema.json" }],
+  "required": ["type", "platform", "handle", "url", "voice", "status"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^social-[a-z0-9]+-[a-z0-9]+(-[a-z0-9]+)*$" },
+    "type": { "const": "social_account" },
+    "platform": { "type": "string", "pattern": "^[a-z0-9]+$", "description": "linkedin, x, bluesky, github, ..." },
+    "handle": { "type": "string", "minLength": 1 },
+    "url": { "type": "string", "pattern": "^https?://" },
+    "voice": { "enum": ["personal", "company"], "description": "Whose voice the account carries (D-040)" },
+    "status": { "enum": ["active", "dormant", "reserved", "to_create"] },
+    "purpose": { "type": "string" },
+    "audience": { "type": "string" },
+    "target_cadence": { "type": "string", "description": "How often to post, such as 2 posts a week" },
+    "login_holder": { "$ref": "envelope-lite.schema.json#/$defs/person", "description": "Who holds the login, by @id (D-009); never a secret" },
+    "recovery_holder": { "$ref": "envelope-lite.schema.json#/$defs/person", "description": "Who holds the 2FA device and recovery codes, by @id; never a secret" },
+    "represents": { "$ref": "envelope-lite.schema.json#/$defs/person", "description": "The person or organization the account speaks for, by @id" },
+    "metrics_source": { "type": "string", "description": "Where the account's numbers come from, such as Buffer" }
+  }
+}

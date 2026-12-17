@@ -1,0 +1,19 @@
+# Changes here will be overwritten by Copier. Do not edit by hand.
+_commit: v0.9.2
+_src_path: https://github.com/Jeffallan/handbook.git
+ci_workflows:
+- docs-site
+- docs-deploy
+handbook_docs: []
+notes_paths:
+- notes/**/*.md
+notes_schema: envelope-lite
+ship_template_sources: false
+site_dir: site
+site_pieces:
+- site-nav
+- site-style
+- site-footer
+- site-contact
+- site-sync
+- site-seo

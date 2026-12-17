@@ -102,16 +102,26 @@ Every `SKILL.md` MUST end with a single canonical Documentation link pointing ba
 [Documentation](https://jeffallan.github.io/claude-skills/skills/{domain}/{skill-name}/)
 ```
 
-- `{domain}` is `metadata.domain` from the frontmatter (default `specialized` if absent — matches the fallback in `site/scripts/sync-content.mjs`).
+- `{domain}` is `metadata.domain` from the frontmatter and must be one of the `domains` in `pyproject.toml` (`[tool.skill-linter]`); the docs site build fails on any other value.
 - `{skill-name}` is the skill's directory name.
 - Format is exactly markdown link syntax (`[text](url)`), not a bare URL. Strict CommonMark renderers do not auto-link bare URLs, and the line's purpose is to render as a real `<a href>` on aggregators (skills.sh, etc.) for SEO backlinks.
 
 **Why two surfaces, two behaviors:**
 
 - Aggregators consume raw `SKILL.md` from GitHub and render the line as a hyperlink. This is the SEO point.
-- The docs site itself would render this line as a self-link, which is redundant. `syncSkillPages` in `site/scripts/sync-content.mjs` strips the line at build time so the docs site, public markdown mirrors, `llms.txt`, and `llms-full.txt` never show it.
+- The docs site itself would render this line as a self-link, which is redundant. The site's content sync (`site/src/components/site-sync/`, configured by `site/scripts/sync-content.mjs`) strips the line, and the credit line above it, at build time so the docs site, public markdown mirrors, `llms.txt`, and `llms-full.txt` never show it.
 
 **When adding or renaming a skill:** update both the directory name (which becomes `{skill-name}`) and the `metadata.domain` consistently with this URL formula, otherwise the backlink will 404.
+
+**Workflow command files carry the same link.** Each file under `plugin/commands/` ends with one blank line and then:
+
+```
+[Documentation](https://jeffallan.github.io/claude-skills/workflows/{slug}/)
+```
+
+- `{slug}` is the file name, without `.md`, of the doc that the command's YAML names in its `description:` field (for example `intake-phase` for `intake`)
+- The docs site builds workflow pages from `docs/workflow/*.md`, not from the command files, so nothing needs stripping at build time
+- `scripts/test-command-docs.sh` (run by `make test`) fails when a command file's last line differs from this link
 
 ### Maintainer Credit
 
@@ -158,7 +168,7 @@ Maintained by [@jeffallan](https://github.com/jeffallan), Principal Consultant a
 4. Add routing table linking topics to references
 5. Append the canonical Documentation backlink as the last line (see Documentation Backlink above)
 6. Test skill triggers with realistic prompts
-7. Update SKILLS_GUIDE.md if adding new domain
+7. Add the skill to SKILLS_GUIDE.md in its category
 
 ### When Modifying Skills
 
@@ -178,17 +188,25 @@ For each PR:
 2. Squash-merge with subject `type(scope): title (#N)`
    - Conflicted fork PRs: squash locally (`git merge --squash`), add `Co-authored-by:` with the contributor's commit email, then close the PR with a comment pointing at the commit
 3. Record it in a separate commit, `docs(changelog): record #N <summary> under Unreleased`, adding an entry under `[Unreleased]` → Added/Changed/Fixed that ends with `(#N)` (append `closing #ISSUE` when it resolves one)
-4. If skill or reference counts changed, run `python scripts/update-docs.py` in the same push, otherwise `update-docs.py --check` fails CI on main
+4. If skill or reference counts changed, run `uvx skill-linter@0.5.1 stamp` in the same push, otherwise `stamp --check` fails CI on main
 5. Post-merge corrections go in their own commit with their own `### Changed` entry
 
 At release time, credit contributors (including issue reporters) in a `### Contributors` section of the version entry:
 
 ```markdown
 ### Contributors
-- @handle — What they contributed (#N)
+- @handle: What they contributed (#N)
 ```
 
 ---
+
+## Shared Code from the Handbook
+
+The site code under `site/src/components/site-*/`, the shared CI workflows and `.github/workflows/handbook-update.yml` come from the private handbook through Copier (`.copier-answers.yml`). Change them in the handbook, not here.
+
+The versions of the shared site packages come from the handbook too (`personal-sites/package.json`): `astro`, `@astrojs/starlight`, `@jdevalk/astro-seo-graph`, `astro-og-canvas`, `starlight-links-validator`, the `@fontsource` fonts, `js-yaml`, `smol-toml`, `sharp`, `prettier` and `prettier-plugin-astro`. Don't bump them in `site/package.json`. Bump them in the handbook. **They reach this repo only with a handbook release**, as the update PR that `handbook-update.yml` opens, carrying the new `site/package.json` and lockfile.
+
+The same goes for the actions in the workflows the handbook delivers (`handbook-update.yml`, `docs-site.yml`, `docs-deploy.yml`, `notes-check.yml`). Dependabot here skips those files (`exclude-paths`), and the handbook bumps them.
 
 ## Release Checklist
 
@@ -210,22 +228,15 @@ Version and counts are managed through `version.json`:
 **To release a new version:**
 
 1. Update the `version` field in `version.json`
-2. Run the update script:
+2. Stamp the counts and version:
 
 ```bash
-python scripts/update-docs.py
+uvx skill-linter@0.5.1 stamp
 ```
 
-The script will:
-- Compute counts from the filesystem (skills, references, workflows)
-- Update `version.json` with computed counts
-- Update all documentation files (README.md, plugin.json, etc.)
+This computes the counts from the filesystem (skills, per-domain skills, references, workflows), writes them to `version.json`, and stamps the version and counts into the files listed under `[[tool.skill-linter.stamp.files]]` in `pyproject.toml` (README.md, QUICKSTART.md, plugin.json, marketplace.json, the docs site and others).
 
-**Options:**
-```bash
-python scripts/update-docs.py --check    # Verify files are in sync (CI use)
-python scripts/update-docs.py --dry-run  # Preview changes without writing
-```
+`uvx skill-linter@0.5.1 stamp --check` reports stale files without writing (CI runs it).
 
 ### 2. Update CHANGELOG.md
 
@@ -254,12 +265,11 @@ Add version comparison link at bottom:
 **For new skills:**
 - Add to `SKILLS_GUIDE.md` in appropriate category
 - Add to decision trees if applicable
-- Run `python scripts/update-docs.py` to update counts
+- Run `uvx skill-linter@0.5.1 stamp` to update counts
 
 **For new commands:**
 - Add to `docs/WORKFLOW_COMMANDS.md`
-- Add to `README.md` Project Workflow Commands table
-- Run `python scripts/update-docs.py` to update counts
+- Run `uvx skill-linter@0.5.1 stamp` to update counts
 
 **For modified skills/commands:**
 - Update any cross-references
@@ -272,62 +282,43 @@ The social preview embeds skill, workflow, and reference counts but **not** the 
 When regeneration is needed:
 
 ```bash
-npx -y -p puppeteer node ./assets/capture-screenshot.js
+npx -y -p puppeteer sh -c 'NODE_PATH="$(dirname "$(dirname "$(command -v puppeteer)")")" node ./assets/capture-screenshot.js'
 ```
 
 This creates `assets/social-preview.png` from `assets/social-preview.html`.
 
-### 5. Validate Skills Integrity
+The GitHub repository description carries the skill count as well, and `stamp` cannot reach it. When `skillCount` changed, update it in the same release:
+
+```bash
+gh repo edit --description "<N> Specialized Skills for Full-Stack Developers. Transform Claude Code into your expert pair programmer."
+```
+
+### 5. Validate
 
 **Critical:** Run validation before release to prevent broken skills from being published.
 
 ```bash
-python scripts/validate-skills.py
+make validate
 ```
 
-The script validates:
-- **YAML frontmatter** - Parsing, required fields (name, description, triggers), format
-- **Name format** - Letters, numbers, hyphens only
-- **Description** - Max 1024 chars, must contain "Use when" trigger clause
-- **References** - Directory exists, has files, proper headers
-- **Reference paths** - File paths cited in skill markdown resolve relative to the containing file or the skill root
-- **Count consistency** - Skills/reference counts match across documentation
+This runs [skill-linter](https://pypi.org/project/skill-linter/), configured in `pyproject.toml` (`[tool.skill-linter]`), and is the same check CI runs:
+
+- `skill-linter release` checks the shipped plugin tree (manifest, commands map, marketplace entry), then runs every other rule: frontmatter, names and descriptions, sections and references, Markdown syntax (unclosed fences, table separators, comments and column counts), commands, the changelog and stamped counts
+- `skill-linter stamp --check` fails when a stamped count or version is stale
+
+CI also runs `make test` (in `.github/workflows/validate.yml`): `make guard-check` fails when `plugin/runtime/guard.pyz` was not rebuilt after a change under `runtime/`, then the guard's and the scripts' pytest suites and the shell suites run.
 
 **Options:**
 ```bash
-python scripts/validate-skills.py --check yaml       # YAML checks only
-python scripts/validate-skills.py --check references # Reference checks only
-python scripts/validate-skills.py --skill react-expert  # Single skill
-python scripts/validate-skills.py --format json      # JSON output for CI
-python scripts/validate-skills.py --help             # Full usage
+uvx skill-linter@0.5.1 check --skill react-expert   # One skill's rules only
+uvx skill-linter@0.5.1 check --only markdown        # One rule group
+uvx skill-linter@0.5.1 check --format json          # JSON output
+uvx skill-linter@0.5.1 rules                        # Every rule, its group and severity
 ```
 
-**Exit codes:** 0 = success (warnings OK), 1 = errors found
+**Exit codes:** 0 = no errors (warnings OK), 1 = errors found
 
-### 6. Validate Markdown Syntax
-
-**Critical:** Run markdown validation to catch parsing errors.
-
-```bash
-python scripts/validate-markdown.py
-```
-
-The script validates:
-- **HTML comments in tables** - Comments between table rows break parsing
-- **Unclosed code blocks** - Ensures all code fences are properly closed
-- **Missing table separators** - Tables require `|---|` row after header
-- **Column count consistency** - All table rows must have same column count
-
-**Options:**
-```bash
-python scripts/validate-markdown.py --check       # CI mode (exit code only)
-python scripts/validate-markdown.py --path FILE   # Single file
-python scripts/validate-markdown.py --format json # JSON output for CI
-```
-
-**Exit codes:** 0 = no issues, 1 = issues found
-
-### 7. Final Verification
+### 6. Final Verification
 
 After running validation, manually verify:
 
@@ -336,13 +327,58 @@ After running validation, manually verify:
 grep -r "OLD_VERSION" --include="*.md" --include="*.json" --include="*.html"
 ```
 
-### 8. Plugin Branch
+### 7. Plugin Folder
 
-The plugin ships from the `plugin` branch, not from `main`. Pushing the `vX.Y.Z` tag runs `.github/workflows/publish-plugin.yml`, which rebuilds that branch from `scripts/build-plugin-dist.sh` (only `.claude-plugin/plugin.json`, `skills/`, `commands/`, `references/`, `README.md`, `LICENSE`). Both the marketplace entry and the Claude plugin directory read from it.
+The plugin ships from the `plugin/` folder on `main`: `.claude-plugin/marketplace.json` at the repo root lists it with `"source": "./plugin"`, the layout `writing-with-agents` uses. Only what is inside `plugin/` ships (`.claude-plugin/plugin.json`, `skills/`, `agents/`, `commands/`, `references/`, `hooks/`, `runtime/guard.pyz`, `README.md`, `LICENSE`).
 
-- Never edit the `plugin` branch by hand; the next publish overwrites it
-- After the tag push, confirm the workflow succeeded and the branch's latest commit names the new tag
-- A file the plugin needs at runtime must live under one of the shipped paths, or it will be missing from installs
+- Marketplace users get whatever `main` holds when they update, so merge to `main` only at release
+- A file the plugin needs at runtime must live under `plugin/`, or it will be missing from installs
+- `plugin/LICENSE` is a copy of the root `LICENSE`; change both together
+
+### 8. Announce the Release
+
+After the tag and the GitHub release are published, and after the social posts are live (the announcement links to them):
+
+1. Post a discussion in the **Announcements** category, titled `vX.Y.Z released: <N> contributors, <M> of them first-time`, from the template below. [Discussion #427](https://github.com/Jeffallan/claude-skills/discussions/427) for v0.5.4 is the worked example
+2. Add `Announcement and discussion: <discussion URL>` as the first line of the GitHub release notes
+
+Write the discussion yourself; do not let GitHub create it from the release (`discussion_category_name`). That discussion's body is the release notes, so the notification the contributors receive would carry the changelog and none of the post links.
+
+Counts: contributors are the handles in the version's `### Contributors` section, first-time means no credit in an earlier version's section, and pull requests are the merged contributor PRs that section names.
+
+```markdown
+vX.Y.Z is out: https://github.com/Jeffallan/claude-skills/releases/tag/vX.Y.Z
+
+<Two or three sentences: days since the last release, people, merged pull requests, first-time contributors, and the last release's contributor count for comparison. Thank them.>
+
+## What shipped
+
+- **<Area>:** <one line per highlight, at most five, in plain words>
+
+The full list is in the [changelog](https://github.com/Jeffallan/claude-skills/blob/main/CHANGELOG.md).
+
+## Share it
+
+Here are the posts acknowledging everyone's hard work. If you'd like to share or repost:
+
+- LinkedIn: <post URL>
+- X: <post URL>
+- Bluesky: <post URL>
+
+## Thank you
+
+<an @-mention for every handle in the version's Contributors section>
+
+## Want to help with the next one?
+
+Open issues are here: https://github.com/Jeffallan/claude-skills/issues
+```
+
+---
+
+## Codebase Docs
+
+The docs for this repository's own code (the guard runtime, the scripts and the site) are indexed in [docs/README.md](docs/README.md). Known problems and open questions are in [docs/intake-findings.md](docs/intake-findings.md).
 
 ---
 

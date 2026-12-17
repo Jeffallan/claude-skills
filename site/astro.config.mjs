@@ -1,15 +1,40 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import starlightLinksValidator from 'starlight-links-validator';
+import seoGraph from '@jdevalk/astro-seo-graph/integration';
+import { llmsSectionsFromSync } from './src/components/site-sync/llms.mjs';
+import { indexNowOptions } from './src/components/site-seo/indexnow.mjs';
+
+const SITE_URL = 'https://jeffallan.github.io/claude-skills';
+const DESCRIPTION =
+  '71 specialized skills for Claude Code — progressive disclosure, context engineering, and full-stack coverage.';
 
 export default defineConfig({
   site: 'https://jeffallan.github.io',
   base: '/claude-skills',
+  vite: {
+    resolve: {
+      alias: {
+        'elkjs/lib/elk.bundled.js': fileURLToPath(
+          new URL('./src/scripts/no-elk.ts', import.meta.url),
+        ),
+      },
+    },
+  },
   integrations: [
     starlight({
       title: 'Claude Skills',
-      description:
-        '67 specialized skills for Claude Code — progressive disclosure, context engineering, and full-stack coverage.',
-      customCss: ['./src/styles/custom.css'],
+      description: DESCRIPTION,
+      routeMiddleware: './src/routeData.ts',
+      plugins: [starlightLinksValidator()],
+      customCss: [
+        '@fontsource-variable/outfit',
+        '@fontsource-variable/source-sans-3',
+        './src/components/site-style/tokens.css',
+        './src/components/site-style/starlight.css',
+        './src/styles/custom.css',
+      ],
       head: [
         {
           tag: 'meta',
@@ -43,37 +68,12 @@ export default defineConfig({
             title: 'LLM-friendly content',
           },
         },
-        {
-          tag: 'script',
-          attrs: {
-            type: 'module',
-          },
-          content: `
-            import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
-            mermaid.initialize({ startOnLoad: false, theme: 'dark' });
-
-            function renderMermaid() {
-              document.querySelectorAll('pre[data-language="mermaid"]').forEach((pre, i) => {
-                const lines = pre.querySelectorAll('.ec-line');
-                const code = Array.from(lines).map(line => line.textContent).join('\\n');
-                const div = document.createElement('div');
-                div.className = 'mermaid';
-                div.id = 'mermaid-' + i;
-                div.textContent = code;
-                pre.closest('.expressive-code').replaceWith(div);
-              });
-              mermaid.run();
-            }
-
-            renderMermaid();
-            document.addEventListener('astro:page-load', renderMermaid);
-          `,
-        },
       ],
       components: {
         SocialIcons: './src/components/SocialIcons.astro',
         Header: './src/components/Header.astro',
         Footer: './src/components/Footer.astro',
+        Hero: './src/components/Hero.astro',
       },
       social: [
         {
@@ -90,6 +90,9 @@ export default defineConfig({
           label: 'Guides',
           items: [
             { label: 'Workflow Commands', link: '/guides/workflow-commands/' },
+            { label: 'Intake', link: '/guides/intake/' },
+            { label: 'Tracker Setup', link: '/guides/tracker-setup/' },
+            { label: 'Goal Runs', link: '/guides/goal-runs/' },
             { label: 'Common Ground', link: '/guides/common-ground/' },
             {
               label: 'Atlassian MCP Setup',
@@ -114,9 +117,62 @@ export default defineConfig({
               collapsed: true,
               items: [
                 { label: 'Overview', link: '/workflows/intake-phase/' },
+                { label: 'intake:existing-docs', link: '/workflows/intake-existing-docs/' },
                 { label: 'intake:document-codebase', link: '/workflows/intake-document-codebase/' },
-                { label: 'intake:capture-behavior', link: '/workflows/intake-capture-behavior/' },
-                { label: 'intake:create-system-description', link: '/workflows/intake-create-system-description/' },
+                {
+                  label: 'intake:document-data-model',
+                  link: '/workflows/intake-document-data-model/',
+                },
+                {
+                  label: 'intake:document-file-tree',
+                  link: '/workflows/intake-document-file-tree/',
+                },
+                {
+                  label: 'intake:document-integrations',
+                  link: '/workflows/intake-document-integrations/',
+                },
+                { label: 'intake:document-api', link: '/workflows/intake-document-api/' },
+                {
+                  label: 'intake:document-user-model',
+                  link: '/workflows/intake-document-user-model/',
+                },
+                { label: 'intake:document-features', link: '/workflows/intake-document-features/' },
+                { label: 'intake:document-glossary', link: '/workflows/intake-document-glossary/' },
+                { label: 'intake:document-security', link: '/workflows/intake-document-security/' },
+                {
+                  label: 'intake:document-authorization',
+                  link: '/workflows/intake-document-authorization/',
+                },
+                {
+                  label: 'intake:document-user-flow',
+                  link: '/workflows/intake-document-user-flow/',
+                },
+                { label: 'intake:document-config', link: '/workflows/intake-document-config/' },
+                {
+                  label: 'intake:document-analytics',
+                  link: '/workflows/intake-document-analytics/',
+                },
+                { label: 'intake:create-onboarding', link: '/workflows/intake-create-onboarding/' },
+                { label: 'Capture behavior', link: '/workflows/intake-capture-behavior/' },
+                { label: 'intake:testing-setup', link: '/workflows/intake-testing-setup/' },
+                { label: 'intake:testing-features', link: '/workflows/intake-testing-features/' },
+                {
+                  label: 'intake:testing-authorization',
+                  link: '/workflows/intake-testing-authorization/',
+                },
+                { label: 'intake:testing-owasp', link: '/workflows/intake-testing-owasp/' },
+                {
+                  label: 'intake:testing-user-flows',
+                  link: '/workflows/intake-testing-user-flows/',
+                },
+                {
+                  label: 'intake:tech-debt',
+                  link: '/workflows/intake-tech-debt/',
+                },
+                {
+                  label: 'intake:create-system-description',
+                  link: '/workflows/intake-create-system-description/',
+                },
               ],
             },
             {
@@ -125,34 +181,30 @@ export default defineConfig({
               items: [
                 { label: 'Overview', link: '/workflows/discovery-phase/' },
                 { label: 'discovery:create', link: '/workflows/discovery-create/' },
-                { label: 'discovery:synthesize', link: '/workflows/discovery-synthesize/' },
                 { label: 'discovery:approve', link: '/workflows/discovery-approve/' },
               ],
             },
             {
-              label: 'Planning Phase',
+              label: 'Spec Phase',
               collapsed: true,
               items: [
-                { label: 'Overview', link: '/workflows/planning-phase/' },
-                { label: 'planning:epic-plan', link: '/workflows/planning-epic-plan/' },
-                { label: 'planning:impl-plan', link: '/workflows/planning-impl-plan/' },
+                { label: 'Overview', link: '/workflows/spec-phase/' },
+                { label: 'spec:triage', link: '/workflows/spec-triage/' },
+                { label: 'spec:create', link: '/workflows/spec-create/' },
+                { label: 'spec:review', link: '/workflows/spec-review/' },
+                { label: 'spec:complete', link: '/workflows/spec-complete/' },
+                { label: 'spec:status', link: '/workflows/spec-status/' },
+                { label: 'spec:current', link: '/workflows/spec-current/' },
+                { label: 'spec:diff', link: '/workflows/spec-diff/' },
               ],
             },
             {
-              label: 'Execution Phase',
+              label: 'Ticket Phase',
               collapsed: true,
               items: [
-                { label: 'Overview', link: '/workflows/execution-phase/' },
-                { label: 'execution:execute-ticket', link: '/workflows/execution-execute-ticket/' },
-                { label: 'execution:complete-ticket', link: '/workflows/execution-complete-ticket/' },
-              ],
-            },
-            {
-              label: 'Retrospective Phase',
-              collapsed: true,
-              items: [
-                { label: 'Overview', link: '/workflows/retrospective-phase/' },
-                { label: 'retrospectives:complete-epic', link: '/workflows/retrospective-complete-epic/' },
+                { label: 'Overview', link: '/workflows/ticket-phase/' },
+                { label: 'ticket:execute', link: '/workflows/ticket-execute/' },
+                { label: 'ticket:complete', link: '/workflows/ticket-complete/' },
               ],
             },
             { label: 'common-ground', link: '/workflows/common-ground/' },
@@ -162,62 +214,62 @@ export default defineConfig({
         {
           label: 'Language',
           collapsed: true,
-          autogenerate: { directory: 'skills/language' },
+          items: [{ autogenerate: { directory: 'skills/language' } }],
         },
         {
           label: 'Backend Frameworks',
           collapsed: true,
-          autogenerate: { directory: 'skills/backend' },
+          items: [{ autogenerate: { directory: 'skills/backend' } }],
         },
         {
           label: 'Frontend & Mobile',
           collapsed: true,
-          autogenerate: { directory: 'skills/frontend' },
+          items: [{ autogenerate: { directory: 'skills/frontend' } }],
         },
         {
           label: 'Infrastructure & Cloud',
           collapsed: true,
-          autogenerate: { directory: 'skills/infrastructure' },
+          items: [{ autogenerate: { directory: 'skills/infrastructure' } }],
         },
         {
           label: 'API & Architecture',
           collapsed: true,
-          autogenerate: { directory: 'skills/api-architecture' },
+          items: [{ autogenerate: { directory: 'skills/api-architecture' } }],
         },
         {
           label: 'Quality & Testing',
           collapsed: true,
-          autogenerate: { directory: 'skills/quality' },
+          items: [{ autogenerate: { directory: 'skills/quality' } }],
         },
         {
           label: 'DevOps & Operations',
           collapsed: true,
-          autogenerate: { directory: 'skills/devops' },
+          items: [{ autogenerate: { directory: 'skills/devops' } }],
         },
         {
           label: 'Security',
           collapsed: true,
-          autogenerate: { directory: 'skills/security' },
+          items: [{ autogenerate: { directory: 'skills/security' } }],
         },
         {
           label: 'Data & ML',
           collapsed: true,
-          autogenerate: { directory: 'skills/data-ml' },
+          items: [{ autogenerate: { directory: 'skills/data-ml' } }],
         },
         {
           label: 'Platform',
           collapsed: true,
-          autogenerate: { directory: 'skills/platform' },
+          items: [{ autogenerate: { directory: 'skills/platform' } }],
         },
         {
           label: 'Specialized',
           collapsed: true,
-          autogenerate: { directory: 'skills/specialized' },
+          items: [{ autogenerate: { directory: 'skills/specialized' } }],
         },
         {
           label: 'Workflow Skills',
           collapsed: true,
-          autogenerate: { directory: 'skills/workflow' },
+          items: [{ autogenerate: { directory: 'skills/workflow' } }],
         },
         {
           label: 'Project',
@@ -229,6 +281,20 @@ export default defineConfig({
           ],
         },
       ],
+    }),
+    // llms.txt from site-sync's page list (D-028); site-sync writes llms-full.txt
+    seoGraph({
+      // Its link check reads links from the domain root and misses the base path, so it
+      // reports every internal link as a 404. starlight-links-validator checks them instead
+      validateInternalLinks: false,
+      // Submits changed pages to IndexNow, from the deploy build only (site-seo)
+      indexNow: indexNowOptions(SITE_URL),
+      llmsTxt: {
+        title: 'Claude Skills',
+        siteUrl: SITE_URL,
+        summary: DESCRIPTION,
+        sections: llmsSectionsFromSync(import.meta.dirname, SITE_URL),
+      },
     }),
   ],
 });

@@ -3,6 +3,12 @@ description: Issue template for Claude to file issues in this project
 title: "[CLAUDE] "
 labels: []
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [CONTRIBUTING.md](https://github.com/jeffallan/claude-skills/blob/main/CONTRIBUTING.md#pacing) first.
+        Open one issue per defect type, listing every file, and at most 3 issues in 24 hours.
+
   - type: dropdown
     id: issue_type
     attributes:
@@ -24,6 +30,7 @@ body:
       description: What does this issue address?
       placeholder: |
         Brief description of the problem or feature.
+        For a skill fix: each file and its lines, and the defect.
 
         Context: Why is this needed?
     validations:
@@ -45,10 +52,10 @@ body:
     id: acceptance_criteria
     attributes:
       label: Acceptance Criteria
-      description: Checklist for completion
+      description: How to tell it is fixed ("done when"), and the checks to run
       placeholder: |
-        - [ ] Criterion 1
-        - [ ] Criterion 2
-        - [ ] Criterion 3
+        - [ ] Done when ...
+        - [ ] `uvx skill-linter check --skill <name>` passes (pinned version in CONTRIBUTING.md)
+        - [ ] `make validate` reports 0 errors
     validations:
       required: true
