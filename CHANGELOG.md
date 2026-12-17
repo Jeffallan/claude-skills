@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - graphql-architect: the migration-from-rest reference points to `federation.md`, the federation reference that exists, in place of a missing `federation-guide.md` (#555)
 - fastapi-expert, nestjs-expert: the links to legacy-modernizer's migration strategies and strangler fig references climb two folders, so they resolve from each skill's `references/` folder (#540)
 - django-expert: the baseline moves from Django 5.0, which is out of support, to the Django 5.2 LTS (#553)
+- laravel-specialist: the PHP baseline moves from 8.2 to 8.3, and the constraints add typed class constants (#554)
 
 ## [0.6.0] - 2026-12-17
 
