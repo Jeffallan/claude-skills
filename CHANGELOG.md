@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-16
+## [0.6.0] - 2026-12-17
 
 ### Added
 - Intake: `rubric intake-check <docs|harness|tests-and-findings|tech-debt|final>` checks each phase of an intake run on committed HEAD. It exits 4 on a hard stop (the restricted findings file exposed to git, a runtime dependency changed, a red suite), prints `back to:` for the items a failing record names and `blocked:` on a second fail; the checklist gains a `check:<name>` item per phase
