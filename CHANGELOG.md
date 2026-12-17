@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- graphql-architect: the migration-from-rest reference points to `federation.md`, the federation reference that exists, in place of a missing `federation-guide.md` (#555)
+
 ## [0.6.0] - 2026-12-17
 
 ### Added
