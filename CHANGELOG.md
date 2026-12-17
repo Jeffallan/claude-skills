@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- kotlin-specialist: the multiplatform build script uses kotlinx-coroutines 1.11.0, kotlinx-serialization-json 1.13.0 and Ktor 3.6.2, and declares the content-negotiation, JSON and logging artifacts its client example installs, a correction after #536. The `applyIf` example no longer reads a value inside its own initializer
+- fine-tuning-expert: the hyperparameter search example passes `processing_class` to `Trainer` and tunes `warmup_steps`, a correction after #535. Transformers v5 rejects `tokenizer=` and skips a search key it has no field for
+- django-storages-s3: the "When to use which" table names Django 4.2 and later for the `STORAGES` dict, a correction after #536. Versions 4.2 to 5.1 matched neither row
+- wordpress-pro: the hooks reference no longer labels anonymous functions and typed callbacks as PHP 8.3 features, a correction after #536. Neither is new in 8.3
+
 ## [0.6.1] - 2026-12-17
 
 ### Fixed
