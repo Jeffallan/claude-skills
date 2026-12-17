@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
 ### Added
 - Intake: `rubric intake-check <docs|harness|tests-and-findings|tech-debt|final>` checks each phase of an intake run on committed HEAD. It exits 4 on a hard stop (the restricted findings file exposed to git, a runtime dependency changed, a red suite), prints `back to:` for the items a failing record names and `blocked:` on a second fail; the checklist gains a `check:<name>` item per phase
 - Intake: `intake:tech-debt` writes `docs/quality/tech-debt.md`, a measured baseline from pinned lizard, jscpd, semgrep and gitleaks run outside the repo on committed HEAD, with counts only for the security tools
@@ -49,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - pandas-pro, spark-engineer: each records its official docs URL and version baseline in frontmatter and gains an Official docs row in the Reference Guide, for #354. The baselines are pandas 2.0 and Apache Spark 3.5, which is what the skills state today (#437)
 - angular-architect: in the testing reference, "should display users in template" loads its users through the mocked `getAll` (`of(mockUsers)`) instead of holding the load open with `NEVER`, a correction after #426. The test now also passes when the component hides the list while loading
 - Handbook: updated to v0.9.1. The docs site's shared packages move with it: `astro` 7.4.13, `@astrojs/starlight` 0.43.2, `sharp` 0.35.6 and `starlight-links-validator` 0.27.1 (#465)
+- Handbook: updated to v0.9.2. The docs site's shared packages move with it: `astro` 7.4.14, `js-yaml` 4.3.3, `prettier` 3.10.2 and the Outfit and Source Sans 3 fonts (#556)
 - flutter-expert: the performance reference gains a "When Not to Optimize" section. It says to measure before adding `RepaintBoundary`, moving work to an isolate, or splitting widgets (#469, closing #467)
 - architecture-designer: gains the Knowledge Reference section the other skills end with (#477, closing #476)
 - spark-engineer: the throughput example in the streaming reference reads the stream with `spark.readStream` and names the result `df`, a correction after #451. `readStream` belongs to the session, not to a DataFrame, and the write step below already uses `df`
@@ -123,6 +126,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fine-tuning-expert: the `TrainingArguments` examples follow Transformers v5: `eval_strategy` replaces `evaluation_strategy`, `warmup_steps` takes a ratio in place of `warmup_ratio`, and `train_sampling_strategy="group_by_length"` replaces `group_by_length`. The baseline is Transformers 5.26 (#535, closing #502)
 - security-reviewer: the SAST tools reference no longer installs `pyupio-safety`. The name never belonged to the Safety CLI, which is `safety` on PyPI; an unrelated account registered it as an empty placeholder in 2026 and PyPI has quarantined it. A comment in the Python block now warns against it (#560, closing #559)
 - code-documenter: the user-guide and API-docs templates no longer install or import `@myapi/sdk`, `myapi` or `github.com/myapi/sdk-go`. The `@myapi` npm scope and the `myapi` PyPI project belong to unrelated accounts; the examples now use placeholders such as `<your-sdk-package>`, which no registry accepts as a name (#560)
+- devops-engineer: the LaunchDarkly example in the release automation reference uses the current server SDK (`ldclient` with a `Config` read from `LAUNCHDARKLY_SDK_KEY`) in place of a `launchdarkly` module the SDK does not provide (#537)
+
+### Contributors
+- @MSedgeMC: Fixed examples, constraint headings, workflow steps and skill relationships, and reported most of them (#447, #449, #451, #455, #456, #459, #460, #463, #464, #468, #469, #471, #473, #477, #478, #481, #482, #485, #487, #491, #492, #494, #499, #504, #517, #522)
+- @MSedgeMC: Recorded upstream docs and baselines for typescript-pro, vue-expert, nuxt-expert, csharp-developer, dotnet-core-expert and laravel-specialist, and moved php-pro to Laravel 13 (#430, #431, #432, #440, #441, #442, #500)
+- @dheerajc8073: Recorded upstream docs and baselines for many skills, moved three out-of-support baselines and updated fine-tuning-expert for Transformers v5 (#433, #434, #435, #436, #437, #438, #439, #535, #536)
+- @NginxL: Hardened documentation examples that could expose credentials or touch production, and added .NET 11 and C# 15 guidance (#429, #445)
+- @SajjadPSavoji: Rewrote the laravel-specialist Livewire reference for Livewire 3 (#444)
+- @MannXo: Moved pandas-pro to the pandas 3 baseline (#446)
+- @ADAMAMZAR: Fixed the angular-architect testing examples (#426)
+- @maoji-y: Upgraded the docs site to Mermaid 12 (#422)
+- @adembilge: Corrected the devops-engineer LaunchDarkly Python example (#537)
+- @chemouvski: Reported the laravel-specialist Livewire 2 reference (#385)
+- @gkatrasnik: Reported the missing .NET 11 and C# 15 guidance (#419)
+- @mayhem58008: Reported the examples that could expose credentials or affect production (#428)
+- @sga95: Reported the typosquatted `pyupio-safety` install line (#559)
 
 ## [0.5.4] - 2026-12-04
 
@@ -926,7 +945,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Monitoring: Prometheus, Grafana, ELK, DataDog
 - Security: OWASP Top 10, SAST tools
 
-[Unreleased]: https://github.com/jeffallan/claude-skills/compare/v0.5.4...HEAD
+[Unreleased]: https://github.com/jeffallan/claude-skills/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/jeffallan/claude-skills/compare/v0.5.4...v0.6.0
 [0.5.4]: https://github.com/jeffallan/claude-skills/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/jeffallan/claude-skills/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/jeffallan/claude-skills/compare/v0.5.1...v0.5.2
