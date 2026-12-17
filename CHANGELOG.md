@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - spark-engineer: the stream-stream join example parses each Kafka topic through a schema and aliases both watermarked streams, so its join condition runs as written (#557)
 - python-pro: the async iteration example runs as written: it imports `asyncio` and `Self` and drives the loop through `asyncio.run` (#552, closing #548)
 - prompt-engineer: the output template reports evaluation results and baseline numbers only from runs actually made or given, and lists an unrun prompt's test cases as `Not run yet` with no score (#539)
+- Repo: the Makefile and `scripts/test-makefile.sh` read the version with `python3`, so `make test` runs where only `python3` is installed (#551, closing #547)
 
 ## [0.6.0] - 2026-12-17
 
