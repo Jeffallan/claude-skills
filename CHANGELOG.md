@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - laravel-specialist: the PHP baseline moves from 8.2 to 8.3, and the constraints add typed class constants (#554)
 - nextjs-developer: the baseline moves to Next.js 16: `proxy` in place of middleware, `revalidateTag` with a cache profile, `updateTag` for immediate refresh in Server Actions, and the `default.tsx` a parallel route now needs (#474)
 - javascript-pro: the baseline moves from ES2023 to ES2025, with iterator helpers marked as shipped in ES2025 and `Object.groupBy` in ES2024 (#498)
+- Agents: the `reviewer` and `verifier` descriptions name the callers v0.6.0 gives them. `spec:review` starts `reviewer` as its code grader and its two docs graders, each writing one judgment file, never a reviewer panel; only intake's judgment item J10 starts `verifier`
 
 ## [0.6.0] - 2026-12-17
 
