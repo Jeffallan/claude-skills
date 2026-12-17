@@ -120,7 +120,7 @@ class Document(models.Model):
 
 | Situation | Use |
 |-----------|-----|
-| Django 5.2+, backend is a fixed config | Option A (`STORAGES` dict) |
+| Django 4.2+ (including 5.2 LTS and 6.0), backend is a fixed config | Option A (`STORAGES` dict) |
 | Django < 4.2 | Option B (manual helper) |
 | Backend chosen dynamically at runtime | Option B |
 

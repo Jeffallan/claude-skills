@@ -203,8 +203,9 @@ inline fun <T> T.applyIf(condition: Boolean, block: T.() -> Unit): T =
 
 // Usage
 val email = "user@example.com"
+val recipients = mutableListOf<String>()
     .applyIf(email.isValidEmail()) {
-        lowercase()
+        add(email)
     }
 ```
 
