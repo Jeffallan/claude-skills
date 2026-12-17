@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Agents: the `reviewer` and `verifier` descriptions name the callers v0.6.0 gives them. `spec:review` starts `reviewer` as its code grader and its two docs graders, each writing one judgment file, never a reviewer panel; only intake's judgment item J10 starts `verifier`
 - spark-engineer: the stream-stream join example parses each Kafka topic through a schema and aliases both watermarked streams, so its join condition runs as written (#557)
 - python-pro: the async iteration example runs as written: it imports `asyncio` and `Self` and drives the loop through `asyncio.run` (#552, closing #548)
+- prompt-engineer: the output template reports evaluation results and baseline numbers only from runs actually made or given, and lists an unrun prompt's test cases as `Not run yet` with no score (#539)
 
 ## [0.6.0] - 2026-12-17
 
