@@ -127,7 +127,7 @@ import { revalidateTag } from 'next/cache'
 
 export async function createPost() {
   // Revalidate all fetches tagged with 'posts'
-  revalidateTag('posts')
+  revalidateTag('posts', 'max')
 }
 ```
 
