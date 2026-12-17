@@ -125,7 +125,7 @@ Summary:
 
 When delivering prompt work, provide:
 1. Final prompt with clear sections (role, task, constraints, format)
-2. Test cases and evaluation results
+2. Test cases and evaluation results (results and baseline numbers only from runs you actually did or the user gave; if you couldn't run the prompt, list the test cases with expected outputs, mark results `Not run yet`, and never write an accuracy or score)
 3. Usage instructions (temperature, max tokens, model version)
 4. Performance metrics and comparison with baselines
 5. Known limitations and edge cases
