@@ -17,12 +17,12 @@ Before you begin, ensure you have:
 
 ### 1. Install the SDK
 ```bash
-npm install @myapi/sdk
+npm install <your-sdk-package>
 ```
 
 ### 2. Create Your First Request
 ```typescript
-import { Client } from '@myapi/sdk';
+import { Client } from '<your-sdk-package>';
 
 const client = new Client({ apiKey: '<api-key>' });
 const users = await client.users.list();
@@ -70,14 +70,14 @@ Create a new project:
 mkdir user-dashboard
 cd user-dashboard
 npm init -y
-npm install @myapi/sdk react
+npm install <your-sdk-package> react
 ```
 
 ## Step 2: Fetch Users
 
 Create `src/api/users.ts`:
 ```typescript
-import { Client } from '@myapi/sdk';
+import { Client } from '<your-sdk-package>';
 
 const client = new Client({ apiKey: process.env.API_KEY });
 

@@ -408,7 +408,7 @@ message User {
 
 ## Python
 ```python
-from myapi import Client
+from <your_sdk_package> import Client
 
 client = Client(api_key="<api-key>")
 user = client.users.create(
@@ -420,7 +420,7 @@ print(user.id)
 
 ## TypeScript
 ```typescript
-import { Client } from '@myapi/sdk';
+import { Client } from '<your-sdk-package>';
 
 const client = new Client({ apiKey: '<api-key>' });
 const user = await client.users.create({
@@ -432,7 +432,7 @@ console.log(user.id);
 
 ## Go
 ```go
-import "github.com/myapi/sdk-go"
+import sdk "<your-sdk-module-path>"
 
 client := sdk.NewClient("<api-key>")
 user, err := client.Users.Create(ctx, &sdk.CreateUserInput{
@@ -447,7 +447,7 @@ fmt.Println(user.ID)
 
 ## Ruby
 ```ruby
-require 'myapi'
+require '<your_sdk_gem>'
 
 client = MyAPI::Client.new(api_key: '<api-key>')
 user = client.users.create(
@@ -465,12 +465,12 @@ puts user.id
 
 ## Installation
 ```bash
-npm install @myapi/sdk
+npm install <your-sdk-package>
 ```
 
 ## Configuration
 ```typescript
-import { Client } from '@myapi/sdk';
+import { Client } from '<your-sdk-package>';
 
 const client = new Client({
   apiKey: process.env.API_KEY,
@@ -505,7 +505,7 @@ const user = await client.users.create({
 
 ## Error Handling
 ```typescript
-import { ValidationError, ConflictError } from '@myapi/sdk';
+import { ValidationError, ConflictError } from '<your-sdk-package>';
 
 try {
   await client.users.create(data);
