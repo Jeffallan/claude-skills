@@ -55,7 +55,7 @@ def find_learning_rate(
         model=model,
         args=training_args,
         train_dataset=train_dataset,
-        tokenizer=tokenizer
+        processing_class=tokenizer
     )
 
     # Custom LR schedule that increases exponentially
@@ -430,7 +430,7 @@ def hyperparameter_search(
                 "per_device_train_batch_size", [2, 4, 8]
             ),
             "num_train_epochs": trial.suggest_int("num_train_epochs", 1, 5),
-            "warmup_ratio": trial.suggest_float("warmup_ratio", 0.0, 0.1),
+            "warmup_steps": trial.suggest_float("warmup_steps", 0.0, 0.1),
             "weight_decay": trial.suggest_float("weight_decay", 0.0, 0.1),
             "lr_scheduler_type": trial.suggest_categorical(
                 "lr_scheduler_type", ["cosine", "linear", "constant_with_warmup"]
@@ -449,7 +449,7 @@ def hyperparameter_search(
         args=training_args,
         train_dataset=train_dataset,
         eval_dataset=eval_dataset,
-        tokenizer=tokenizer
+        processing_class=tokenizer
     )
 
     best_trial = trainer.hyperparameter_search(
