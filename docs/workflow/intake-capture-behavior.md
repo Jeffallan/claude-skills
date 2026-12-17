@@ -8,7 +8,7 @@ The intake step that writes a runnable test suite pinning the codebase's current
 
 ## Commands
 
-`testing-setup` runs first, and the others need its harness and read their paired documentation doc. After it is committed, `testing-features`, `testing-authorization` and `testing-owasp` write at once as one batch; the `intake` command commits them one at a time in this order. `testing-user-flows` runs after them.
+`testing-setup` runs first, and the others need its harness and read their paired documentation doc. After it is committed, `testing-features`, `testing-authorization`, `testing-owasp` and `testing-user-flows` write at once as one batch. Each gets the defects routed to it by `rubric intake-route-tests` and writes two tests and a result for each, recording anything new as observations; none edits the findings tracker. The `intake` command commits the four in this order, staging only each item's reported files, then has the results applied and the tracker filed again. `testing-owasp` starts its scanners in the background when the batch starts.
 
 | Order | Command | Reads | Writes |
 |-------|---------|-------|--------|

@@ -6,7 +6,7 @@ related: [operations/configuration.md, system-description.md]
 ---
 # File Tree
 
-This repository ships a Claude Code plugin made mostly of Markdown: 72 skills, the workflow commands and their references. Three smaller parts are code: the guard runtime in Python (`runtime/`), maintainer scripts in Python and shell (`scripts/`), and the docs site in Astro with Starlight (`site/`). No single framework spans the repository, so this map follows the layout rules each part uses.
+This repository ships a Claude Code plugin made mostly of Markdown: 71 skills, the workflow commands and their references. Three smaller parts are code: the rubric runtime in Python (`runtime/`), maintainer scripts in Python and shell (`scripts/`), and the docs site in Astro with Starlight (`site/`). No single framework spans the repository, so this map follows the layout rules each part uses.
 
 **Sources of truth (read these if this doc and the repo disagree):**
 - `plugin/commands/workflow-manifest.yaml` lists every workflow command and the file that defines it
@@ -22,7 +22,7 @@ This repository ships a Claude Code plugin made mostly of Markdown: 72 skills, t
 .
 ├── plugin/                       # everything that ships; the marketplace entry points here
 │   ├── .claude-plugin/plugin.json  # plugin manifest (name, version)
-│   ├── skills/<name>/SKILL.md      # one folder per skill (72)
+│   ├── skills/<name>/SKILL.md      # one folder per skill (71)
 │   ├── skills/<name>/references/   # deeper files a skill loads on demand
 │   ├── commands/                   # workflow commands: <name>.md and <name>.yaml side by side
 │   │   ├── workflow-manifest.yaml  # phases and the commands in each
@@ -33,19 +33,21 @@ This repository ships a Claude Code plugin made mostly of Markdown: 72 skills, t
 │   │   ├── intake/                 # rules, findings, severity, checklist, procedures/
 │   │   └── specs/, review/, common-ground/
 │   ├── agents/                     # eight agent definitions the commands start
-│   ├── hooks/hooks.json            # the four hooks that call the guard
-│   ├── runtime/guard.pyz           # built from runtime/ by `make guard`; never edited by hand
+│   ├── runtime/rubric.pyz          # the rubric checks, built from runtime/ by `make guard`; never edited by hand
+│   ├── runtime/guard.pyz           # the v0.6.0 shim for old `guard` calls, built by the same target
 │   └── README.md, LICENSE          # LICENSE is a copy of the root file
-├── runtime/                      # source of the guard
-│   ├── __main__.py                 # archive entry point
-│   ├── ticket_guard/               # the package: cli.py plus one module per concern
-│   └── tests/                      # pytest suite for the guard (`make guard-test`)
+├── runtime/                      # source of rubric and of the guard shim
+│   ├── __main__.py                 # guard.pyz entry point
+│   ├── ticket_guard/               # the shim: cli.py, which warns, stops or forwards to rubric
+│   ├── rubric/                     # the rubric package; its __main__.py is rubric.pyz's entry point
+│   └── tests/                      # pytest suite for rubric and the shim (`make guard-test`)
 ├── scripts/                      # maintainer tools, none of them ship
-│   ├── build-guard.py              # builds and checks plugin/runtime/guard.pyz
+│   ├── build-guard.py              # builds and checks plugin/runtime/guard.pyz and rubric.pyz
 │   ├── eval_*.py, eval_dir.py      # scorers for the evals in evals/
 │   ├── eol_check.py, skill_baselines.py, eol_slugs.json  # weekly end-of-support check
 │   ├── test-*.sh                   # shell test suites run by `make test`
 │   ├── evidence.sh                 # `make evidence`
+│   ├── install-rubric-tools.sh     # installs the analysis tools rubric's tests run, at rubric's pins (`make rubric-tools`)
 │   └── tests/                      # pytest suite for the scripts (`make scripts-test`)
 ├── site/                         # Astro + Starlight docs site, its own npm package
 │   ├── astro.config.mjs            # site config and sidebar
@@ -84,8 +86,8 @@ The plugin follows the Claude Code plugin layout, and `skill-linter` checks it f
 | `plugin/commands/<name>.md` at the top | A command with no prefix | `plugin/commands/intake.md` |
 | `<command>.yaml` beside each command | Its definition: phase, inputs, outputs, the doc it names in `description:` | `plugin/commands/intake.yaml` |
 | `docs/workflow/<slug>.md` | The user page a command's YAML names; the site serves it at `/workflows/<slug>/` | `docs/workflow/intake-phase.md` |
-| `runtime/ticket_guard/<module>.py` | One guard concern per module, wired to a subcommand in `runtime/ticket_guard/cli.py::add_parser` | `runtime/ticket_guard/marker.py` |
-| `runtime/tests/test_guard_<module>.py` | The tests for that module | `runtime/tests/test_guard_marker.py` |
+| `runtime/rubric/<module>.py` | One rubric concern per module, wired to a subcommand in `runtime/rubric/cli.py::add_parser` | `runtime/rubric/batches.py` |
+| `runtime/tests/test_rubric_<topic>.py`, `runtime/tests/test_guard_<topic>.py` | The tests; a `test_guard_` name is kept by a suite that moved with its module from the guard | `runtime/tests/test_rubric_block.py`, `runtime/tests/test_guard_batches.py` |
 | `scripts/test-<topic>.sh` | A shell suite; each must be listed in the `test` target of `Makefile` to run | `scripts/test-doc-links.sh` |
 
 The site uses Starlight's content routing: a file under `site/src/content/docs/` becomes a page at the same path below `/claude-skills/`. `site/scripts/sync-content.mjs` fills that folder from the root docs and `plugin/skills/` before every build, so the pages are edited at their source, never under `site/src/content/docs/`.
@@ -96,7 +98,8 @@ The site uses Starlight's content routing: a file under `site/src/content/docs/`
 |---|---|---|
 | A skill | `plugin/skills/<name>/SKILL.md` and `references/` | Add it to `SKILLS_GUIDE.md`, then run the stamp command `CLAUDE.md` gives so the counts match |
 | A workflow command | `plugin/commands/[<phase>/]<name>.md` and `.yaml`, a row in `workflow-manifest.yaml`, a page in `docs/workflow/` | `scripts/test-command-docs.sh` checks the command's last line links its page |
-| Guard behavior | `runtime/ticket_guard/`, with tests in `runtime/tests/` | Run `make guard` and commit `plugin/runtime/guard.pyz` in the same change; `make guard-check` fails otherwise |
+| A `guard` shim entry | `runtime/ticket_guard/cli.py`, with tests in `runtime/tests/test_guard_shims.py` | Only the shim lives there; it is removed in the release after v0.6.0. Run `make guard` and commit `plugin/runtime/guard.pyz` in the same change; `make guard-check` fails otherwise |
+| A rubric check | `runtime/rubric/`, with tests in `runtime/tests/test_rubric_*.py` | Add it to the list `runtime/rubric/checks.py` assigns to `CHECKS`, in the order `rubric check` runs them; run `make guard` and commit both `plugin/runtime/rubric.pyz` and `plugin/runtime/guard.pyz` in the same change, since `guard.pyz` bundles the `rubric` package (`scripts/build-guard.py::DEFAULT_PACKAGES`) |
 | A maintainer script | `scripts/`, tests in `scripts/tests/` or a `scripts/test-*.sh` suite | Only `scripts/*.py` is linted and type-checked |
 | A user guide | `docs/<NAME>.md`, plus an entry in `site/scripts/sync-content.mjs` | Relative links are checked by `scripts/test-doc-links.sh` |
 | Site code for this site only | `site/src/components/` outside the `site-*` folders | The `site-*` folders are overwritten by handbook updates |
@@ -118,10 +121,10 @@ The site uses Starlight's content routing: a file under `site/src/content/docs/`
 
 ## Gotchas for implementers
 
-- `plugin/runtime/guard.pyz` is a build output that is committed. Any byte changed in `runtime/__main__.py` or under `runtime/ticket_guard/`, a comment included, makes `make guard-check` fail until the archive is rebuilt.
+- `plugin/runtime/guard.pyz` and `plugin/runtime/rubric.pyz` are build outputs that are committed. Any byte changed in `runtime/__main__.py`, under `runtime/ticket_guard/` or under `runtime/rubric/`, a comment included, makes `make guard-check` fail until the archives are rebuilt.
 - `runtime/` is outside the scope of ruff and pyright, which read `scripts/` only.
 - `docs/` serves two readers: GitHub and the site. A new file there, outside the planning notes, is picked up by `scripts/test-doc-links.sh` at once, and by the site only when `site/scripts/sync-content.mjs` names it.
-- `docs/specs/` holds planning notes and is also the default `specsRoot` the guard reads (`runtime/ticket_guard/settings.py::DEFAULTS`).
+- `docs/specs/` holds planning notes and is also the default `specsRoot` rubric reads (`runtime/rubric/settings.py::DEFAULTS`).
 - The installed plugin a session loads is the released copy in the plugin cache, not this working tree. `docs/local_skill_development.md` describes how to load the working copy.
 
 ## Accuracy audit
@@ -129,3 +132,4 @@ The site uses Starlight's content routing: a file under `site/src/content/docs/`
 - 2026-11-28, at cef44af. Every path in the tree and the tables was checked against the tracked files. The command-prefix rule was checked against `plugin/commands/workflow-manifest.yaml`, the lint scope against `ruff.toml`, `pyrightconfig.json` and `.pre-commit-config.yaml`, the handbook pieces against `.copier-answers.yml`, and the tracked content pages against the files tracked under `site/src/content`. Findings raised: F-003.
 - 2026-12-03, at a5d98bc, after the merge with `main`. A partial pass: only the statements that the fixes for the intake findings changed were rewritten (the root `.astro/` folder, no longer tracked since f0bd7ca), each checked against the code or test named. The rest of the doc was not re-verified, so `verified:` still names the earlier commit.
 - 2026-12-07, at 606a0ea, ticket 512. A full pass by a read-only agent, whose report was checked against the code before each edit. Every path, folder and count was compared with the files on disk and both citations were resolved. Four statements changed: the skill count in the tree (72, as the summary already said), the file names under `plugin/references/intake/` (the tracker is `findings.md`), the scope of `make guard-check` (`scripts/build-guard.py::sources` reads `runtime/__main__.py` and `runtime/ticket_guard/` only) and the planning notes that `scripts/test-doc-links.sh` leaves out. The doc lists no guard commands, so `guard tally` adds nothing here. Not checked: that `plugin/LICENSE` equals the root `LICENSE`, and the site routes, which need a build.
+- 2026-12-12, spec guard-removal, on the working tree after 3771aa3. A partial pass: the skill count (71, with `plugin/skills/ticket-guard/` deleted), the `plugin/hooks/` line, the two archives, the `runtime/` folders and the module and test naming rows were read against the files on disk, `runtime/ticket_guard/cli.py::main` and `runtime/rubric/cli.py::add_parser`. The rest of the doc was not re-checked.

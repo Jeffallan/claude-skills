@@ -15,7 +15,7 @@ Rows that hold are given as a count per doc group. The owner ruled on the stale 
 | `docs/workflow/ticket-execute.md`, step 1 | "lacks its acceptance criteria, RED check or `Skill:` line" | stale | `plugin/commands/ticket/execute.md` | fixed |
 | `docs/architecture/api-reference.md`, Operations | "30 subcommands at 7aaea08 ... and 34 since `guard launch` was added" | stale | `runtime/ticket_guard/cli.py::add_parser` | fixed |
 | `docs/domain/features.md`, Summary table | no row for the launch command or the plan check | stale | `runtime/ticket_guard/plan.py::check` | fixed |
-| `docs/operations/configuration.md`, `guard.testPatterns` | "The list is read once, at `guard marker start`, and kept in the marker" | stale | `runtime/ticket_guard/files.py::tracked_tests` | fixed |
+| `docs/operations/configuration.md`, `guard.testPatterns` | "The list is read once, at `guard marker start`, and kept in the marker" | stale | `runtime/rubric/files.py::tracked_tests` | fixed |
 | `docs/intake-findings.md`, Open questions row 4 | "the guard's 30 subcommands and hooks" | stale | `runtime/ticket_guard/cli.py::add_parser` | declined: the count on the intake date |
 | `docs/security/authorization.md`, Sources of truth | "the places a command decides on the mode" | unknown | whether a branch on the mode inside GREEN counts is not settled | - |
 | `docs/security/authorization.md`, Gotchas | "A new command that must be attended-only needs both ... The existing two have both." | unknown | whether `guard test-files --set` is attended-only is the owner's call | - |

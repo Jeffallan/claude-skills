@@ -36,7 +36,7 @@ and its Status line says what changed.
 | 2 | intake:document-codebase | `make guard-check` compares `plugin/runtime/guard.pyz` byte for byte with a build of `runtime/`, so a docstring added under `runtime/` fails `make test` until the archive is rebuilt, and the archive is a shipped runtime file intake may not change. (Since 111c923 the check compares the files inside the archive, not its bytes; a changed docstring still makes it stale.) Should intake document `runtime/ticket_guard/` and rebuild the archive? | No: `runtime/` is left as it is (96 of its 217 modules, classes and functions have docstrings). The owner can rerun `intake document-codebase runtime/` and run `make guard` in the same commit |
 | 3 | intake:document-codebase | The docstring pass covered the three scripts CI and the build run (`eol_check.py`, `skill_baselines.py`, `build-guard.py`). The eval scorers under `scripts/eval_*.py` still have 54 undocumented functions, nested helpers included (counted before ticket 513 removed a one-off migration script, whose functions are in that figure). Finish them? | Not in this run: the scorers are maintainer tools with module docstrings; 120 of the 174 units under `scripts/` are documented after this pass, up from 102. Rerun `intake document-codebase scripts/` to finish. After the merge with `main` on 2026-12-03 only the `skill_baselines.py` docstrings remain: `eol_check.py` and `build-guard.py` are `main`'s files |
 | 4 | intake:document-api | The repository has no network API. The procedure's failure condition says to state that and stop; its definition of an operation ("anything a caller or event can invoke and the backend runs") fits the guard's 30 subcommands and hooks. Which applies? | The command line is inventoried as OP-001 to OP-030, so the access matrix and its tests have rows to work with. Drop the inventory if the owner reads the guard as a tool and not a backend |
-| 5 | intake:document-security | F-006 is rated on what the repository shows: sessions that `guard run-batches` starts are denied the `decide` commands by `runtime/ticket_guard/batches.py::DENY`. Are goal runs ever started without that deny list (a plain session given `/goal`)? | Assumed no: the owner's `docs/GOAL_RUNS.md` gives a launch command with the denies. |
+| 5 | intake:document-security | F-006 is rated on what the repository shows: sessions that `guard run-batches` starts are denied the `decide` commands by `runtime/rubric/batches.py::DENY`. Are goal runs ever started without that deny list (a plain session given `/goal`)? | Assumed no: the owner's `docs/GOAL_RUNS.md` gives a launch command with the denies. |
 | 6 | intake:testing-setup | The procedure asks for `test:unit`, `test:integration`, `test:e2e` and `test:all` scripts and an e2e driver. This project runs tests through `make`, and installing Playwright needs the site's `npm ci` and a browser download. Add Makefile targets per layer, and install a browser driver for the docs site? | No targets added: `make guard-test` and `make scripts-test` are the unit and integration layers and `make test` is the aggregate. The e2e layer is one scaffolded test that skips as BLOCKED. If the owner wants the site tested in a browser, install Playwright under `site/` and replace the scaffold |
 
 ## Findings
@@ -83,53 +83,53 @@ and its Status line says what changed.
 
 ### F-005 Spec and ticket names reach file paths unchecked
 - **Severity:** Low (guard). Row: Low, a hardening gap with no exploit path shown; no adjustment
-- **Status:** fixed in #405 (22ffd79): a spec or ticket name that is not a single path segment is refused before it is joined into a path
-- **Location:** `runtime/ticket_guard/evidence.py::path`, `runtime/ticket_guard/runs.py::execute`, `runtime/ticket_guard/block.py::_save_and_restore`, `runtime/ticket_guard/settings.py::spec_dir`
-- **What:** The guard joins the `ticket` argument into the names of its evidence, log and saved-work files, and the `spec` argument into the spec folder path, as given. A name that holds path parts makes the guard write outside its own folder. Confirmed by running the guard in a throwaway repository. The caller already has the user's rights on the machine, so nothing is gained that the caller could not do directly; no path from untrusted input to these arguments was shown.
+- **Status:** fixed in #405 (22ffd79): a spec or ticket name that is not a single path segment is refused before it is joined into a path. Superseded in guard-removal (v0.6.0) for the guard's own files, which are gone; `rubric block` and the spec folder lookup keep the check
+- **Location:** `runtime/rubric/block.py::save_and_restore`, `runtime/rubric/settings.py::spec_dir`
+- **What:** At the time of intake the guard joined the `ticket` argument into the names of its evidence, log and saved-work files, and the `spec` argument into the spec folder path, as given. A name that holds path parts makes the guard write outside its own folder. Confirmed by running the guard in a throwaway repository. The caller already has the user's rights on the machine, so nothing is gained that the caller could not do directly; no path from untrusted input to these arguments was shown.
 - **Impact:** A malformed ticket id (from a plan file or a tracker) puts guard files in unexpected places, and the hooks then read evidence from there.
 - **Recommendation:** Reject a spec or ticket name that is not a single path segment.
 - **Surfaced in:** [security/security.md](security/security.md)
-- **Tests:** `runtime/tests/test_guard_input_validation.py::test_marker_start_rejects_a_ticket_with_path_parts`, `runtime/tests/test_guard_input_validation.py::test_marker_start_rejects_a_spec_with_path_parts`
+- **Tests:** `runtime/tests/test_guard_input_validation.py::test_spec_dir_rejects_path_parts`, `runtime/tests/test_guard_input_validation.py::test_block_rejects_names_with_path_parts_before_changing_anything`
 
 ### F-006 Goal-mode refusal of owner decisions depends on a field the caller controls
-- **Severity:** Medium (guard). Row: High, someone gains another role's powers; one down, a control stops it first (the tool deny list of `runtime/ticket_guard/batches.py::DENY`)
-- **Status:** fixed in 8a00bf8, f230624, f95b992 and 4025e2d. A session that held a goal-mode marker stays refused the owner-decision commands after the marker ends, from any worktree, and once a clone has run in goal mode a caller with no session id is refused. The session that runs a ticket in goal mode can no longer lift that mode itself. One stated limit: the session id comes from the caller's environment, so the checks stop a run that follows the commands, not one that hides its id
-- **Location:** `runtime/ticket_guard/decisions.py::_refuse_goal`, `runtime/ticket_guard/marker.py::start`, `runtime/ticket_guard/marker.py::clear`
-- **What:** At the time of intake this concerned OP-001, OP-003 and OP-006 in the `goal` column and, through them, OP-007, OP-009 and OP-012 (INV-4, INV-9). Owner decisions are meant to be recorded only by a person (INV-9 in `docs/domain/features.md`). At the time of intake the guard enforced this by refusing `decide` and `decisions import` only while the marker's mode was `goal`. The marker's mode could then be changed, and the marker removed, through other guard commands that had no caller check, after which the refusal no longer applied. Confirmed then by running the guard in a throwaway repository. Sessions started by `guard run-batches` are also denied the decide commands by Claude Code's tool rules. The guard's own files are a separate channel: since f95b992 the edit hook denies, in goal mode, edit-tool writes to the worktree's `ticket-guard/` folder and to the shared one that holds owner decisions. The hook sees edit tools only; a shell write to those files is outside the guard. Since 4025e2d a resume as attended from the session that runs the ticket in goal mode is refused, and so is a clear until a commit since the ticket started carries its `Ticket:` trailer. Each refusal is recorded as `marker_refused`. The owner resumes or clears from another session or a terminal, and `guard block` is unchanged.
-- **Impact:** An unattended session not covered by the deny list could record a `wontfix` or `accepted` on a review row, and the gate would count it as the owner's.
-- **Recommendation:** Make the refusal independent of state the caller can change: for example, refuse resume-with-another-mode and marker clear from a goal-mode session, or record how each decision was made so the gate can tell.
+- **Severity:** Medium (guard). Row: High, someone gains another role's powers; one down, a control stops it first (the tool deny list, now `runtime/rubric/batches.py::DENY`)
+- **Status:** fixed in 8a00bf8, f230624, f95b992 and 4025e2d. Superseded in guard-removal (v0.6.0): the ticket guard was removed. The goal-mode marker and its refusal are gone, so the control this finding hardened no longer exists. By the owner's decision the launch deny list is now the only control that keeps a goal run from `rubric decide` and `rubric decisions import`, and goal launches also deny edit-tool writes to the decision store. A shell write to the store stays outside every rule
+- **Location:** `runtime/rubric/batches.py::DENY`, `runtime/rubric/batches.py::_edit_denies`
+- **What:** At the time of intake this concerned OP-001, OP-003 and OP-006 in the `goal` column and, through them, OP-007, OP-009 and OP-012 (INV-4, INV-9). Owner decisions are meant to be recorded only by a person (INV-9 in `docs/domain/features.md`). At the time of intake the guard enforced this by refusing `decide` and `decisions import` only while the marker's mode was `goal`. The marker's mode could then be changed, and the marker removed, through other guard commands that had no caller check, after which the refusal no longer applied. Confirmed then by running the guard in a throwaway repository. Sessions started by `guard run-batches` were also denied the decide commands by Claude Code's tool rules. The fixes made the refusal outlast the marker, denied goal-mode edits to the guard's own files and refused a goal session's attempt to lift its own mode; all of that went with the guard.
+- **Impact:** An unattended session not covered by the deny list could record a `wontfix` or `accepted` on a review row and have it counted as the owner's.
+- **Recommendation:** Start goal runs only through `rubric launch` or `rubric run-batches`, which pass the deny list.
 - **Surfaced in:** [security/security.md](security/security.md), [security/authorization.md](security/authorization.md)
-- **Tests:** `runtime/tests/test_guard_decisions.py::test_decide_stays_refused_after_a_goal_marker_ends`, `runtime/tests/test_guard_decisions.py::test_a_goal_session_cannot_decide_from_another_worktree`, `runtime/tests/test_guard_hooks.py::test_a_goal_run_cannot_edit_the_guards_own_files`, `runtime/tests/test_guard_marker.py::test_a_goal_session_cannot_resume_its_ticket_as_attended`, `runtime/tests/test_guard_marker.py::test_a_goal_session_cannot_clear_its_marker_before_the_ticket_commit`
+- **Tests:** `runtime/tests/test_rubric_moved_guard_commands.py::test_deny_set_blocks_every_rubric_decide_form`, `runtime/tests/test_rubric_goal_write_denies.py::test_goal_launch_denies_edits_to_the_store_and_ticket_files`
 
 ### F-007 RED is recorded for a failing command unrelated to the new tests
 - **Severity:** Low (guard). Row: Low, depends on an unstated rule (the code never says the command must run the changed tests); no adjustment
-- **Status:** fixed in 6658dc1 and 272ee25. A RED for a `test` ticket counts only when the command or its output names a changed test file, and a goal run refuses a failure it cannot tie to one. The `stand-in` type still needs only a failure, by design. One stated limit, from the docstring of `runtime/ticket_guard/runs.py::_test_link`: the link is a name match, not proof that the named file's own tests failed
-- **Location:** `runtime/ticket_guard/runs.py::red`
-- **What:** OP-004 as `attended` and `goal`: INV-7. With type `test`, a run counted as RED when a test file changed since the start commit, no other file did, and the command exits non-zero without looking like a missing runner or a collection error. Nothing ties the command to the changed test files, so any failing command is recorded as a valid RED for them. The `stand-in` type needs only a non-zero exit. Confirmed by running the guard in a throwaway repository.
-- **Impact:** The evidence can say a ticket was built test first when its tests never failed. An unattended session that cannot make a test fail honestly has this way to go on.
-- **Recommendation:** Require the RED command's output or arguments to name the changed test files, or rerun those files with the detected runner.
+- **Status:** fixed in 6658dc1 and 272ee25. Superseded in guard-removal (v0.6.0): the ticket guard was removed. The guard no longer records RED during a run. `rubric check`'s `red` record reruns each test the plan names at the parent of its ticket's commit and requires it to fail there and pass at HEAD, so a RED can no longer rest on an unrelated failing command
+- **Location:** `runtime/rubric/red.py::check`
+- **What:** OP-004 as `attended` and `goal`: INV-7. With type `test`, a run counted as RED when a test file changed since the start commit, no other file did, and the command exited non-zero without looking like a missing runner or a collection error. Nothing tied the command to the changed test files, so any failing command was recorded as a valid RED for them. The `stand-in` type needed only a non-zero exit. Confirmed by running the guard in a throwaway repository.
+- **Impact:** The evidence could say a ticket was built test first when its tests never failed.
+- **Recommendation:** None now: the review's `red` record runs the named tests themselves.
 - **Surfaced in:** [security/authorization.md](security/authorization.md)
-- **Tests:** `runtime/tests/test_guard_hooks.py::test_red_is_invalid_when_nothing_shows_the_changed_tests_ran`, `runtime/tests/test_guard_hooks.py::test_unverified_red_is_refused_in_a_goal_run`, `runtime/tests/test_intake_authorization.py::test_OP_004_attended_F007_a_failing_command_that_runs_no_test_is_not_a_valid_red`
+- **Tests:** none of the guard's remain; the `red` record runs in every `spec:review`
 
 ### F-008 A corrupt guard file is not handled
 - **Severity:** Low (guard). Row: Low, an error answered without harm; no adjustment
-- **Status:** fixed in #405 (22ffd79), b46181f and f95b992: an unreadable marker, evidence file or settings file gives a one-line error naming the file, and the hooks treat it as unreadable guard state (edits denied, a stop blocked once)
-- **Location:** `runtime/ticket_guard/marker.py::read`, `runtime/ticket_guard/gitutil.py::read_jsonl`, `runtime/ticket_guard/cli.py::run`
-- **What:** `read` handles a missing marker file only, and `read_jsonl` parses every line. A marker that is not valid JSON, or one bad evidence line, raises an exception that `run` does not catch, so a command line call prints a Python traceback and exits 1. In a hook the same error is caught by `runtime/ticket_guard/cli.py::cmd_hook`, which exits 0, so every frozen-test check stands down until the file is repaired. Confirmed by running the guard in a throwaway repository.
-- **Impact:** A half-written or hand-edited guard file turns enforcement off without saying so in the session, and the command line gives no hint of which file is wrong.
-- **Recommendation:** Raise a GuardError that names the file, and decide whether a hook should block when the marker cannot be read.
+- **Status:** fixed in #405 (22ffd79), b46181f and f95b992. Superseded in guard-removal (v0.6.0): the ticket guard was removed. The marker and evidence files are gone and nothing reads them. A settings file that is not JSON still gives a one-line error naming the file
+- **Location:** `runtime/rubric/settings.py::load`, `runtime/rubric/gitutil.py::read_jsonl`
+- **What:** At the time of intake a marker that was not valid JSON, or one bad evidence line, raised an exception the guard's command line did not catch, so it printed a Python traceback and exited 1, and its hooks stood down until the file was repaired. Confirmed by running the guard in a throwaway repository.
+- **Impact:** A half-written or hand-edited guard file turned enforcement off without saying so in the session.
+- **Recommendation:** None now for the guard; keep one-line errors for the settings file.
 - **Surfaced in:** [security/authorization.md](security/authorization.md)
-- **Tests:** `runtime/tests/test_guard_input_validation.py::test_corrupt_marker_is_a_one_line_guard_error`, `runtime/tests/test_guard_input_validation.py::test_corrupt_evidence_line_is_a_one_line_guard_error`, `runtime/tests/test_guard_input_validation.py::test_pre_tool_use_denies_edits_when_the_marker_is_unreadable`
+- **Tests:** `runtime/tests/test_intake_features.py::test_a_config_that_is_not_json_is_refused_with_exit_1`
 
 ### F-009 Docstring says decisions come from the shared git directory
 - **Severity:** Low (guard). Row: Low, drift; no adjustment
-- **Status:** fixed in #407 (315dbad): decisions are stored in the common git directory and shared by every worktree; the marker and the evidence stay per worktree
-- **Location:** `runtime/ticket_guard/specstatus.py::_gate_passes`, `runtime/ticket_guard/gitutil.py::git_dir`
-- **What:** The docstring of `_gate_passes` says "owner decisions come from the shared git dir". The store's folder comes from `git_dir`, which asks git for the absolute git directory, and in a linked worktree that is the worktree's own folder under `.git/worktrees/`. Each worktree therefore has its own marker, evidence and decisions, and a decision recorded in one is not seen by the gate in another.
-- **Impact:** An owner who works in worktrees can record a decision the gate elsewhere never reads, and `spec-status` can report a spec as not ready for that reason.
-- **Recommendation:** Either read the store from the common git directory or correct the docstring and say so in the user docs.
+- **Status:** fixed in #407 (315dbad): decisions are stored in the common git directory and shared by every worktree. Superseded in guard-removal (v0.6.0): the ticket guard was removed. The store stays where it was, read and written by `rubric decide` and `rubric decisions`
+- **Location:** `runtime/rubric/decisions.py::decide`, `runtime/rubric/gitutil.py::common_guard_dir`
+- **What:** At the time of intake a docstring of the guard's spec status said "owner decisions come from the shared git dir", while the store's folder came from the worktree's own git directory, so each linked worktree had its own decisions and a decision recorded in one was not seen by the gate in another.
+- **Impact:** An owner who worked in worktrees could record a decision the gate elsewhere never read.
+- **Recommendation:** None now.
 - **Surfaced in:** [security/authorization.md](security/authorization.md)
-- **Tests:** `runtime/tests/test_guard_decisions.py::test_decisions_are_shared_across_worktrees_via_common_git_dir`, `runtime/tests/test_guard_decisions.py::test_marker_and_evidence_stay_isolated_per_worktree`
+- **Tests:** `runtime/tests/test_guard_decisions.py::test_decisions_are_shared_across_worktrees_via_common_git_dir`
 
 ### F-010 Duplicate entries in the docs site sidebar
 - **Severity:** Low (site). Row: Low, inconsistency; no adjustment
@@ -153,13 +153,13 @@ and its Status line says what changed.
 
 ### F-012 A refused owner decision leaves no record
 - **Severity:** Low (guard). Row: Low, a hardening gap with no exploit path shown; no adjustment
-- **Status:** fixed in bbca249: a refused `decide` or `decisions import` is appended to the ticket's evidence as a `decision_refused` record
-- **Location:** `runtime/ticket_guard/decisions.py::_refuse_goal`
-- **What:** When `decide` or `decisions import` is refused because a goal run is active, the guard prints the refusal and writes nothing. The ticket's evidence records marker events, runs and amendments, but not this attempt, so a later reader of the evidence cannot see that an unattended session tried to record an owner decision.
-- **Impact:** The attempt that F-006 describes leaves no trace when it fails at the first step.
-- **Recommendation:** Append an evidence record for a refused decision, with the row and the status asked for.
+- **Status:** fixed in bbca249. Superseded in guard-removal (v0.6.0): the ticket guard was removed. `decide` and `decisions import` no longer refuse a goal run, so there is no refusal to record; the launch deny list stops the command before it runs (F-006)
+- **Location:** `runtime/rubric/batches.py::DENY`
+- **What:** At the time of intake, when `decide` or `decisions import` was refused because a goal run was active, the guard printed the refusal and wrote nothing, so a later reader of the ticket's evidence could not see that an unattended session had tried to record an owner decision.
+- **Impact:** The attempt that F-006 describes left no trace when it failed at the first step.
+- **Recommendation:** None now.
 - **Surfaced in:** `intake:testing-owasp`, while mapping the tests to the logging category
-- **Tests:** `runtime/tests/test_guard_decisions.py::test_a_decision_refused_during_a_goal_run_is_recorded_in_the_tickets_evidence`, `runtime/tests/test_guard_decisions.py::test_a_refused_import_is_recorded`
+- **Tests:** `runtime/tests/test_rubric_moved_guard_commands.py::test_deny_set_blocks_every_rubric_decide_form`
 
 ### F-013 Most of `make test` never runs in CI
 - **Severity:** Low (ci). Row: Low, a hardening gap with no exploit path shown; no adjustment

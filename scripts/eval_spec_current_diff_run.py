@@ -21,12 +21,12 @@ import subprocess
 import sys
 from typing import Any
 
+from eval_common import check, git
 from eval_common_ground_run import tables
 import eval_dir
-from eval_workflow_run import check, git
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "runtime"))
-from ticket_guard import currentstate
+from rubric import currentstate
 
 DESCRIPTION = "docs/system-description.md"
 STATE = "docs/current-state.json"

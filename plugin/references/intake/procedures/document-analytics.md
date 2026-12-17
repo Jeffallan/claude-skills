@@ -11,6 +11,8 @@ metrics/tracing pipelines; note where those live and link them, but keep them ou
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the accuracy audit and the goal-run behavior.
 
+Also read `${CLAUDE_PLUGIN_ROOT}/references/intake/observations.md`. Following "Observations first" in `rules.md`, write `docs/intake-observations/operations__analytics-events.json` (the slug of the default output path) before any prose, never judge whether a behavior is a defect, and leave the Gotchas markers empty.
+
 ## When to use
 
 Run once during intake, after `intake:document-codebase`. Re-run when instrumentation changes (a rerun edits the existing document in place and keeps hand edits; see "Reruns" in `references/intake/rules.md`).
@@ -60,9 +62,9 @@ Cross-check the **definition against the call sites in both directions**:
 - **Defined but never fired:** an event name in the enum/schema with no emit call site (dead definition).
 - **Fired but undefined:** an emit call site whose name is not in the definition (untyped/ad-hoc event).
 
-### Phase 3: MANDATORY CHECKPOINT, confirm scope before writing
-Present the provider, the wrapper API, the full event list, the identity wrappers and their live/dead status,
-and the output path. Do not write the document until the user confirms the catalog is complete. In a goal run, follow the checkpoint rule in `references/intake/rules.md`.
+### Phase 3: Scope note
+Put the provider, the wrapper API, the full event list, the identity wrappers and their live/dead status, and the
+output path in your report's `Checklist note:` as the item's scope, then write without stopping, attended or not.
 
 ### Phase 4: Write
 Write the document at the output path using the template below. Lead with setup/enablement, then the event
@@ -76,6 +78,7 @@ Confirm every defined event maps to at least one live call site and flag those t
 name falls outside the definition and flag those that do. Verify each identity wrapper's live/dead status by
 finding (or failing to find) its caller. Ground any example in a real call site. Fix or remove anything not
 provable from the code. Prefer "unknown" over a guess.
+Confirm every `path::symbol` the prose cites appears in an observation in this doc's observations file, and the Gotchas markers are still empty.
 
 ## Output template
 
@@ -119,9 +122,11 @@ definition.>
 |---|---|---|
 
 ## Gotchas for implementers
-<multi-path events to segment on, dead definitions vs ad-hoc events, environments where nothing is sent, dropped
-params, swallowed errors, and the rule that the call site (not the definition) is the contract.>
+<!-- gotchas:begin -->
+<!-- gotchas:end -->
 ```
+
+Leave the Gotchas markers empty: `rubric intake-file` writes the bullets from this doc's verdicts. Mark `"surprise": true` on each observation a reader of the code wouldn't expect, such as multi-path events to segment on, dead definitions vs ad-hoc events, environments where nothing is sent, dropped params, swallowed errors, and the rule that the call site (not the definition) is the contract.
 
 ## Failure conditions
 
@@ -134,4 +139,4 @@ params, swallowed errors, and the rule that the call site (not the definition) i
 ## Output
 
 A single document at the output path, plus a short summary: events cataloged, identity wrappers documented
-(live vs dead), and any defined-but-never-fired or fired-but-undefined events surfaced for follow-up.
+(live vs dead), the observation count and slug, and any defined-but-never-fired or fired-but-undefined events surfaced for follow-up.

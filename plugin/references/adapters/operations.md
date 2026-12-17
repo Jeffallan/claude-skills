@@ -78,8 +78,8 @@ Nested per tracker. Only the chosen tracker's block is required; every other key
   "setup": ["npm ci"],
   "status": { "pullRequests": true },
   "verify": ["npm test", "npm run lint"],
-  "goal": { "batchSize": 3, "deny": ["mcp__linear__save_issue"], "allow": ["Skill(fullstack-dev-skills:ticket-guard)"], "permissionMode": "auto", "extraArgs": [] },
-  "guard": { "markerWarnHours": 24, "greenFailLimit": 3, "testPatterns": ["tests/**", "**/*.test.ts"] }
+  "goal": { "batchSize": 3, "deny": ["mcp__linear__save_issue"], "allow": ["Skill", "Bash(npm test:*)"], "permissionMode": "auto", "extraArgs": [] },
+  "rubric": { "testPatterns": ["tests/**", "**/*.test.ts"] }
 }
 ```
 
@@ -100,17 +100,14 @@ Nested per tracker. Only the chosen tracker's block is required; every other key
 | `triage.staleDays` | Flag tickets with no update for this many days | `30` |
 | `triage.warnAboveTickets` | Warn and suggest a split above this many tickets in one spec | `10` |
 | `status.pullRequests` | Whether `spec:status` asks the code host for each spec branch's PR. When the lookup fails, the PR column says `unknown` and the rest still prints | `true` for a GitHub code host, else `false` |
-| `setup` | Commands that prepare a fresh checkout (install dependencies) before any verify command runs in it: `spec:create`'s check run and the guard's clean re-run and RED replay worktrees. A failing setup command fails the check, naming the command | `[]` |
+| `setup` | Commands that prepare a fresh checkout (install dependencies) before any verify command runs in it: `spec:create`'s check run and the worktrees `rubric check` runs tests in. A failing setup command fails the check, naming the command | `[]` |
 | `verify` | Verification commands every ticket and goal run reruns | `[]` (the commands then use the plan's) |
 | `goal.batchSize` | Tickets per next-batch run | `3` |
 | `goal.deny` | Extra tool names denied in goal runs: the tracker MCP server's write tools | `[]` |
-| `goal.permissionMode` | Permission mode `guard run-batches` passes on every headless call; without one, a headless session has every edit refused | `auto` |
+| `goal.permissionMode` | Permission mode `rubric run-batches` passes on every headless call; without one, a headless session has every edit refused | `auto` |
 | `goal.extraArgs` | Arguments passed as-is on every headless call, such as `["--plugin-dir", "<build>"]` | `[]` |
-| `goal.allow` | Tools `guard run-batches` allows on every headless call; a list here replaces the default | `["Skill(fullstack-dev-skills:ticket-guard)"]` |
-| `guard.markerWarnHours` | Warn when a ticket marker is older than this | `24` |
-| `guard.greenFailLimit` | Consecutive GREEN failures the goal-mode Stop hook blocks before letting the stop through | `3` |
-| `guard.verifyWarnSeconds` | Total seconds of the `verify` commands above which `guard rerun` prints a warning; the run never fails on it | `90` |
-| `guard.testPatterns` | Glob patterns for test files, replacing the runtime's default convention. A list of non-empty strings; any other value is refused at `guard marker start`. A ticket keeps the list it started with | Runtime default |
+| `goal.allow` | Tools `rubric run-batches` allows on every headless call; a list here replaces the default | `["Skill"]` |
+| `rubric.testPatterns` | Glob patterns for test files, replacing the runtime's default convention. Read as committed, like every `rubric.*` key; a value that is not a list of non-empty strings leaves the RED check not measured. A leftover `guard.testPatterns` is still read, with a warning, for this release | Runtime default |
 
 The config never holds credentials. Tokens stay in the tool that uses them (`gh auth`, the MCP server's login, environment variables).
 
@@ -120,7 +117,7 @@ Every attended command that needs the config and finds none runs this wizard bef
 
 **Unattended guard first.** When a goal is active, write nothing. Print the proposed config (detected values, with the questions still open) and end with `BLOCKED: no workflow config`. When `AskUserQuestion` is unavailable and no goal is active, take the wrong-session stop in `references/specs/unattended.md` instead. There is no silent default tracker.
 
-1. **Check the runtime.** Run `uv --version`. When it fails, tell the owner to install uv (`https://docs.astral.sh/uv/`) and stop: the bundled guard runs through `uv run`, which also supplies Python 3.11 or later when the machine lacks it.
+1. **Check the runtime.** Run `uv --version`. When it fails, tell the owner to install uv (`https://docs.astral.sh/uv/`) and stop: the bundled runtime runs through `uv run`, which also supplies Python 3.11 or later when the machine lacks it.
 2. **Detect signals.** The tracker recommendation comes only from the repo. Skills and MCP servers the session loaded from elsewhere (the user's settings, a plugin, a connector) say nothing about this repo's tracker:
    - An existing config: `.claude/workflow-config.json` on another branch (`git log --all -1 --format=%h -- .claude/workflow-config.json`): recommend its tracker and block.
    - A text-ticket tool in the repo (a `tickets/` folder, a ticket CLI on `PATH` that the repo's docs name, a ticket skill committed in the repo (`.claude/skills/`)): recommend `text`.
@@ -130,8 +127,8 @@ Every attended command that needs the config and finds none runs this wizard bef
    - No repo signal: mark no tracker "(Recommended)".
    - Test and lint commands in the project's manifests or Makefile: recommend them for `verify`.
    - A dependency install the checks need in a fresh checkout (`npm ci` beside a `package-lock.json`, `uv sync` beside a `uv.lock`): recommend it for `setup`.
-   - Files the guard would treat as tests that aren't (a `spec/` folder of product docs or schemas, a `*.spec.json` or `*.test.json` data file; see the naming gotcha in `docs/TRACKER_SETUP.md`): recommend `guard.testPatterns` listing the real test paths.
-3. **Ask, one question at a time,** with `AskUserQuestion`, putting the detected value first and marked "(Recommended)" (for the tracker, only a repo signal from step 2 earns that mark): the tracker; then that tracker's block; then `verify`; then `setup` and `guard.testPatterns` when step 2 found a reason for them. Test patterns are settled here, attended, because a goal run may not narrow them later: auto mode refuses that as weakening a safeguard.
+   - Files the guard would treat as tests that aren't (a `spec/` folder of product docs or schemas, a `*.spec.json` or `*.test.json` data file; see the naming gotcha in `docs/TRACKER_SETUP.md`): recommend `rubric.testPatterns` listing the real test paths.
+3. **Ask, one question at a time,** with `AskUserQuestion`, putting the detected value first and marked "(Recommended)" (for the tracker, only a repo signal from step 2 earns that mark): the tracker; then that tracker's block; then `verify`; then `setup` and `rubric.testPatterns` when step 2 found a reason for them. Test patterns are settled here, attended, because a goal run may not narrow them later: auto mode refuses that as weakening a safeguard.
    - Jira: site and project key, then the repo scope. Propose a component when the project has components whose name matches the repo, else a label equal to the repo name.
    - Linear: team, then the repo scope. Propose a label equal to the repo name, or `{}` when the team's issues all belong to this repo.
    - GitHub Projects: the project URL or owner plus number. Then run `gh auth status`; when the `project` scope is missing, tell the owner to run `gh auth refresh -s project`.

@@ -7,15 +7,17 @@ controls that protect the system, written for an AI agent or engineer to rely on
 contract. Describe each mechanism **as it is actually implemented** (what enforces it, where, and whether it is
 authoritative), and do not invent a control the code does not contain. The prose stays neutral. Where a
 mechanism breaks an access invariant ("Access invariants" in `access-control.md`) or contradicts stated intent
-(a comment, a type, a test, another doc), that place goes to the findings tracker as a finding, or an Open
-question when intent can't be settled, and the doc cites its id.
+(a comment, a type, a test, another doc), that place is an observation with the invariant or the intent in its
+`hint`, and an adjudicator decides whether it is a defect.
 
 This document covers the *mechanisms* (what enforces safety and where) and owns `## Tokens`: every token the
 system issues and its properties. The question of *who may do what through each operation* (the access matrix)
 belongs in the companion authorization document produced by `intake:document-authorization`, which cites this
 doc's token rows. Cross-link the two rather than duplicating.
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/access-control.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the accuracy audit, the goal-run behavior, the access invariants, and the token properties this command documents ("Tokens" in `access-control.md`).
+Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/access-control.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the accuracy audit, the goal-run behavior, the access invariants, and the token properties this command documents ("Tokens" below).
+
+Also read `${CLAUDE_PLUGIN_ROOT}/references/intake/observations.md`. Following "Observations first" in `rules.md`, write `docs/intake-observations/security__security.json` (the slug of the default output path) before any prose, never judge whether a behavior is a defect, and leave the Gotchas markers empty.
 
 ## When to use
 
@@ -30,10 +32,15 @@ work from the code and add an Open question naming it ("In a goal run" in `rules
   where each control lives.
 - **`fullstack-dev-skills:code-documenter`**: structure, format, and validate the output document.
 - **`fullstack-dev-skills:security-reviewer`**: check the inventory against its control categories (auth,
-  tokens, validation, rate limiting, moderation, attestation, abuse controls, default-deny), and write the
-  findings for a token property or control that is missing without intent evidence.
+  tokens, validation, rate limiting, moderation, attestation, abuse controls, default-deny), and record an
+  observation for each token property or control that is missing without intent evidence.
 - **`fullstack-dev-skills:secure-code-guardian`**: interpret how each mechanism is implemented (token checks,
   parameterized queries, input validation, header policies) so the description is technically precise.
+
+
+## Tokens
+
+`intake:document-security` lists every token the system issues (session, access and refresh, API key, password reset, activation, invite, email change) with its properties: expiry, single use, bound to one user, bound to one purpose, and voided when the state it relates to changes (password change, email change, deactivation, logout, role change). A property that doesn't apply to a token's kind (single use on a session) is `n/a` with the reason; a property that applies and is missing, without evidence of intent, is an observation. `intake:testing-owasp` tests each property: replay the token twice, replay it after the state change, and freeze the clock at the expiry boundary.
 
 ## Workflow
 
@@ -69,7 +76,7 @@ every claim in code, cited as `path::symbol` ("Doc frontmatter and citations" in
   purpose, and voided by which state changes: password change, each blocking state in the user model
   (deactivation, suspension, deletion), logout, role change. A property that doesn't apply to the token's kind
   (single use on a session) is `n/a` with the reason. A property the token lacks without intent evidence (a
-  comment, a test, a doc, a setting the project chose; a library default is not intent) is a finding.
+  comment, a test, a doc, a setting the project chose; a library default is not intent) is an observation.
 - **Input and field validation.** The schemas or rule helpers that constrain request shape (lengths, ranges,
   formats, enums and allow-lists, immutability), where they run (client, server, database), and whether the
   same rule is duplicated across layers (note any requirement to keep, say, a rules file in sync with language
@@ -97,20 +104,22 @@ token types found and where each is issued, the authoritative-versus-UX split, a
 ### Write: produce the document
 Write the document at the output path using the template below. Lead with the defense-layers overview table,
 then one section per mechanism. Keep each section grounded in code; prefer a small "where / authoritative? /
-enforced when" framing over prose. Write `## Tokens` as one row per token type. Before the doc cites a finding,
-append it to `docs/intake-findings.md` with the next free id, its reproduction detail in `docs/intake-findings-restricted.md` and never in the
-doc (`findings.md`, "Security detail stays out of git"). Add a "Gotchas for implementers" section for
-asynchronous enforcement, fail-open behavior, UX-only gates, and cross-layer sync requirements.
+enforced when" framing over prose. Write `## Tokens` as one row per token type. Reproduction detail goes in the item report's `Restricted:`
+block under the observation id (the command writes it to `docs/intake-findings-restricted.md`), never in the doc or the observations file (`findings.md`, "Security detail stays out of git").
+Record asynchronous enforcement, fail-open behavior, UX-only gates (each with its `Backed by`), and cross-layer sync
+requirements as observations with `"surprise": true`, for the generated Gotchas.
+A security-relevant setting or gate the project set on purpose is still an observation: a check turned off in settings, a gate the server never backs, a default left permissive. The setting that shows it was chosen goes in its `intent`, for the adjudicator to weigh. Describing it in this doc without an observation, or raising it only as an Open question, does not record it.
 
 ### Accuracy audit (required; the output is agent-facing)
 First give the document's prose its human-voice pass ("Human-voice pass" in `references/intake/rules.md`): wording only, never a claim. Then audit:
 Re-verify every claim against the code: which layer is authoritative, the exact limits and thresholds, whether
 enforcement is synchronous or eventual, fail-open versus fail-closed, and the disabled or scaffolded status of
 any control. For every token, re-check each property against its issuing and validating code, and confirm
-every `no` without intent evidence carries a finding id. Confirm each `path::symbol` citation still resolves.
+every `no` without intent evidence carries an observation id. Confirm each `path::symbol` citation still resolves.
 Fix or remove anything not provable from the code. Prefer "not enforced", "scaffolded", or "unknown" over a
-confident guess. Keep the prose descriptive: a weakness appears as the behavior plus its finding id, never as a
+confident guess. Keep the prose descriptive: a weakness appears as the behavior and its citation, never as a
 recommendation.
+Confirm every `path::symbol` the prose cites appears in an observation in this doc's observations file, and the Gotchas markers are still empty.
 
 ## Output template
 
@@ -136,9 +145,9 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 > [data model](../architecture/data-model.md) (shapes and field constraints).
 
 ## Defense layers at a glance
-| Layer | Where | Authoritative? | Enforced |
-|---|---|---|---|
-| <mechanism> | <file / component> | <yes / UX-only / async> | <when it runs> |
+| Layer | Where | Authoritative? | Enforced | Backed by |
+|---|---|---|---|---|
+| <mechanism> | <file / component> | <yes / UX-only / async> | <when it runs> | <for UX-only: the server check as `path::symbol`, or the observation id; else n/a> |
 
 ## Authentication and verification gates
 <who is identified, what must be true to act; authoritative versus UX-only; file pointers>
@@ -146,9 +155,9 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 ## Tokens
 <every token type the system issues; `n/a` with a reason where a property doesn't apply to the kind>
 
-| Token | Issued by | Expiry | Single use | Bound to user | Bound to purpose | Voided by | Finding |
+| Token | Issued by | Expiry | Single use | Bound to user | Bound to purpose | Voided by | Observation |
 |---|---|---|---|---|---|---|---|
-| <type> | `<path::symbol>` | <value> (`<path::symbol>`) | <yes / no / n/a> (`<path::symbol>`) | <yes / no> | <yes / no> | <password change: yes / no; each blocking state: yes / no; logout: yes / no; role change: yes / no> | <F-nnn or none> |
+| <type> | `<path::symbol>` | <value> (`<path::symbol>`) | <yes / no / n/a> (`<path::symbol>`) | <yes / no> | <yes / no> | <password change: yes / no; each blocking state: yes / no; logout: yes / no; role change: yes / no> | <observation id or none> |
 
 ## Input and field validation
 <the validating schemas/rules, where they run, cross-layer duplication and sync requirements>
@@ -169,8 +178,11 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 <the catch-all posture and the resources that depend on it (server-only or internal)>
 
 ## Gotchas for implementers
-<asynchronous enforcement, fail-open behavior, UX-only gates, cross-layer sync requirements>
+<!-- gotchas:begin -->
+<!-- gotchas:end -->
 ```
+
+Leave the Gotchas markers empty: `rubric intake-file` writes the bullets from this doc's verdicts. Mark `"surprise": true` on each observation a reader of the code wouldn't expect, such as asynchronous enforcement, fail-open behavior, UX-only gates, cross-layer sync requirements.
 
 ## Failure conditions
 
@@ -179,15 +191,15 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 - **A control is scaffolded but disabled.** Document it as disabled with a pointer to the unwired code; do not
   present it as active.
 - **Layers disagree** (for example a client gate with no server backstop, or a rule that contradicts the code
-  path). Document **both**, flag the discrepancy and add a finding; do not silently pick one.
+  path). Document **both**, flag the discrepancy and record it as an observation; do not silently pick one.
 - **A token property left blank.** Every token row has a value for every property, `unknown` included. A
-  property the token lacks without intent evidence is a finding, never an empty cell.
+  property the token lacks without intent evidence is an observation, never an empty cell.
 - **Auditing in the doc's voice.** Documenting stays neutral: no severity, no "should" in the doc. A mechanism
-  that breaks an invariant or contradicts stated intent still becomes a finding or an Open question; the
-  finding carries the severity and the recommendation, and the doc cites its id.
+  that breaks an invariant or contradicts stated intent still becomes an observation; the adjudicator's verdict
+  carries the severity and the recommendation, and the generated Gotchas link the finding.
 
 ## Output
 
 A single document at the output path, plus a short summary: mechanisms documented, categories marked "not
 present", the token types and their missing properties, the authoritative-versus-UX split, any disabled
-controls or cross-layer discrepancies, and the finding ids and Open questions raised.
+controls or cross-layer discrepancies, the observation count and slug, and the Open questions raised.

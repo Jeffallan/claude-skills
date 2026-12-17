@@ -1011,7 +1011,7 @@ Doc corrections for the review's F21, F22, F24 and F28, ruled by the owner at tr
 1. `plugin/agents/test-writer.md`: the rule that every brief names a procedure file states the `spec:create` brief as its exception, so the two bullets no longer disagree.
 2. `docs/architecture/api-reference.md`: the sentence that every run record carries `duration_s` excepts a RED refused before its command ran (`runtime/ticket_guard/runs.py::red`).
 3. `docs/security/authorization.md`: the list of places a command decides on the mode names `runtime/ticket_guard/files.py::set_patterns`.
-4. `docs/TRACKER_SETUP.md` and `plugin/references/adapters/operations.md`: the config key tables gain a row for `guard.verifyWarnSeconds` (default 90, `runtime/ticket_guard/settings.py::DEFAULTS`).
+4. `docs/TRACKER_SETUP.md` and `plugin/references/adapters/operations.md`: the config key tables gain a row for `guard.verifyWarnSeconds` (default 90, `runtime/rubric/settings.py::DEFAULTS`).
 
 **RED:** `guard run red --type stand-in -- "grep -q 'guard.verifyWarnSeconds' docs/TRACKER_SETUP.md && grep -q 'guard.verifyWarnSeconds' plugin/references/adapters/operations.md && grep -q 'files.py::set_patterns.*the places a command decides on the mode' docs/security/authorization.md && grep -q 'except a RED refused before its command ran' docs/architecture/api-reference.md && grep -q 'Except for a .spec:create. brief' plugin/agents/test-writer.md"`
 **RED files:** none

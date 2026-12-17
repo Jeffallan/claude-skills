@@ -9,6 +9,8 @@ layout and code prove. Never invent a directory, convention, or routing rule the
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the accuracy audit and the goal-run behavior.
 
+Also read `${CLAUDE_PLUGIN_ROOT}/references/intake/observations.md`. Following "Observations first" in `rules.md`, write `docs/intake-observations/architecture__file-tree.json` (the slug of the default output path) before any prose, never judge whether a behavior is a defect, and leave the Gotchas markers empty.
+
 ## When to use
 
 Run once during intake, after `intake:document-codebase`. Re-run when the directory layout, framework, or routing
@@ -57,9 +59,8 @@ Per common kind of change, determine the canonical location from the existing la
 governs it (where a given construct must live, where it must not, import-path conventions, sync requirements with
 another file). Build the placement table from observed practice, not from a generic ideal.
 
-**MANDATORY CHECKPOINT: confirm scope before writing.** Present the detected stack/framework, the top-level
-directories and their roles, the routing/structure model, and the output path. Do not write the document until the
-user confirms. In a goal run, follow the checkpoint rule in `references/intake/rules.md`.
+**Scope note.** Put the detected stack/framework, the top-level directories and their roles, the routing/structure
+model, and the output path in your report's `Checklist note:` as the item's scope, then write without stopping, attended or not.
 
 ### Phase 5: Write
 Write the document at the output path using the template below.
@@ -70,6 +71,7 @@ Re-verify every claim against the repository: each path exists and its role is c
 to a real file, the route/module map matches the layout, and each "where new code goes" row reflects actual
 practice. Ground any example in a real path or call site. Remove anything not provable from the repository. Prefer
 "unknown" over a guess.
+Confirm every `path::symbol` the prose cites appears in an observation in this doc's observations file, and the Gotchas markers are still empty.
 
 ## Output template
 
@@ -113,9 +115,11 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 |---|---|
 
 ## Gotchas for implementers
-<non-obvious layout rules: hidden/aliased routes, duplicated-elsewhere data that must stay in sync,
- separate sub-packages with their own deps, platform/environment file resolution, scaffolding to avoid>
+<!-- gotchas:begin -->
+<!-- gotchas:end -->
 ```
+
+Leave the Gotchas markers empty: `rubric intake-file` writes the bullets from this doc's verdicts. Mark `"surprise": true` on each observation a reader of the code wouldn't expect, such as non-obvious layout rules: hidden/aliased routes, duplicated-elsewhere data that must stay in sync, separate sub-packages with their own deps, platform/environment file resolution, scaffolding to avoid.
 
 ## Failure conditions
 
@@ -127,4 +131,4 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 ## Output
 
 A single document at the output path, plus a short summary: the framework/structure model identified, the number of
-top-level areas annotated, and any discrepancies or unknowns surfaced for follow-up.
+top-level areas annotated, the observation count and slug, and any discrepancies or unknowns surfaced for follow-up.

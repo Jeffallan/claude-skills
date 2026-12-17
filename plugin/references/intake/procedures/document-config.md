@@ -9,6 +9,8 @@ profile. Never reproduce a secret value.**
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/access-control.md` before the first phase. The first two set the output layout, the findings tracker, the checkpoint, the accuracy audit and the goal-run behavior. The third defines the two sections this command owns ("Library security settings"): `## Library security settings` and `## Security settings: test versus deployed`.
 
+Also read `${CLAUDE_PLUGIN_ROOT}/references/intake/observations.md`. Following "Observations first" in `rules.md`, write `docs/intake-observations/operations__configuration.json` (the slug of the default output path) before any prose, never judge whether a behavior is a defect, and leave the Gotchas markers empty.
+
 ## When to use
 
 Run once during intake, after `intake:document-codebase`. Re-run when configuration, build profiles, or the
@@ -22,6 +24,11 @@ environment model change (a rerun edits the existing document in place and keeps
 - **`fullstack-dev-skills:devops-engineer`**: characterize build/deploy profiles, CI/CD wiring, container/runtime config, and scripts.
 - **The project's language/stack skill** for the config idioms in play: choose by stack, e.g. `fullstack-dev-skills:typescript-pro`,
   `fullstack-dev-skills:python-pro`, `fullstack-dev-skills:golang-pro`, `fullstack-dev-skills:java-architect`.
+
+
+## Library security settings
+
+`intake:document-config` lists, for each auth, admin and API library, the settings that bear on security with their effective values, defaults the project never set included, and the source of each value (`settings.py::<NAME>`, "library default"). A default nobody chose is attack surface, so each one that bears on a control is an observation. Then the table of security settings that differ between the test settings and the deployed ones (debug, CORS, allowed hosts, throttles, cookie flags, password rules, email backend): a test passing under settings that turn a control off says nothing about that control. A control only the test settings turn off is a row in that table; one the deployed settings turn off is an observation too.
 
 ## Workflow
 
@@ -79,11 +86,12 @@ Write the document at the output path using the template below.
 
 Docs describe what the configuration does, neutrally. A setting whose effective value breaks an access invariant
 (`references/intake/access-control.md`, "Access invariants") or contradicts stated intent (a comment, a test,
-another doc) is a finding: append it to the tracker before writing the doc, and cite its id in the row. A
-security-relevant default nobody chose that weakens a control is a finding too, because "the library does it by
-default" is not evidence of intent. A deployed setting that turns a control off is also a finding. A control the test settings
-turn off is not a finding by itself; record it in the test-versus-deployed table so the testing commands know
-which tests need the deployed value.
+another doc) is an observation with the invariant or the intent in its `hint`. A security-relevant default
+nobody chose that weakens a control is one too, since "the library does it by default" is not evidence of intent,
+and so is a deployed setting that turns a control off. A control only the test settings turn off goes in the test-versus-deployed
+table so the testing commands know which tests need the deployed value. When the deployed value isn't in the repo,
+the observation's `hint` names the value that would settle it, and the Open question asks for it as well
+(`references/intake/findings.md`, "Characterize, don't fix").
 
 ### Phase 5: Accuracy audit (required; the output is agent-facing)
 First give the document's prose its human-voice pass ("Human-voice pass" in `references/intake/rules.md`): wording only, never a claim. Then audit:
@@ -93,6 +101,7 @@ library's default and the project's override. Confirm both security tables come 
 test runner and the deploy config actually load. Confirm no secret value is reproduced anywhere in the doc, and
 that each secret's storage location is named correctly. Ground any example in a real file. Fix or remove anything not
 provable. Prefer "unknown / not defaulted in code" over a guess.
+Confirm every `path::symbol` the prose cites appears in an observation in this doc's observations file, and the Gotchas markers are still empty.
 
 ## Output template
 
@@ -141,14 +150,14 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 ### <library name> <version>
 | Setting | Effective value | Source | Notes |
 |---|---|---|---|
-| <NAME> | <value, never a secret> | <`settings file::NAME` / env var / library default> | <what it controls; finding id> |
+| <NAME> | <value, never a secret> | <`settings file::NAME` / env var / library default> | <what it controls; observation id> |
 
 ## Security settings: test versus deployed
 Test settings: `<module or file>`. Deployed settings: `<module or file>`, selected by <flag or profile>.
 
 | Setting | Test value | Deployed value | Differs | Effect on tests |
 |---|---|---|---|---|
-| <debug / CORS / allowed hosts / throttles / cookie flags / password rules / email backend / ...> | <value> | <value> | <yes / no> | <which control the tests don't exercise; finding id> |
+| <debug / CORS / allowed hosts / throttles / cookie flags / password rules / email backend / ...> | <value> | <value> | <yes / no> | <which control the tests don't exercise; observation id> |
 
 ## Scripts
 | Script | Command | Purpose |
@@ -161,8 +170,11 @@ Test settings: `<module or file>`. Deployed settings: `<module or file>`, select
 4. <any build/deploy step needed for the chosen feature set>
 
 ## Gotchas for implementers
-<no-env-indirection traps, single-project assumptions, load-bearing flags, config that invalidates state>
+<!-- gotchas:begin -->
+<!-- gotchas:end -->
 ```
+
+Leave the Gotchas markers empty: `rubric intake-file` writes the bullets from this doc's verdicts. Mark `"surprise": true` on each observation a reader of the code wouldn't expect, such as no-env-indirection traps, single-project assumptions, load-bearing flags, config that invalidates state.
 
 ## Failure conditions
 
@@ -178,5 +190,5 @@ Test settings: `<module or file>`. Deployed settings: `<module or file>`, select
 
 A single document at the output path, plus a short summary: the environment model, settings cataloged (env-driven vs
 hardcoded), build/deploy profiles, the local-dev quickstart, the security-relevant libraries and settings listed,
-the security settings that differ between test and deployed, finding ids raised, and any discrepancies, hardcoded
+the security settings that differ between test and deployed, the observation count and slug, and any discrepancies, hardcoded
 secrets, or unknowns surfaced for follow-up.

@@ -12,7 +12,7 @@ The ground file lives in the repository next to the system description, so it is
 ```
 <docsRoot>/                               # docsRoot from .claude/workflow-config.json, default docs
 ├── system-description.md                 # what is true now (spec:current)
-├── current-state.json                    # compiled from it (guard current-state)
+├── current-state.json                    # compiled from it (rubric current-state)
 ├── COMMON-GROUND.md                      # human-readable assumptions
 └── ground.index.json                     # machine-readable index
 ```

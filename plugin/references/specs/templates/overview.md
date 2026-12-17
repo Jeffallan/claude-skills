@@ -1,6 +1,6 @@
 # Overview Template
 
-`spec:create` fills this template first and shows it to the owner. The plan and the goal prompt are built from the approved overview, so anything they need must be here. Replace every `<placeholder>`; delete a section's guidance line once it is filled. Keep the four header lines above the first `##` heading: `guard spec-index` reads them (see `references/specs/layout.md`).
+`spec:create` fills this template first and shows it to the owner. The plan and the goal prompt are built from the approved overview, so anything they need must be here. Replace every `<placeholder>`; delete a section's guidance line once it is filled. Keep the four header lines above the first `##` heading: `rubric spec-index` reads them (see `references/specs/layout.md`).
 
 ## Template
 
@@ -47,7 +47,27 @@ Only Ready tickets enter the plan and the goal prompt. Already done tickets are 
 
 - <an observable end state with the command that checks it>
 
-## 4. Design
+## 4. Acceptance and flows
+
+<Each success criterion as one or more numbered acceptance criteria, each edge case its own row. Test names the one test that proves it, as `<test file>::<test name>` (or a JUnit `classname.name` or unique dotted suffix), the form `rubric check --test` accepts. A criterion a non-test check proves writes `stand-in: <command>`.>
+
+| AC | Criterion | Test |
+|----|-----------|------|
+| AC1 | <one observable result> | <tests/test_x.py::test_name> |
+
+<Every command, flag, config key and message a user sees that this spec adds or changes.>
+
+| Name | Where the user meets it |
+|------|-------------------------|
+| <`--flag`> | <the command or screen that shows it> |
+
+<Each user flow, with the AC IDs that prove it.>
+
+| Flow | Steps | AC |
+|------|-------|----|
+| <flow name> | <step, step, step> | AC1, AC2 |
+
+## 5. Design
 
 <Decisions that shape the tickets, as a table of area and decision. Cite the subagent findings that drove each one.>
 
@@ -55,26 +75,28 @@ Only Ready tickets enter the plan and the goal prompt. Already done tickets are 
 |------|----------|
 | <area> | <decision> |
 
-## 5. Reuse
+## 6. Reuse
 
 <Existing helpers, components, patterns and tests the tickets must use instead of writing new code, each with its path.>
 
-## 6. Debt in scope
+## 7. Debt in scope
 
 <Debt this spec touches and pays down, with the ticket that pays it. Debt it only notices goes to the plan's Proposed tracker changes.>
 
-## 7. Risks
+## 8. Risks
 
 <Each risk with its likelihood, its impact and the ticket or check that covers it.>
 
-## 8. Linked tickets
+## 9. Linked tickets
 
 <The tracker group and each ticket by ID. Names, never paths.>
 ```
 
 ## Rules
 
-- The Readiness table is the first table in the file. `guard gate` lists its Blocked rows for the owner at `spec:complete`.
+- Every success criterion maps to at least one AC row in Acceptance and flows.
+- Each AC row names exactly one test or one `stand-in:` command.
+- The Readiness table is the first table in the file. `spec:complete` asks the owner about its Blocked rows.
 - Every Already done row carries commit evidence from a code check, never memory or the ticket's status.
 - A Blocked row states the exact question or decision, so the owner can answer it without reading the ticket.
 - `spec:complete` appends a `## Completion report` section (what happened, deviations, debt, follow-ups). `spec:create` never writes one.

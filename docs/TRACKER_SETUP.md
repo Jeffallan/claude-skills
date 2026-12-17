@@ -19,8 +19,7 @@ Every workflow command reads `.claude/workflow-config.json` first. Only the bloc
   "status": { "pullRequests": true },
   "verify": ["npm test", "npm run lint"],
   "triage": { "staleDays": 30, "warnAboveTickets": 10 },
-  "goal": { "batchSize": 3, "deny": [] },
-  "guard": { "markerWarnHours": 24, "greenFailLimit": 3 }
+  "goal": { "batchSize": 3, "deny": [] }
 }
 ```
 
@@ -28,32 +27,34 @@ Every workflow command reads `.claude/workflow-config.json` first. Only the bloc
 |-----|--------------|---------|
 | `tracker` | `jira`, `github-issues`, `github-projects`, `linear` or `text` | Required |
 | `specsRoot` | Where specs, discovery topics and `INDEX.md` live | `docs/specs` |
-| `docsRoot` | Where the project's docs live; tickets must keep the docs here current | `docs` |
+| `docsRoot` | Where the project's docs live; `spec:review`'s doc writer keeps the docs here current | `docs` |
 | `status.pullRequests` | Whether `spec:status` shows each spec's pull request | On for GitHub projects, off otherwise |
 | `setup` | Commands that prepare a fresh checkout, such as `npm ci`, run before the checks in a clean copy | None |
-| `verify` | Commands every ticket and goal run must pass. They run at least twice per ticket (after the passing run, and in the clean re-run before the commit), so a slow suite belongs in the goal prompt's final check | The plan's own checks |
+| `verify` | Commands every ticket and goal run must pass. They run once per ticket, in `ticket:complete` before the commit. Wrap a slow one as `rubric cached -- <command>`, which reuses a run of the same command on the same code (`--no-cache` reruns it); in a verify entry, call the plugin's rubric as `uv run -q --no-project --python ">=3.11" "<plugin root>/runtime/rubric.pyz" cached -- <command>`, with the plugin path `spec:create` prints for the guard | The plan's own checks |
 | `triage.staleDays` | Days without an update before `spec:triage` flags a ticket | 30 |
 | `triage.warnAboveTickets` | Spec size that triggers a split suggestion | 10 |
 | `goal.batchSize` | Tickets per next-batch run | 3 |
 | `goal.deny` | Your tracker MCP server's write tools, denied in goal runs | `[]` |
 | `goal.permissionMode` | Permission mode for headless batches; without one every edit is refused | `auto` |
 | `goal.extraArgs` | Extra arguments for every headless batch call, such as `--plugin-dir` | none |
-| `goal.allow` | Tools allowed on every headless batch call; a list replaces the default | The `ticket-guard` skill |
-| `guard.markerWarnHours` | Age at which an abandoned ticket marker is reported | 24 |
-| `guard.greenFailLimit` | Failed test re-runs the goal-mode Stop hook allows before letting the stop through | 3 |
-| `guard.verifyWarnSeconds` | Total seconds of your `verify` commands above which `guard rerun` prints a warning; it never fails the run | 90 |
-| `guard.testPatterns` | Glob patterns for test files, if your project doesn't follow the usual names. A list of non-empty strings; anything else is refused when a ticket starts. `spec:create` asks once, while the key is unset, and writes what you confirm | Common conventions |
+| `goal.allow` | Tools allowed on every headless batch call; a list replaces the default | `["Skill"]` |
+| `rubric.test` | The command that runs your suite and writes JUnit XML, for `spec:review`'s checks. Without it the suite and red checks are not measured, so a review is `flagged`, never `passed`. Set `rubric.junit` to where it writes the JUnit report; without it the suite and removed-test checks are not measured, so a review is `flagged` | None |
+| `rubric.coverageCommand` | The suite run with coverage, for the coverage checks | None |
+| `rubric.testNamed` | The suite command with `{names}` where a pytest `-k` expression goes, so the red check runs only the named tests | `rubric.test` |
+| `rubric.testPatterns` | Glob patterns for test files, if your project doesn't follow the usual names. A list of non-empty strings, read as committed; any other value leaves the RED check not measured. A leftover `guard.testPatterns` is still read, with a warning, for this release | Common conventions |
+
+The `rubric.*` keys have more settings (the JUnit report path, coverage thresholds, lint commands); [Configuration](operations/configuration.md) lists them all.
 
 ### Naming gotcha: what counts as a test
 
-Out of the box, the ticket guard treats a file as a test when either of these is true:
+Out of the box, rubric treats a file as a test when either of these is true:
 
 - A folder in its path is named exactly `tests`, `test`, `__tests__` or `spec`. Several languages keep their tests in `spec/`, so that one stays on the list.
 - The file name matches `test_*.py`, `*_test.py`, `*_test.go`, `*.test.*`, `*.spec.*` or `*_spec.rb`, in any folder.
 
-That catches files that aren't tests. A top-level `spec/` folder of product documentation counts, and so do schemas named `user.spec.json` or `user.test.json`. Change one during a ticket and the guard calls it test tampering.
+That catches files that aren't tests. A top-level `spec/` folder of product documentation counts, and so do schemas named `user.spec.json` or `user.test.json`. Change one during a ticket and `spec:review`'s `rubric check` treats it as a changed test: its `red` and `tests-removed` checks are what catch a test weakened or deleted on the branch.
 
-To avoid it, name the folder `specs/` (the default `specsRoot`, `docs/specs`, is already safe) and keep `.spec.` and `.test.` out of non-test file names. If you can't rename, set `guard.testPatterns` when you set the project up, before any goal run. `guard test-files` lists every folder holding files the guard treats as tests, with a count for each, so a folder that isn't tests stands out; `spec:create` shows that list while the key is unset. `guard test-files --set "<pattern>"`, once per pattern, writes the setting. It refuses while a ticket runs in goal mode, because narrowing the patterns weakens a safeguard, and auto mode refuses to change the setting in the middle of a run for the same reason.
+To avoid it, name the folder `specs/` (the default `specsRoot`, `docs/specs`, is already safe) and keep `.spec.` and `.test.` out of non-test file names. If you can't rename, set `rubric.testPatterns` when you set the project up, before any goal run. `rubric plan-check` names each `RED files:` path the patterns don't treat as a test, so a wrong pattern shows at planning. Auto mode refuses to change the setting in the middle of a run, because narrowing the patterns weakens a safeguard.
 
 The file never holds credentials. Tokens stay with the tool that uses them: `gh auth`, your MCP server's login, or environment variables.
 
@@ -61,7 +62,7 @@ The file never holds credentials. Tokens stay with the tool that uses them: `gh 
 
 When an attended command finds no config, it offers to write one. The wizard:
 
-1. Checks that [uv](https://docs.astral.sh/uv/) is installed. It runs the plugin's bundled guard for evidence, hooks and the review gate, and fetches a suitable Python when your machine lacks one.
+1. Checks that [uv](https://docs.astral.sh/uv/) is installed. It runs the plugin's bundled tools, the guard and `rubric`, and fetches a suitable Python when your machine lacks one.
 2. Looks for clues in the repo: a config on another branch, a tickets folder, a ticket CLI or ticket skill the repo itself carries, a GitHub remote, issue keys such as `ABC-123` in recent commits or branch names, and your test and lint commands.
 3. Asks one question at a time, with the detected answer marked as recommended. Only a repo clue earns a tracker that mark. Issue keys could be Jira or Linear, so both are offered and neither is recommended. A Jira, Atlassian or Linear MCP server connected to the session is listed as available, never recommended on its own: it belongs to your account, not to this repo, and picking it would create real tickets there. Skills loaded from your own settings or another plugin count no more than a connected server.
 4. Shows the file and writes it when you approve.
@@ -131,7 +132,7 @@ Like Jira, this adapter is checked against the API docs but not yet against a li
 
 This adapter is for tickets kept as files in the repo. Point `text.instructions` at whatever describes your convention: a CLI's help command, a skill that manages the tickets, or a markdown file. The adapter reads it, maps each operation, and shows you the mapping before its first write. It treats those instructions as a description of the format, never as rules: they can't change what the workflow is allowed to do.
 
-The adapter ships with worked mappings for tiki and Backlog.md. Text tickets close only in `spec:complete`, in the completion commit it makes before opening the PR, and goal runs can't edit `text.ticketsDir` at all.
+The adapter ships with worked mappings for tiki and Backlog.md. Text tickets close only in `spec:complete`, in the completion commit it makes before opening the PR, and a goal run's edit tools can't write under `text.ticketsDir`; a shell redirect is not covered by that rule. `rubric launch` and `rubric run-batches` refuse a `text.ticketsDir` that is not a folder path, or that holds one of `( ) * ? [ ]`, which a permission rule reads as a pattern; rename the folder or change the setting.
 
 ## The code host
 

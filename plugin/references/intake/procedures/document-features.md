@@ -9,7 +9,9 @@ features present in the code; anything not in the code is not built. Never list 
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/access-control.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the accuracy audit, the goal-run behavior, and the access-control contract this command feeds: the operation ids, the invariants, and the shape of "Transitions and blocking states". This command owns `## State machines` in that contract, and the project invariants from `INV-7` onward.
 
-The document stays neutral: it describes what the code does. Where the code breaks an invariant from the contract or one this command records, or contradicts its own stated intent (a type, a comment, a test, another doc), append a finding to `docs/intake-findings.md` before writing the doc, and cite its id where the doc describes that behavior.
+Also read `${CLAUDE_PLUGIN_ROOT}/references/intake/observations.md`. Following "Observations first" in `rules.md`, write `docs/intake-observations/domain__features.json` (the slug of the default output path) before any prose, never judge whether a behavior is a defect, and leave the Gotchas markers empty.
+
+The document stays neutral: it describes what the code does. Where the code breaks an invariant from the contract or one this command records, or contradicts its own stated intent (a type, a comment, a test, another doc), record an observation with the invariant or the intent in its `hint`; the adjudicator decides whether it is a defect.
 
 ## When to use
 
@@ -68,8 +70,7 @@ Open question saying so. Note each terminal or locked state (paid, cancelled, re
 writer still changes the entity or its amounts once it is there.
 
 A transition with no named actor allowed to make it, or a route that reaches a transition its actor list omits,
-is an **INV-6** finding unless the doc cites evidence of intent. When intent can't be settled, add an Open
-question with a draft answer.
+is an observation with **INV-6** as its hint, and any evidence of intent in its `intent`.
 
 **Project invariants.** Write down the rules the features imply that the default invariants don't cover: a
 booking can't overlap another, a refund never exceeds the charge, a quantity is never negative, a price is set by
@@ -78,15 +79,15 @@ stable across reruns. Each one cites the evidence that the project intends it (a
 a comment, a doc, a UI rule) and lists the operation ids that must uphold it. Record only invariants with such
 evidence; a rule you merely expect goes to Open questions with a draft answer. Then check each invariant against
 every operation that can break it, including concurrent requests, repeated requests and requests that skip a
-step. A path that breaks it is a finding citing the invariant id. `intake:document-authorization` and
+step. A path that breaks it is an observation with the invariant id in its hint. `intake:document-authorization` and
 `intake:testing-owasp` test these invariants by id.
 
 **MANDATORY CHECKPOINT: confirm scope before writing.** Present the area grouping, the feature count per area, the
-entities with a status and their writer counts, the project invariants, the findings to append, and the output
+entities with a status and their writer counts, the project invariants, the observations that break an invariant, and the output
 path. Do not write the document until the user confirms. In a goal run, follow the checkpoint rule in `references/intake/rules.md`.
 
 ### Phase 4: Write
-Append the findings first, with the next free ids, then write the document at the output path using the template
+Write the observations file first ("Observations first" in `rules.md`), then the document at the output path using the template
 below.
 
 ### Phase 5: Accuracy audit (required; the output is agent-facing)
@@ -96,8 +97,9 @@ the user-visible behavior matches what the code does (including the empty/loadin
 every summary-table row maps to a subsection and vice versa. Remove any feature you cannot point to in code.
 For each state machine, re-run the writer search per state field and confirm every write site maps to a
 transition row, each row's routes exist in the inventory, and its callers match the guard on that route. For each
-project invariant, confirm the cited evidence exists and every breaking path is a finding id in the doc. Prefer
+project invariant, confirm the cited evidence exists and every breaking path is an observation id in the doc. Prefer
 omission over invention.
+Confirm every `path::symbol` the prose cites appears in an observation in this doc's observations file, and the Gotchas markers are still empty.
 
 ## Output template
 
@@ -133,16 +135,19 @@ State field(s): `<model>.<field>`; states: <list, terminal ones marked>
 |------|----|---------|--------|--------------|-----------|
 | <state> | <state> | <trigger> | <OP ids from ../architecture/api-reference.md, or none> | <principal and what it must hold> | `path::symbol` |
 
-<one row per writer of a state field: app, library, admin, job, signal or hook, migration; finding ids where a row breaks INV-6>
+<one row per writer of a state field: app, library, admin, job, signal or hook, migration; observation ids where a row breaks INV-6>
 
 ## Project invariants
-| Id | Invariant | Evidence of intent | Operations that must uphold it | Findings |
+| Id | Invariant | Evidence of intent | Operations that must uphold it | Observations |
 |----|-----------|--------------------|-------------------------------|----------|
-| INV-7 | <rule> | `path::symbol` (validator, constraint, test, comment, doc) | <OP ids> | <F-ids or none> |
+| INV-7 | <rule> | `path::symbol` (validator, constraint, test, comment, doc) | <OP ids> | <ids of observations that break it, or none> |
 
 ## Gotchas for implementers
-<cross-cutting surprises: non-obvious enforcement points, async/eventually-consistent behavior, split responsibilities>
+<!-- gotchas:begin -->
+<!-- gotchas:end -->
 ```
+
+Leave the Gotchas markers empty: `rubric intake-file` writes the bullets from this doc's verdicts. Mark `"surprise": true` on each observation a reader of the code wouldn't expect, such as cross-cutting surprises: non-obvious enforcement points, async/eventually-consistent behavior, split responsibilities.
 
 ## Failure conditions
 
@@ -156,5 +161,5 @@ State field(s): `<model>.<field>`; states: <list, terminal ones marked>
 ## Output
 
 A single document at the output path, plus a short summary: features documented, areas covered, the state
-machines and transitions recorded, the project invariants, the finding ids appended, and anything omitted as
+machines and transitions recorded, the project invariants, the observation count and slug, and anything omitted as
 unverifiable.

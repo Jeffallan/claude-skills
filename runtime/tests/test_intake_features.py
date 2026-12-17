@@ -5,12 +5,10 @@ Each test pins what the code does today.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
-import re
 
 from conftest import guard_cli
-from ticket_guard import cli, settings
+from rubric import settings
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -18,25 +16,11 @@ ROOT = Path(__file__).resolve().parents[2]
 # --- parity: the hook names live in the parser and in the plugin's hooks.json ---
 
 
-def test_every_hook_the_plugin_registers_is_a_guard_subcommand_and_the_reverse():
-    hooks = json.loads((ROOT / "plugin" / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
-    called = {
-        re.search(r"guard\.pyz\\?\" hook ([a-z-]+)$", entry["command"]).group(1)
-        for groups in hooks.values()
-        for group in groups
-        for entry in group["hooks"]
-    }
-    assert called == set(cli.HOOKS)
-
-
 def test_documented_defaults_are_what_an_empty_config_gives(git_repo):
     assert {key: settings.get(git_repo.root, key) for key in settings.DEFAULTS} == {
         "specsRoot": "docs/specs",
-        "guard.markerWarnHours": 24,
-        "guard.verifyWarnSeconds": 90,
-        "guard.greenFailLimit": 3,
         "goal.batchSize": 3,
-        "goal.allow": ["Skill(fullstack-dev-skills:ticket-guard)"],
+        "goal.allow": ["Skill"],
         "goal.permissionMode": "auto",
     }
     assert settings.get(git_repo.root, "docsRoot") is None  # its default lives at the call site

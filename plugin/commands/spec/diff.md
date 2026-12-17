@@ -10,7 +10,7 @@ argument-hint: "[spec ...]"
 
 Read-only. What changes if these specs land, in the given order: the current component diagram beside the target, a table per spec, the overlaps where two specs touch the same component or one assumes what another removes, and the assumptions each spec makes about the current system. It prints a plan and writes no file. `common-ground` checks the assumptions it lists.
 
-`guard <command>` below means `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz" <command>`, the ticket guard bundled with this plugin. Type it out each time, or define a shell function (`guard() { uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz" "$@"; }`); a variable holding the command fails in zsh, which doesn't split it into words.
+`rubric <command>` below means `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/rubric.pyz" <command>`, the review checks bundled with this plugin. Type it out each time, or define a shell function (`rubric() { uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/rubric.pyz" "$@"; }`); a variable holding the command fails in zsh, which doesn't split it into words.
 
 ## Flow
 
@@ -27,8 +27,8 @@ flowchart TD
 ## Step 1: Pick the specs
 
 1. When `docs/system-description.md` is missing, stop: "No system description yet. Run `intake create-system-description` first." (`spec:current` stops the same way without one.)
-2. Spec names in `$ARGUMENTS`, in that order. With none, every outstanding spec from `guard spec-status` (any state but Completed: `Unbranched` (any branch), Triaged, Drafting, Planned, In progress, Ready for review, In review, Ready to complete, PR open; match `Unbranched` by its prefix, since the state reads `Unbranched (on <branch>)`), in its order. Refuse a name that isn't outstanding, listing the ones that are.
-3. Read `docs/current-state.json` when it exists. Run `guard current-state --check`: on `stale` (the compiled state no longer matches the description's `Last updated` SHA or component table, the findings or `guard docs-drift`), say the state is stale and suggest `spec:current`; show a `warning:` line under `fresh` as it is. Either way, continue with the description.
+2. Spec names in `$ARGUMENTS`, in that order. With none, every outstanding spec from `rubric spec-status` (any state but Completed: `Unbranched` (any branch), Triaged, Drafting, Planned, In progress, Ready for review, In review, Ready to complete, PR open; match `Unbranched` by its prefix, since the state reads `Unbranched (on <branch>)`), in its order. Refuse a name that isn't outstanding, listing the ones that are.
+3. Read `docs/current-state.json` when it exists. Run `rubric current-state --check`: on `stale` (the compiled state no longer matches the description's `Last updated` SHA or component table, the findings or `rubric docs-drift`), say the state is stale and suggest `spec:current`; show a `warning:` line under `fresh` as it is. Either way, continue with the description.
 
 ## Step 2: Build the views
 

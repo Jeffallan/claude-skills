@@ -195,7 +195,7 @@ The same check runs inside planning, so you rarely need to start it yourself:
 - `spec:triage` runs it on the groupings it proposes and shows each conflict as a flag. It writes nothing.
 - `spec:create` runs it on the spec it is planning and asks you about each conflict before you approve the overview. Your answers are recorded in the spec's own `assumptions.md` and copied into the goal prompt, so a goal run starts from settled assumptions.
 
-Neither writes the ground file, which two spec branches would otherwise change at the same time. Every count comes from `guard tally`, a script that refuses a table with a missing, repeated or unknown row. For one spec's table it also refuses a row that sits outside the table, an empty table, and a row count that differs from the number listed before the check.
+Neither writes the ground file, which two spec branches would otherwise change at the same time. Every count comes from `rubric tally`, a script that refuses a table with a missing, repeated or unknown row. For one spec's table it also refuses a row that sits outside the table, an empty table, and a row count that differs from the number listed before the check.
 
 ### File Format
 

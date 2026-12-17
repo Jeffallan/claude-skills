@@ -13,7 +13,8 @@ Intake is how you adopt an existing codebase. It documents the code for the agen
 | An index of those docs | `docs/README.md`, or `docs/README-intake.md` beside your own | `create-onboarding` |
 | A test harness with a smoke test per layer | Your test tree and package scripts | `testing-setup` |
 | Characterization tests | Your test tree | `testing-features`, `-authorization`, `-owasp`, `-user-flows` |
-| The findings tracker | `docs/intake-findings.md` | every procedure, appending; the intake session applies the parallel testing batch's entries |
+| The findings tracker | `docs/intake-findings.md` | the intake session, appending what every procedure reports under `Tracker edits:` |
+| A measured tech-debt baseline | `docs/quality/tech-debt.md` | `tech-debt` |
 | A baseline spec | `docs/specs/completed/baseline/overview.md` | `create-system-description` |
 | A system description | `docs/system-description.md` | `create-system-description` |
 
@@ -27,19 +28,21 @@ A bug gets an id in `docs/intake-findings.md` (`F-001`, `F-002`, ...) and, when 
 
 You decide what happens to each finding at close-out: ticket it, accept the risk, or mark it invalid.
 
-Every finding is committed with its severity. A security finding, at any severity and in any repo, keeps its reproduction detail (the requests, payloads, credentials and exploit steps) in `docs/intake-findings-restricted.md`. Intake adds that file to `.git/info/exclude` so it is never committed, and the tracker describes the problem in plain terms. The tests that pin the finding are committed, named for what they check and not for how to exploit it. Someone who reads them can still work out the attack, so they are the exposure that remains. Keep the restricted file somewhere safe until the findings are fixed: git doesn't carry it, so a fresh clone or another machine won't have it.
+Every finding is committed with its severity. A security finding, at any severity and in any repo, keeps its reproduction detail (the requests, payloads, credentials and exploit steps) in `docs/intake-findings-restricted.md`. The agent that found it reports that detail as a `Restricted:` block under `Tracker edits:` in its item report, and the `intake` command writes it to the file. Intake adds that file to `.git/info/exclude` so it is never committed, and the tracker describes the problem in plain terms; the tests and findings check fails a security finding whose `What:` doesn't end with `Reproduction: restricted file.` The tests that pin the finding are committed, named for what they check and not for how to exploit it. Someone who reads them can still work out the attack, so they are the exposure that remains. Keep the restricted file somewhere safe until the findings are fixed: git doesn't carry it, so a fresh clone or another machine won't have it.
 
 ## Running it by hand
 
-Run `/fullstack-dev-skills:intake` on a branch of its own. It creates `docs/intake-checklist.md` when it is missing and works it in order, one procedure per item. Each procedure runs in one of the plugin's agents (`doc-writer`, `test-writer`, `security-prober`, `architect`). The agent stops at a checkpoint to show you its scope, you confirm or correct it, and the same agent then writes. The command reviews what the agent changed and commits the item. Stop whenever you like; the next run starts from the first unchecked item. `intake <procedure>` runs or reruns one procedure.
+Run `/fullstack-dev-skills:intake` on a branch of its own. It creates `docs/intake-checklist.md` when it is missing and works it in order, one procedure per item. Each procedure runs in one of the plugin's agents (`doc-writer`, `test-writer`, `security-prober`, `architect`). An agent whose procedure has a checkpoint stops there to show you its scope; the command shows you a wave's scopes together, you confirm or correct them, and the same agents then write. Seven procedures, `existing-docs` among them, have no checkpoint: they note their scope in the checklist and write straight away. The command reviews what the agent changed and commits the item, staging only the files the agent reported, while the next agent already writes. Stop whenever you like; the next run starts from the first unchecked item. `intake <procedure>` runs or reruns one procedure.
 
-1. **Findings tracker and existing docs.** The command starts `docs/intake-findings.md`, then `existing-docs` maps the docs you already have and checks them against the code.
+1. **Findings tracker and existing docs.** The command starts `docs/intake-findings.md`, then `existing-docs` lists the docs you already have and maps them to the intake topics; later procedures check their claims against the code.
 2. **Docstrings.** `document-codebase`. It runs your tests before and after and checks that no executable line changed.
-3. **Reference docs.** The `document-*` procedures, then `create-onboarding` last so it can link them.
+3. **Reference docs.** The `document-*` procedures in waves, up to five writers at once: first the ten that read only the code, then the user model and features, then authorization. `create-onboarding` comes last so it can link them. Writers report their findings with provisional ids, and the command gives them real ids at the end of each wave.
 4. **Harness.** `testing-setup` proves each layer (unit, integration, end-to-end) with a smoke test before any real test is written.
-5. **Tests.** `testing-features`, `-authorization` and `-owasp` write at the same time, and the command commits them one at a time. `-user-flows` runs after them. Each reads its matching doc.
+5. **Tests.** `testing-features`, `-authorization`, `-owasp` and `-user-flows` write at the same time, and the command commits them in checklist order. Each reads its matching doc.
 6. **System description.** `create-system-description` writes the baseline spec and `docs/system-description.md`.
 7. **Gate and close-out.** You do this by hand after the command ends: wire the cheap test layers into your PR checks and settle every finding.
+
+Each phase ends with a check item the command runs itself, `rubric intake-check <name>`. A failing check sends the items it names back for another pass; a second fail on the same check blocks them with an open question; a hard stop (the restricted findings file exposed to git, a runtime dependency changed, a red suite) stops the run. After each check one grader agent, never the writer, scores that check's judgment items; the scores are shown and never fail the run.
 
 The full checklist, with a copy-ready template, is `references/intake/checklist.md` in the plugin.
 
@@ -51,9 +54,11 @@ Intake suits an unattended goal run: the work is long, every item has a check, a
 2. Launch a new session with the command in the template. It denies `AskUserQuestion`, pushes, PR and issue writes, and history rewrites for the whole run.
 3. The run calls the `intake` command for each checklist item, one commit per item, and stops before the gate.
 
-In a goal run nothing asks you anything, so no agent stops at its checkpoint. Each one does its item in one pass and reports the scope it would have shown as a draft, which goes in the item's checklist note. A choice you could reasonably make differently goes into the Open questions table of `docs/intake-findings.md` with the run's own best answer. The run carries on, and while one item writes, read-only agents already gather facts for the next. Read that table first when the run ends.
+In a goal run nothing asks you anything, so no agent stops at its checkpoint. Each one does its item in one pass and reports the scope it would have shown as a draft, which goes in the item's checklist note. A choice you could reasonably make differently goes into the Open questions table of `docs/intake-findings.md` with the run's own best answer. The run carries on, writing up to five docs at once in Phase 1's waves. One read-only fact pass answers the questions of all ten W1 docs before they start, and while writers run, read-only agents already gather facts for the next item; check suites and scanners run in the background. Read that table first when the run ends.
 
-Judge the run by its final message. It shows each `<done_when>` check, or starts with `BLOCKED:` and names the stop. It also gives the full suite's counts, the blocked count among them, with each test layer that couldn't run here and why. A suite that exits 0 with blocked tests is not green.
+A check item that hits a hard stop ends the run with `BLOCKED: hard stop: <reason>`.
+
+Judge the run by its final message. It shows the final check's records (`rubric intake-check final`), or starts with `BLOCKED:` and names the stop. The run stops when every item through `check:final` is checked or blocked; a blocked item is a normal finish, and the final message quotes each unchecked item with its `BLOCKED:` note. Phase 4 is outside the run. It also gives the suite's counts from the `test-all.txt` that the final check writes (the session runs the suite through `rubric cached`, so a rerun on the same commit is reused), the blocked count among them, with each test layer that couldn't run here and why. A suite that exits 0 with blocked tests is not green.
 
 ## After intake
 

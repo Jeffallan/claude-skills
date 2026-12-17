@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,14,25,27&height=200&section=header&text=Claude%20Skills&fontSize=80&fontColor=ffffff&animation=fadeIn&fontAlignY=35&desc=72%20Skills%20%E2%80%A2%2013%20Workflows%20%E2%80%A2%20Built%20for%20Full-Stack%20Devs&descSize=20&descAlignY=55" width="100%"/>
+  <img alt="Claude Skills" src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,14,25,27&height=200&section=header&text=Claude%20Skills&fontSize=80&fontColor=ffffff&animation=fadeIn&fontAlignY=35&desc=71%20Skills%20%E2%80%A2%2013%20Workflows%20%E2%80%A2%20Built%20for%20Full-Stack%20Devs&descSize=20&descAlignY=55" width="100%"/>
 </p>
 
 <p align="center">
@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jeffallan/claude-skills"><img src="https://img.shields.io/badge/version-0.5.4-blue.svg?style=for-the-badge" alt="Version"/></a>
+  <a href="https://github.com/jeffallan/claude-skills"><img src="https://img.shields.io/badge/version-0.6.0-blue.svg?style=for-the-badge" alt="Version"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge" alt="License"/></a>
   <a href="https://github.com/jeffallan/claude-skills"><img src="https://img.shields.io/badge/Claude_Code-Plugin-purple.svg?style=for-the-badge" alt="Claude Code"/></a>
   <a href="https://github.com/jeffallan/claude-skills/stargazers"><img src="https://img.shields.io/github/stars/jeffallan/claude-skills?style=for-the-badge&color=yellow" alt="Stars"/></a>
@@ -46,18 +46,17 @@ v0.5.0 rebuilds the project workflow around specs. Tickets stay in your tracker,
 - `discovery:create` and `discovery:approve` turn rough input into tickets you approve before they reach the tracker. See [Discovery](docs/WORKFLOW_COMMANDS.md#discovery).
 - `spec:triage` groups tickets into specs. `spec:create` checks each ticket's readiness against the code, then writes the plan and goal prompt. Specs sit under `docs/specs/{todo,completed}/` with a generated `INDEX.md`. See [Specs](docs/WORKFLOW_COMMANDS.md#specs).
 - `ticket:execute` and `ticket:complete` build one ticket test first and commit it with a `Ticket: <id>` trailer. Neither writes to the tracker. See [Tickets](docs/WORKFLOW_COMMANDS.md#tickets).
-- `spec:review` runs a reviewer panel over the spec diff and a blind verifier per finding, then a rollup and gate. `spec:complete` opens and merges the PR, closes the tickets, and its `docs:verify` step checks the README and `docs/` for claims the diff made stale, fixing each one only on your yes. `spec:status` shows where every spec stands. See [Review and completion](docs/WORKFLOW_COMMANDS.md#review-and-completion).
+- `spec:review` runs `rubric check` over the spec diff, then one grader that scores the code against written anchors. When the code passes, a doc writer updates the docs, `rubric check --docs` checks them and two more graders score them; the result goes in `review/result.md`. `spec:complete` folds the spec into the system description, lists each changed section as a box to tick in the PR, opens and merges the PR, and closes the tickets. `spec:status` shows where every spec stands, with each spec's review result. See [Review and completion](docs/WORKFLOW_COMMANDS.md#review-and-completion).
 
-**Goal runs and the guard**
-- `spec:create` prints launch commands for a goal run over the whole spec or the next batch. The launch denies pushes, PR and issue writes, API writes and questions to you; a stuck ticket is blocked with `guard block` and the run continues. See [Goal Runs](docs/GOAL_RUNS.md).
-- The ticket guard ships inside the plugin as `runtime/guard.pyz` and runs through `uv run`. Plugin hooks freeze RED tests, re-run GREEN before a goal run stops and restore ticket context after a compaction. They exit at once unless a ticket is in progress.
+**Goal runs**
+- `spec:create` prints launch commands for a goal run over the whole spec or the next batch. The launch denies pushes, PR and issue writes, API writes and questions to you; a stuck ticket is blocked with `rubric block` and the run continues. See [Goal Runs](docs/GOAL_RUNS.md).
 
 **Current state and assumptions**
 - `spec:current` checks `docs/system-description.md` against the code and compiles `docs/current-state.json`. `spec:diff [spec ...]` shows what changes if the given specs land in order, with overlaps and each spec's assumptions. See [Current state and assumptions](docs/WORKFLOW_COMMANDS.md#current-state-and-assumptions).
 - `common-ground` checks those assumptions against the current state through the `assumption-checker` agent and keeps its ground file in the repo as `docs/COMMON-GROUND.md`. See [Common Ground](docs/COMMON_GROUND.md).
 
 **Agents and trackers**
-- Long or parallel work runs in the plugin's agents: `code-reader`, `doc-writer`, `test-writer`, `security-prober`, `architect`, `reviewer`, `verifier` and `assumption-checker`. Agents never commit. See [Agents](docs/WORKFLOW_COMMANDS.md#agents).
+- Long or parallel work runs in the plugin's agents: `code-reader`, `doc-writer`, `test-writer`, `security-prober`, `architect`, `reviewer`, `verifier`, `assumption-checker` and `adjudicator`. Agents never commit. See [Agents](docs/WORKFLOW_COMMANDS.md#agents).
 - Tracker adapters cover Jira, GitHub Issues, GitHub Projects, Linear and text tickets, plus a GitHub code-host adapter. See [Tracker Setup](docs/TRACKER_SETUP.md).
 
 **Upgrading from 0.4.x**
@@ -67,7 +66,7 @@ v0.5.0 rebuilds the project workflow around specs. Tickets stay in your tracker,
 
 ## Skills
 
-<!-- SKILL_COUNT -->72<!-- /SKILL_COUNT --> specialized skills across 12 categories covering languages, backend/frontend frameworks, infrastructure, APIs, testing, DevOps, security, data/ML, and platform specialists.
+<!-- SKILL_COUNT -->71<!-- /SKILL_COUNT --> specialized skills across 12 categories covering languages, backend/frontend frameworks, infrastructure, APIs, testing, DevOps, security, data/ML, and platform specialists.
 
 See [**Skills Guide**](SKILLS_GUIDE.md) for the full list, decision trees, and workflow combinations.
 
@@ -169,4 +168,4 @@ Fullstack engineering, security engineering, compliance, and technical due dilig
 
 ---
 
-**Built for Claude Code** | **<!-- WORKFLOW_COUNT -->13<!-- /WORKFLOW_COUNT --> Workflows** | **<!-- REFERENCE_COUNT -->396<!-- /REFERENCE_COUNT --> Reference Files** | **<!-- SKILL_COUNT -->72<!-- /SKILL_COUNT --> Skills**
+**Built for Claude Code** | **<!-- WORKFLOW_COUNT -->13<!-- /WORKFLOW_COUNT --> Workflows** | **<!-- REFERENCE_COUNT -->395<!-- /REFERENCE_COUNT --> Reference Files** | **<!-- SKILL_COUNT -->71<!-- /SKILL_COUNT --> Skills**

@@ -33,7 +33,7 @@ Claude often operates on assumptions about project context, technology choices, 
 
 ## In planning
 
-You don't have to run it by hand before a goal run. `spec:triage` runs the spec assumptions check on the groupings it proposes and shows the result as flags. `spec:create` runs it on the spec it is planning, asks you about each conflict before you approve the overview, and records the result in the spec's `assumptions.md`. During the run, a ticket that finds one of those assumptions wrong records it in the same file, and `spec:review` asks you to rule on it before `spec:complete` can go ahead. Neither planning command writes the ground file. Every count this command and those two show comes from `guard tally`, which refuses a table with a missing, repeated or unknown row. For one spec's table it also refuses a row outside the table, an empty table and a row count that differs from the number listed before the check.
+You don't have to run it by hand before a goal run. `spec:triage` runs the spec assumptions check on the groupings it proposes and shows the result as flags. `spec:create` runs it on the spec it is planning, asks you about each conflict before you approve the overview, and records the result in the spec's `assumptions.md`. During the run, a ticket that finds one of those assumptions wrong records it in the same file, and `spec:review` asks you to rule on it before `spec:complete` can go ahead. Neither planning command writes the ground file. Every count this command and those two show comes from `rubric tally`, which refuses a table with a missing, repeated or unknown row. For one spec's table it also refuses a row outside the table, an empty table and a row count that differs from the number listed before the check.
 
 ## Goal runs
 

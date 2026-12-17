@@ -2,8 +2,8 @@ import json
 from pathlib import Path
 
 import pytest
-from ticket_guard import currentstate
-from ticket_guard.__main__ import main
+from rubric import currentstate
+from rubric.__main__ import main
 
 SD = """---
 command: intake:create-system-description
@@ -89,7 +89,7 @@ def test_drift_rows_name_their_source(git_repo):
     git_repo.commit("change add")
     data = currentstate.build(git_repo.root)
     rows = {d["doc"]: d for d in data["drift"]}
-    assert "api.md" in rows and rows["api.md"]["source"] == "guard docs-drift"
+    assert "api.md" in rows and rows["api.md"]["source"] == "rubric docs-drift"
 
 
 def test_no_findings_file_means_no_findings(git_repo):
@@ -183,7 +183,7 @@ def test_check_says_missing_without_a_system_description(git_repo, capsys):
 
 
 def test_the_intake_template_component_table_compiles_with_one_row_per_status():
-    from ticket_guard.currentstate import STATUSES, components
+    from rubric.currentstate import STATUSES, components
 
     path = "plugin/references/intake/procedures/create-system-description.md"
     procedure = (ROOT / path).read_text(encoding="utf-8")
@@ -210,7 +210,7 @@ def state(schema, sha, drift):
 
 
 def test_a_drift_row_needs_notes_at_schema_2():
-    from ticket_guard import currentstate
+    from rubric import currentstate
 
     assert currentstate.validate(state(2, "abc1234", [{**DRIFT_ROW, "notes": []}])) == []
     assert currentstate.validate(state(2, "abc1234", [DRIFT_ROW])) == [
@@ -219,7 +219,7 @@ def test_a_drift_row_needs_notes_at_schema_2():
 
 
 def test_compiled_drift_rows_carry_reasons_and_notes(git_repo):
-    from ticket_guard import currentstate
+    from rubric import currentstate
 
     with_state(git_repo)
     sha = git_repo.git("rev-parse", "--short", "HEAD")
@@ -238,7 +238,7 @@ def test_compiled_drift_rows_carry_reasons_and_notes(git_repo):
             "verified": sha,
             "reasons": ["cites src/app.py::add"],
             "notes": ["matches sources src/*.py: src/app.py"],
-            "source": "guard docs-drift",
+            "source": "rubric docs-drift",
         }
     ]
 
@@ -250,6 +250,8 @@ def test_check_says_stale_for_a_file_written_at_schema_1(git_repo, capsys):
     assert main(["current-state", "--check"]) == 1
     out = capsys.readouterr().out
     assert out.split()[0] == "stale" and "spec:current" in out
+    # v0.5.4 wrote schema 1: say so, never that the description moved on when only the schema did
+    assert "an older version (schema 1, now 2)" in out and "does not match" not in out
     assert (git_repo.root / "docs/current-state.json").read_text() == old
 
 
@@ -309,7 +311,7 @@ def test_check_says_stale_once_the_drift_list_changes(git_repo, capsys):
     capsys.readouterr()
     assert main(["current-state", "--check"]) == 1
     assert (
-        capsys.readouterr().out == "stale\ncurrent-state.json does not match `guard docs-drift`; run `spec:current`\n"
+        capsys.readouterr().out == "stale\ncurrent-state.json does not match `rubric docs-drift`; run `spec:current`\n"
     )
 
 

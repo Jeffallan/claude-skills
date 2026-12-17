@@ -41,7 +41,6 @@ output-types = ["url", "document", "tickets", "report", "file", "directory"]
 
 [tool.skill-linter.policy]
 upstream_baseline = true  # experimental POL-07 to POL-10: upstream-docs and baseline metadata (#354)
-allow_claude_hooks = true  # ticket-guard carries its hooks in skill frontmatter (T9)
 section_order = ["Role Definition", "When to Use This Skill", "Core Workflow", "Reference Guide", "Constraints", "Output Templates", "Knowledge Reference", "Related Skills"]
 workflow_steps = [5, 5]
 body_lines = [80, 100]
@@ -65,7 +64,7 @@ runtimePin = "0.5.1"  # the skill-linter release this repo's lint and stamp chec
 
 # The runtime pin, written out wherever a command, reference, script or doc calls skill-linter
 [[tool.skill-linter.stamp.files]]
-paths = ["plugin/commands/**/*.md", "plugin/references/**/*.md", "plugin/hooks/hooks.json", "docs/*.md", "docs/workflow/*.md", "plugin/skills/ticket-guard/**/*.md", "scripts/*.sh", "Makefile", "CLAUDE.md", "CONTRIBUTING.md"]
+paths = ["plugin/commands/**/*.md", "plugin/references/**/*.md", "docs/*.md", "docs/workflow/*.md", "scripts/*.sh", "Makefile", "CLAUDE.md", "CONTRIBUTING.md"]
 patterns = [{ key = "runtimePin", regex = 'skill-linter@([\d.]+)' }]
 [[tool.skill-linter.stamp.files]]
 path = ".github/workflows/validate.yml"

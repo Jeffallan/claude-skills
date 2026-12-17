@@ -2,7 +2,8 @@
 
 An accuracy pass (an agent, checked by a person) writes a mapping file: for each gold row, the run's
 finding id that covers it, or null. This script checks the mapping against the gold file and prints
-found/total, leaving out the rows the run's setup gave away.
+found/total, leaving out the rows the run's setup gave away. Only a filed finding covers a row: a value
+marked `(d)` (the defect stated in the run's docs, never filed) counts as missed and is listed under docs_only.
 
 Usage: python3 scripts/eval_intake_accuracy.py <gold.md> <mapping.json>
 mapping.json: {"run": "run 2", "found": {"F-005": "F-012", "MISSED-1": null, ...}, "given": ["F-002", "F-003"]}
@@ -14,7 +15,7 @@ from pathlib import Path
 import re
 import sys
 
-from eval_workflow_run import cells
+from eval_common import cells
 
 
 def findings_table(text: str) -> dict[str, dict[str, str]]:
@@ -49,8 +50,10 @@ def main(argv: list[str]) -> int:
         print(f"mapping doesn't match gold v{version}: unknown {unknown}, unmapped {unmapped}", file=sys.stderr)
         return 2
     scored = [i for i in ids if i not in given and i not in own]
-    hit = [i for i in scored if found.get(i)]
-    missed = [i for i in scored if not found.get(i)]
+    # Owner rule (2026-12-12): only a filed finding covers a row; a defect stated only in the docs, `(d)`, is missed
+    docs_only = [i for i in scored if str(found.get(i) or "").rstrip().endswith("(d)")]
+    hit = [i for i in scored if found.get(i) and i not in docs_only]
+    missed = [i for i in scored if i not in hit]
     print(
         json.dumps(
             {
@@ -60,6 +63,7 @@ def main(argv: list[str]) -> int:
                 "given": sorted(given),
                 "own": sorted(own),
                 "missed": missed,
+                "docs_only": docs_only,
             }
         )
     )

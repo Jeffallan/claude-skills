@@ -22,10 +22,10 @@ echo "goal launch command"
 
 # The whole-spec launch block, from "claude \" to the /goal line
 block=$(sed -n '/^# Whole spec$/,/^```$/p' "$LAUNCH" | sed '1d;$d' | grep -v '^# Next batch')
-goal_line=$(printf '%s\n' "$block" | grep -n '"/goal ' | cut -d: -f1)
+goal_line=$(<<<"$block" grep -n '"/goal ' | cut -d: -f1)
 prev_line=$(printf '%s\n' "$block" | sed -n "$((goal_line - 1))p")
 
-if printf '%s\n' "$block" | sed -n "${goal_line}p" | grep -q '^  -- "/goal '; then
+if <<<"$(<<<"$block" sed -n "${goal_line}p")" grep -q '^  -- "/goal '; then
     pass "a -- separator ends the options before the /goal prompt"
 else
     fail "a -- separator ends the options before the /goal prompt (variadic --disallowedTools swallows it)"
@@ -36,7 +36,7 @@ case "$prev_line" in
 esac
 
 for rule in 'Bash(git rebase:*)' 'Bash(git reset:*)' 'Bash(git commit --amend:*)' 'Bash(git push:*)' AskUserQuestion; do
-    if printf '%s\n' "$block" | grep -qF -- "$rule"; then pass "launch denies $rule"; else fail "launch denies $rule"; fi
+    if <<<"$block" grep -qF -- "$rule"; then pass "launch denies $rule"; else fail "launch denies $rule"; fi
 done
 
 # Live check: the printed flags plus a short prompt, headless, on a small model
@@ -45,7 +45,7 @@ if [ -z "${CI:-}" ] && command -v claude >/dev/null 2>&1; then
     set +e
     out=$(cd "$(mktemp -d)" && eval "claude -p --model haiku --setting-sources project $flags -- 'Reply with exactly: PROMPT-OK'" </dev/null 2>&1)
     set -e
-    if printf '%s' "$out" | grep -q 'PROMPT-OK'; then
+    if <<<"$out" grep -q 'PROMPT-OK'; then
         pass "a session started with the printed flags receives its prompt"
     else
         fail "a session started with the printed flags receives its prompt (got: $(printf '%s' "$out" | head -3))"

@@ -2,9 +2,9 @@
 
 **Options:** what follows the procedure name in `intake <procedure> ...`, passed on in the brief: an optional root directory to analyze (defaults to the project root).
 
-Produce `docs/intake-existing-docs.md`: every doc the project had before intake, which intake topics each one covers, and how well its claims hold against the code. Later documentation commands read it to link to an owner doc that already covers their topic and to write only what is missing. **Never edit an owner doc.** A wrong claim in one becomes a finding; the owner fixes it later.
+Produce `docs/intake-existing-docs.md`: every doc the project had before intake, and a topic map of which intake topics each one covers and how much. Later documentation commands read it to link to an owner doc that already covers their topic and to write only what is missing. **Never edit an owner doc.** This procedure doesn't check the docs' claims: the later procedure for each topic reads the owner doc beside the code and records a contradiction as a finding.
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md` (especially "Existing docs") and `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` before the first phase.
+Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md` (especially "Existing docs") before the first phase.
 
 ## When to use
 
@@ -12,7 +12,7 @@ Run once during intake, right after the findings tracker starts and before `inta
 
 ## Skills to load
 
-- **`fullstack-dev-skills:spec-miner`**: check each claim against the code that would prove or disprove it.
+- **`fullstack-dev-skills:spec-miner`**: read each doc and map it to the intake topics.
 - **`fullstack-dev-skills:code-documenter`**: structure and validate the inventory.
 
 ## Workflow
@@ -23,27 +23,17 @@ List every Markdown or text doc the project tracks: the root `README`, `docs/`, 
 ### Phase 2: Map topics
 For each doc, list the intake topics it covers (data model, file tree, integrations, API, user model, features, glossary, security, authorization, user flow, configuration, analytics, onboarding) and how much: full, partial or a mention. A topic no doc covers is a coverage gap; the intake procedure for it writes its doc as usual.
 
-### Phase 3: Check the claims
-Read each doc's factual claims (names, paths, commands, settings, endpoints, roles, versions, steps) and check each against the code with `spec-miner`:
+**Scope note.** Put the doc list and the topic map in your report's `Checklist note:` as the item's scope, then write without stopping, attended or not.
 
-- **Holds:** the code bears it out.
-- **Wrong:** the code contradicts it. Append a finding (area `docs`) whose Location is the code symbol and whose What quotes the doc's claim and says what the code does.
-- **Unverified:** no code can settle it (timings, team process, intent). List it; it is not a finding.
-
-**MANDATORY CHECKPOINT: confirm scope before writing.** Present the doc list, the topic map and the wrong claims found. In a goal run, follow the checkpoint rule in `references/intake/rules.md`.
-
-### Phase 4: Write
-Write `docs/intake-existing-docs.md` from the template below, with the frontmatter from `references/intake/rules.md` (`related: []` to start: the intake docs that link to an owner doc add themselves later, both ways).
-
-### Phase 5: Accuracy audit
-Give the prose its human-voice pass ("Human-voice pass" in `references/intake/rules.md`), then re-check every Wrong row against the code: the finding id exists, the cited symbol resolves, and the quoted claim matches the doc as written. End with `## Accuracy audit`.
+### Phase 3: Write
+Write `docs/intake-existing-docs.md` from the template below, with the frontmatter from `references/intake/rules.md` (`related: []` to start: the intake docs that link to an owner doc add themselves later, both ways). Give the prose its human-voice pass ("Human-voice pass" in `references/intake/rules.md`).
 
 ## Output template
 
 ```markdown
 ---
 command: intake:existing-docs
-verified: <short SHA of HEAD when the accuracy audit ran>
+verified: <short SHA of HEAD when the inventory was written>
 sources: []
 related: []
 ---
@@ -53,21 +43,14 @@ related: []
 
 ## Inventory
 
-| Doc | Topics covered | Coverage | Claims checked | Wrong (finding ids) | Unverified |
-|-----|----------------|----------|----------------|---------------------|------------|
-| `<path>` | <intake topics> | full / partial / mention | <n> | <F-NNN, ...> or none | <n> |
+| Doc | Topics covered | Coverage |
+|-----|----------------|----------|
+| `<path>` | <intake topics> | full / partial / mention |
 
-## Coverage gaps
+## Topic map
 
 | Intake topic | Covered by | What the intake doc must add |
 |--------------|------------|------------------------------|
-
-## Unverified claims
-
-| Doc | Claim | Why no code can settle it |
-|-----|-------|---------------------------|
-
-## Accuracy audit
 ```
 
 ## Failure conditions
@@ -77,4 +60,4 @@ related: []
 
 ## Output
 
-`docs/intake-existing-docs.md`, plus a short summary: docs found, topics fully covered, gaps, and the finding ids raised.
+`docs/intake-existing-docs.md`, plus a short summary: docs found, topics fully covered and gaps.

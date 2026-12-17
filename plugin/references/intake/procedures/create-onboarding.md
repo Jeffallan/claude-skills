@@ -38,8 +38,7 @@ including `intake-findings.md` and `intake-existing-docs.md`. List the owner doc
 in their own group, each marked "owner-written" with its open finding ids. Add a short "where to start" reading order.
 Docs written after this command add themselves to the index in their own commit (`references/intake/rules.md`).
 
-**MANDATORY CHECKPOINT: confirm scope before writing.** Present the detected commands, the doc list, and the output
-path. Do not write until confirmed. In a goal run, follow the checkpoint rule in `references/intake/rules.md`.
+**Scope note.** Put the detected commands, the doc list, and the output path in your report's `Checklist note:` as the item's scope, then write without stopping, attended or not.
 
 ### Phase 4: Write
 Write the docs index using the template below. When an owner `docs/README.md` exists, write `docs/README-intake.md` and list the owner README under Owner docs; never edit it.

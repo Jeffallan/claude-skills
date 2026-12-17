@@ -6,7 +6,9 @@ Every intake procedure records the bugs, drift and dead code it finds in one fil
 
 Intake records what the code does today. It never changes behavior, never fixes a bug mid-run, and never asserts a bug as correct.
 
-- **Docs** describe current behavior neutrally. A doc that finds code contradicting its own intent (a type, a comment, another doc, a rule) records both and adds a finding.
+- **Docs** describe current behavior neutrally. A doc that finds code contradicting its own intent (a type, a comment, another doc, a rule) records both, and the observation behind it names the contradiction in its `hint`.
+- **Writers observe, adjudicators judge, `rubric intake-file` files.** A doc writer records every behavior its doc describes as an observation (`references/intake/observations.md`) before it writes prose, and never decides whether one is a defect. An adjudicator gives each observation a verdict, and `rubric intake-file` files each defect in this tracker, adds each `unknown` to the Open questions and writes each doc's Gotchas. A behavior that appears only in a doc's prose gets no verdict, so it is lost.
+- **An unknown deployment value doesn't hold a risk back.** A risk the code shows whose effect depends on an unknown deployment value (a setting the repo doesn't hold, a proxy in front of the app) is filed as a suspected defect, and the Open question is asked as well. Its `Impact:` says which answer would re-rate it or make it `invalid`.
 - **Tests** pin current behavior. A known bug gets two tests:
   1. a passing **characterization test** that asserts what the code does now, and
   2. a sibling **intended-behavior test**, skipped or marked expected-fail, that asserts what the code should do.
@@ -14,7 +16,7 @@ Intake records what the code does today. It never changes behavior, never fixes 
   Write the intended-behavior test so any correct fix passes it: assert the observable outcome, never the names of classes or functions the fix may remove; cover every case the recommendation names (both ends of a range, the overnight case, the other role); and check the full effect (the record exists, not only the redirect). Ask "would this pass for the right fix, and fail for a wrong one?" before committing it. The characterization test pins the buggy behavior, never a correct case beside it.
 
   Both tests carry the finding id in their name (the hyphen may drop where names can't hold one, `F012`) or in a comment on the line above, for example `test_F012_owner_can_read_other_profiles_current` and `test_F012_owner_cannot_read_other_profiles_intended`. When the fix lands later, the characterization test fails, which is the signal to delete it and un-skip the sibling.
-- **Docstrings** (`intake:document-codebase`) describe the code as it behaves. A docstring that would have to say "this is wrong" says what happens instead and names the finding id.
+- **Docstrings** (`intake:document-codebase`) describe the code as it behaves. A docstring that would have to say "this is wrong" says what happens instead, and the behavior is recorded as an observation.
 
 Use the test framework's own skip or expected-fail marker: `pytest.mark.xfail(strict=True, reason="F-012")`, `it.skip` or `it.failing` in Jest and Vitest, `test.fixme` in Playwright, `@Disabled("F-012")` in JUnit, `t.Skip("F-012")` in Go. A strict expected-fail is better than a skip where the framework has one, because it reports when the bug is fixed.
 
@@ -58,12 +60,14 @@ until triaged.
 |----|-----------------------|------------------------|
 ```
 
+**One finding per function.** `rubric intake-file` files every defect at one `path::symbol` as one finding, with one issue per distinct defect. The issues share the finding's id, `Location:` and `Surfaced in:`; its `Severity:` and Summary row take the highest issue's level. Its title reads `<symbol>: <first title> and <n> more issues`, and each of its What, Impact, Recommendation and `Tests:` lines holds one numbered item per issue, `(1) ... (2) ...`, so a reader can fix and test one issue without the others. A testing writer writes the two tests below per issue; `rubric intake-test-results` puts each confirming test in its issue's item of the `Tests:` line, and the test name carries the `F-NNN` and says which issue it checks.
+
 ## Finding ids
 
 - Ids are `F-` plus a three-digit number, assigned in order and never reused: `F-001`, `F-002`. A finding later shown to be wrong keeps its id and gets `invalid`.
-- The command that finds an issue appends it with the next free id, before it writes the doc or test that mentions it. "Append" means at the end of each section: the Summary row goes at the end of the Summary table, the finding at the end of Findings. The file keeps its section order.
-- Docs, docstrings and tests cite the id, never a paraphrase, so `grep -rn "F-012"` finds every place a finding touches.
-- An access-control finding from the matrix names its operation ids, the principal column and the invariant it breaks, one finding per root cause (`references/intake/access-control.md`, "Findings from the matrix").
+- A doc writer records observations and cites no finding id: `rubric intake-file` numbers each defect verdict and keeps the number through reruns (`observations.md`). A testing writer that meets a new behaviour records it as an observation in its own `<item>.json`, judged like any other. Only `tech-debt` and `create-system-description` still report a `New:` finding under `Tracker edits:`; the `intake` command gives it the next free id and appends it. "Append" means at the end of each section: the Summary row goes at the end of the Summary table, the finding at the end of Findings. The file keeps its section order.
+- Tests and the generated Gotchas cite the id, never a paraphrase, so `grep -rn "F-012"` finds every place a finding touches.
+- An access-control finding from the matrix names its operation ids, the principal column and the invariant it breaks, one observation per root cause (`references/intake/access-control.md`, "Findings from the matrix").
 - Cite code by symbol, never by line: `` `app/billing/services.py::round_minutes` ``, `` `app/models.py::Profile.save` `` for a method, the setting or key name for configuration, the path alone for a file with no symbol. `intake:document-codebase` and every later docstring move lines, so a line number goes stale inside the run. `<base-sha>` in the header is the commit the intake branch started from, the same one the checklist header names.
 
 ## Security detail stays out of git
@@ -83,8 +87,8 @@ A **security finding** is one someone could use against the app or its users: ev
 For a security finding:
 
 - **The committed tracker entry** keeps the Summary row and a Findings entry with the id, `Severity:` (area), `Status:`, `Location:` (`path::symbol`), `What:` and `Impact:` in plain terms, `Recommendation:`, `Surfaced in:` and `Tests:`. `What:` says what is missing or wrong and who can reach what ("the invoice export checks the session but not the invoice's account"), never how to send it. It ends with `Reproduction: restricted file.`
-- **`docs/intake-findings-restricted.md`** holds the reproduction detail, one `### F-0xx <title>` section per finding. Whoever appends the finding to the tracker writes its section here, in the same step; in the parallel testing batch the agents report it under `Tracker edits:` and the `intake` command writes it. Before the file is first written, add `docs/intake-findings-restricted.md` to `.git/info/exclude`; the `intake` command confirms `git check-ignore -q docs/intake-findings-restricted.md` succeeds before every commit that follows.
-- **Docs** that cite the finding (`docs/security/*.md`, the access matrix) give the id and the plain-terms `What:`, never the detail.
+- **`docs/intake-findings-restricted.md`** holds the reproduction detail, one `### F-0xx <title>` section per finding. The writing agent reports it as a `Restricted:` block, under `Tracker edits:` from a testing item and keyed by the observation id from a doc item, and the `intake` command writes the section once the finding is filed.
+- **Docs** about the finding (`docs/security/*.md`, the access matrix) and their observation files give the behavior in plain terms, never the detail.
 - **Tests** stay committed: they pin the behavior and the fix needs them. Their names and comments say what they check (`test_F012_member_cannot_read_other_accounts_invoices_intended`), never how to exploit it, and they read their inputs from fixtures rather than spelling out a payload in a comment. They are the exposure that remains: a reader who studies the tests can still work out the attack, so the restricted file narrows the exposure and does not remove it.
 - **The item's checklist note** says the restricted file exists and which ids it holds, so the owner knows to keep it. Git does not carry it: a fresh clone, another machine or a deleted working tree loses it, so keep a copy somewhere safe until the findings are fixed.
 
@@ -94,15 +98,12 @@ The rule has no exception for the owner to reverse, so it needs no Open question
 
 | Section | Written by |
 |---------|-----------|
-| Summary and Findings | Every intake procedure, appending |
-| Open questions | A command in a goal run that makes a choice the owner could reasonably reverse (see `references/intake/rules.md`); routine scope confirmations stay in the checklist note |
-| Test coverage, and each finding's `Tests:` line | The `intake:testing-*` commands, both in the same commit as the test |
+| Summary and Findings | `rubric intake-file`, from the adjudicators' verdicts; the `intake` command appends what a testing procedure reports under `Tracker edits:` |
+| Open questions | Reported by a command in a goal run that makes a choice the owner could reasonably reverse (see `references/intake/rules.md`); routine scope confirmations stay in the checklist note |
+| Test coverage, and each finding's `Tests:` line | Reported by the `intake:testing-*` commands; the `intake` command applies both in the same commit as the test |
 | A finding's text after a test confirms or disproves it (drop "suspected", correct the claim, set `invalid`) | The testing command whose test settled it |
-| A finding's `Severity:` line after later evidence changes its reach | The procedure that holds the evidence, in the same commit (`references/intake/severity.md`, "Re-rating"), with a `Re-rated:` entry in its checklist note; the parallel testing commands report it as a tracker edit |
+| A finding's `Severity:` line after later evidence changes its reach | The procedure that holds the evidence, in the same commit (`references/intake/severity.md`, "Re-rating"), with a `Re-rated:` entry in its checklist note, reported as a tracker edit (a doc writer records the evidence as an observation instead) |
 | `fixed` on a finding about the test code itself, repaired under "A red baseline" | `intake:testing-setup`, naming the repair commit |
-| Status changes to `ticketed`, `accepted-risk`, `fixed` | The owner, at close-out |
-
-`intake:testing-features`, `intake:testing-authorization` and `intake:testing-owasp` write at the same time, so their agents never edit the tracker. Each reports its new findings under provisional ids and its other tracker changes, and the `intake` command writes their tracker edits: it assigns the real ids in checklist order and appends each item's entries in that item's commit.
 
 ## Every finding has evidence
 
@@ -115,22 +116,3 @@ A `fixed` finding keeps its evidence too: the `Tests:` line names the intended-b
 ## Severity
 
 Every finding has a severity: Critical, High, Medium or Low. Read `references/intake/severity.md` before you write or change a `Severity:` line. It holds the levels, the data classes, the closed list of adjustments, the floors, the over-rating guards, the re-rate rule and the anchors. The `Severity:` line names the table row the rating comes from and any adjustment. A later procedure whose evidence changes a finding's reach re-rates it in the same commit; the owner can still adjust any rating at close-out.
-
-## Close-out
-
-Intake is done when the docs, the test suite and the tracker agree. Every finding then has a status other than `open`: a ticket reference, an accepted-risk note with its reason, `fixed` or `invalid`. Close-out is attended; a goal run leaves findings `open` and lists them in its final report.
-
-## Fixing a finding
-
-Fixes come after intake, attended, one finding at a time:
-
-1. Un-skip the intended-behavior test and watch it fail. A finding whose `Tests:` line says `none:` gets a new failing test first. When no test can express it (dead code to delete, a build-time warning), say so in the finding and name the command whose result proves the fix (a clean build log, a test run with the runner the fix restores).
-2. Fix the code. Keep the suite deterministic: a fix that adds shared state (a rate limit, a cache) keys it so tests don't leak into each other.
-3. Delete the characterization test and the comment block that cites the id above it, the whole block when it spans lines.
-4. Set the status in both the Summary row and the finding's section, and point the `Tests:` line at the evidence for the fix ("Every finding has evidence").
-5. Update every doc that cites the id (`grep -rn "F-012" docs/`): describe the fixed behavior and drop or annotate the citation.
-
-## When not to use it
-
-- A bug found outside intake goes to the tracker through the normal workflow, not into this file.
-- A finding that needs a decision before the run can continue (the tests can't be written either way) is an Open question, not a finding.

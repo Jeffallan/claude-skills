@@ -12,7 +12,7 @@ Work is split into two lanes. Lane 1 is open to everyone. Lane 2 is maintainer w
 |-------------------------|------|------------------|
 | Markdown under `plugin/skills/`: a wrong code example, an outdated API, a broken link, a missing section | [Lane 1](#lane-1-skill-fixes) | For a small correction, open a pull request that describes the defect. For anything larger, open an issue and wait for a reply. |
 | A skill's `baseline` version | [Lane 1](#lane-1-skill-fixes) | Read [Baselines](#baselines). A new upstream release is no reason to raise it. |
-| `runtime/`, `scripts/`, `plugin/commands/`, `plugin/references/`, `plugin/agents/`, `plugin/hooks/`, or the docs that describe them | [Lane 2](#lane-2-runtime-and-workflow-changes) | Open an issue that describes the problem and wait for the maintainer. Do not send code first. |
+| `runtime/`, `scripts/`, `plugin/commands/`, `plugin/references/`, `plugin/agents/`, or the docs that describe them | [Lane 2](#lane-2-runtime-and-workflow-changes) | Open an issue that describes the problem and wait for the maintainer. Do not send code first. |
 | A new skill | See [Suggesting new skills](#suggesting-new-skills) | Open a New Skill issue and wait for a reply. |
 | The list of supported agents | See [Adding supported agents](#adding-supported-agents) | Follow the Supported Agents guide. |
 | Anything else | Ask first | Open an issue and ask before you start. |
@@ -74,7 +74,7 @@ A pull request that raises a baseline must:
 
 ### Lane 2: runtime and workflow changes
 
-Lane 2 covers changes to `runtime/`, `scripts/`, `plugin/commands/`, `plugin/references/`, `plugin/agents/`, `plugin/hooks/` and the docs that describe them. This is maintainer work.
+Lane 2 covers changes to `runtime/`, `scripts/`, `plugin/commands/`, `plugin/references/`, `plugin/agents/` and the docs that describe them. This is maintainer work.
 
 The maintainer plans this work as specs. A spec is a parent issue labelled `spec`, with its tickets as sub-issues, each one assigned. Those issues are not open for outside pull requests.
 
@@ -83,7 +83,7 @@ To propose a change in this lane:
 1. Open an issue that describes the problem. For a bug, give the steps to reproduce it, what you expected, what happened, your Claude Code version, and any error messages or logs.
 2. Wait for the maintainer. Do not send code first.
 
-Never include a rebuilt `plugin/runtime/guard.pyz` in a pull request. That archive is built only from reviewed source in this repository.
+Never include a rebuilt `plugin/runtime/rubric.pyz` or `plugin/runtime/guard.pyz` in a pull request. Those archives are built only from reviewed source in this repository.
 
 ### Suggesting new skills
 

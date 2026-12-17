@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 
@@ -173,3 +176,76 @@ def guard_cli(*args: str, cwd: Path, stdin: str | None = None) -> subprocess.Com
     import sys
 
     return subprocess.run([sys.executable, str(PYZ), *args], cwd=cwd, input=stdin, capture_output=True, text=True)
+
+
+# --- rubric: the archive and the pinned real tools ---
+
+RUBRIC_PYZ = PYZ.parent / "rubric.pyz"
+
+
+def rubric_cli(*args: str, cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    """Run the shipped rubric archive as a separate process, the way a caller's shell line does."""
+    import sys
+
+    return subprocess.run([sys.executable, str(RUBRIC_PYZ), *args], cwd=cwd, env=env, capture_output=True, text=True)
+
+
+# The two semgrep checks take most of a full `rubric check` (the registry's p/default, about 11 s); a test that reads
+# no semgrep record leaves them out. The checks themselves are tested in test_rubric_security.py.
+NO_SEMGREP = ("--skip", "static-security", "--skip", "security-warnings")
+
+
+# The pinned analysis tools (scripts/install-rubric-tools.sh) come first on PATH, so a direct pytest run uses the pins
+# as `make guard-test` does. A test whose tool is missing fails; none is skipped.
+RUBRIC_TOOLS = Path(os.environ.get("RUBRIC_TOOLS") or Path.home() / ".cache" / "rubric-tools") / "bin"
+os.environ["PATH"] = f"{RUBRIC_TOOLS}{os.pathsep}{os.environ.get('PATH', '')}"
+
+
+@pytest.fixture(autouse=True)
+def fresh_lookup(monkeypatch):
+    """Reset rubric's tool lookup cache for every test, so a test that changes PATH sees its own lookup."""
+    from rubric import result
+
+    monkeypatch.setattr(result, "_found", {})
+
+
+def commit_plan(spec: str) -> int:
+    """What `guard commit-plan` did before v0.6.0: `rubric.plan.commit`, which `rubric block` and `run-batches` run."""
+    from rubric import plan
+    from rubric.errors import GuardError
+
+    try:
+        done = plan.commit(Path.cwd(), spec)
+    except GuardError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print("committed the plan" if done else "nothing to commit: the plan is clean")
+    return 0
+
+
+def saved_patch(repo: GitRepo) -> Path:
+    """The patch `rubric block` saved for ticket T1."""
+    return repo.guard.parent / "rubric" / "blocked" / "T1.patch"
+
+
+def assert_saved_patch_restores(repo: GitRepo, path: Path, work: bytes) -> None:
+    """The saved patch applies cleanly and gives `path` back its blocked work."""
+    applied = subprocess.run(["git", "apply", str(saved_patch(repo))], cwd=repo.root, capture_output=True)
+    assert (applied.returncode, applied.stderr) == (0, b"")
+    assert path.read_bytes() == work
+
+
+@pytest.fixture
+def finding_f1(git_repo):
+    """`decide` refuses an id the spec does not hold: F1 in a committed rollup gives it one."""
+    table = (
+        "| ID | Tier | Suggested | Status | Claim |\n|---|---|---|---|---|\n| F1 | blocking | blocking | open | x |\n"
+    )
+    git_repo.write("docs/specs/todo/demo/review/rollup.md", table)
+    git_repo.commit("review")
+
+
+def decisions(repo: GitRepo) -> list[dict]:
+    """The records in the shared decision store, oldest first."""
+    store = repo.guard / "decisions.jsonl"
+    return [json.loads(line) for line in store.read_text().splitlines()] if store.is_file() else []

@@ -4,9 +4,6 @@
 Reads the topic folder (`discovery.md`, and `synthesis.md` when research ran) and prints a JSON result:
 whether each gold item got its route, each gold blocking decision was raised, and each gold ticket was
 created. The gold set lives in a private eval directory (evals/README.md).
-
-Usage: eval_discovery_run.py (--eval <dir> --run <name> | --repo <repo> --topic <topic> --gold <gold.json>)
-Exit codes: 0 = every check passed, 1 = a check failed, 2 = bad input
 """
 
 from __future__ import annotations
@@ -17,8 +14,8 @@ from pathlib import Path
 import re
 import sys
 
+from eval_common import cells, check, report, skip
 import eval_dir
-from eval_workflow_run import cells, check, report, skip
 
 
 def table(text: str, heading: str) -> list[dict[str, str]]:

@@ -17,9 +17,11 @@ Run once as the last intake procedure, after the documentation procedures; that 
 - **`fullstack-dev-skills:security-reviewer`**: the security architecture section.
 - **`fullstack-dev-skills:code-documenter`**: structure and format the document.
 
-`guard <command>` below means `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz" <command>`, the ticket guard bundled with this plugin. Type it out each time, or define a shell function (`guard() { uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz" "$@"; }`); a variable holding the command fails in zsh, which doesn't split it into words.
+`rubric <command>` below means `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/rubric.pyz" <command>`, the review checks bundled with this plugin. Type it out each time, or define a shell function (`rubric() { uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/rubric.pyz" "$@"; }`); a variable holding the command fails in zsh, which doesn't split it into words.
 
 ## Workflow
+
+The final check's suite starts in the background during this item, run by the `intake` session; never run it yourself.
 
 ### Phase 1: Read the inputs
 1. Read `.claude/workflow-config.json` for `specsRoot` (default `docs/specs`). Paths below use the default.
@@ -57,7 +59,7 @@ Intake documented the code, characterized its behavior and recorded <n> findings
 
 On a project with no intake documentation docs, write the same header lines with `**Status:** Completed by intake:create-system-description on <YYYY-MM-DD> at <short-sha>` and replace the Summary and Completion report text: the Summary says the project started from discovery (name the topic or topics) and has no intake documentation docs, naming the intake files that do exist (the docs index, the findings tracker, the existing-docs inventory), and its table links each area to the completed spec that documents it; the Completion report says the intake documentation commands did not run, and gives the number of findings in `docs/intake-findings.md` when the tracker exists, or says there are none. Keep `**Discovery:** none`, since the baseline came from no topic.
 
-Take the `Feature areas:` values from the documentation phase: the feature groups in `docs/domain/features.md`, as kebab-case names, plus `security`, `data-model` and `integrations` when those docs exist. Without intake docs, take them from the completed specs' `Feature areas:` lines. Write no prose in brackets on a header line; the index splits values on commas. Then run `guard spec-index` so `INDEX.md` lists the baseline. Later specs that change the same areas name them in their own `Feature areas:` line, which is how `spec:create` finds the baseline.
+Take the `Feature areas:` values from the documentation phase: the feature groups in `docs/domain/features.md`, as kebab-case names, plus `security`, `data-model` and `integrations` when those docs exist. Without intake docs, take them from the completed specs' `Feature areas:` lines. Write no prose in brackets on a header line; the index splits values on commas. Then run `rubric spec-index` so `INDEX.md` lists the baseline. Later specs that change the same areas name them in their own `Feature areas:` line, which is how `spec:create` finds the baseline.
 
 When the baseline exists, leave it alone: it records the system at intake, and later changes belong to later specs. That includes its findings count and list: when a later pass adds, widens or closes a finding, `docs/intake-findings.md` carries the change and the baseline keeps the numbers from the day it was written.
 
@@ -91,7 +93,7 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 
 ## 1. Purpose and scope
 ## 2. Components
-<services, apps, workers, data stores, queues and caches, with a Mermaid component diagram, then this table, one row per component. The Status cell holds exactly one of `wired`, `built, not wired` or `planned` and nothing else: `guard current-state` rejects any other text in it. The call path goes in `Wired by`.>
+<services, apps, workers, data stores, queues and caches, with a Mermaid component diagram, then this table, one row per component. The Status cell holds exactly one of `wired`, `built, not wired` or `planned` and nothing else: `rubric current-state` rejects any other text in it. The call path goes in `Wired by`.>
 
 | Component | What it does | Status | Wired by |
 |---|---|---|---|
@@ -124,7 +126,7 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 
 - **No intake docs and no completed specs**: state it and stop. Run the documentation commands first.
 - **A spec's completion report contradicts the code**: describe the code, flag the discrepancy and add a finding.
-- **The spec index is stale** (`guard spec-index --check` fails): regenerate it before reading it.
+- **The spec index is stale** (`rubric spec-index --check` fails): regenerate it before reading it.
 
 ## Output
 

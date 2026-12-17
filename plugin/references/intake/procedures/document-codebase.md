@@ -6,6 +6,8 @@ Add docstrings and module comments to the code so an agent can learn what a func
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` before the first phase. They set what intake may change, the findings tracker, the checkpoint and the goal-run behavior.
 
+Also read `${CLAUDE_PLUGIN_ROOT}/references/intake/observations.md`. This item writes no doc, so its observations go in `docs/intake-observations/document-codebase.json`, with the item name as each observation's `doc`, the way a testing item records them. It never judges whether a behavior is a defect ("Observations first" in `rules.md`).
+
 ## When to use
 
 Run once early in intake, after `intake:existing-docs` and before any `intake:document-*` or `intake:testing-*` command. Rerun on code that changed since: it is idempotent and leaves accurate docstrings alone.
@@ -52,17 +54,16 @@ Read each unit's body and its callers before describing it. Each docstring state
 
 Module docstrings say what the module holds and which other modules depend on it. Keep a docstring short when the code is short; never restate the obvious. A docstring is a comment: it must not change the code's behavior, so watch languages where it can (a Python docstring placed as the first statement is fine; one placed after code is a no-op string; a PHP attribute or a Java annotation is code, never a comment).
 
-### Phase 5: Record findings
-Documentation always surfaces bugs. When the code contradicts its name, its type, its comment or another part of the code, describe what the code does, add a finding to `docs/intake-findings.md` with the next id and put the id in the docstring: `Note: returns inactive users too (F-007).` Never fix it.
+### Phase 5: Record observations
+Documentation always surfaces bugs. When the code contradicts its name, its type, its comment or another part of the code, the docstring says what the code does (`Note: returns archived members too.`), and the behavior is an observation with the contradiction in its `hint`. Never fix it.
 
 ### Phase 6: Prove no executable line changed (required)
-1. Rerun the test command from Phase 1. The counts and the exit code must match the baseline; a test that changed state is a stop for this command.
-2. Check the diff against the start commit with `git diff <start>` and confirm every changed hunk is a comment or a docstring:
+1. Check the diff against the start commit with `git diff <start>` and confirm every changed hunk is a comment or a docstring:
    - **Python**: for each changed file, compare `ast.dump` of the file at the start commit and now, with docstring nodes removed from both. Any difference means code changed.
    - **JavaScript and TypeScript**: compare the files with comments stripped, for example `npx esbuild <file> --loader=ts --minify-whitespace` (or `--loader=js`) at both commits; or confirm every added and removed line of `git diff -U0` sits inside a `//` or `/* */` comment.
    - **Vue and Svelte single-file components**: the `<template>` and `<style>` blocks must be byte-identical at both commits. Extract the `<script>` block from each version and compare it as JavaScript or TypeScript, as above.
    - **Other languages**: confirm every added and removed line of `git diff -U0` is a comment line or inside a doc comment block, using the language's comment syntax.
-3. Revert any hunk that touches an executable line, whatever the reason, then rerun the check.
+2. Revert any hunk that touches an executable line, whatever the reason, then rerun the check.
 
 ## Output template
 
@@ -78,18 +79,16 @@ The deliverable is the docstrings plus a report:
 | <backend> | <n> | <n> | <n> | <documented %> | <documented %> |
 
 **Tests before:** `<command>`: <passed> passed, <failed> failed, <skipped> skipped, exit <code>
-**Tests after:** `<command>`: <same counts>, exit <code>
 **Executable-line check:** <method per language>: no executable change in <n> files
-**Findings raised:** F-<id>, F-<id>
+**Observations:** <n> in `docs/intake-observations/document-codebase.json`
 **Skipped paths:** <generated, vendored, migrations>
 ```
 
 ## Failure conditions
 
 - **The tests can't run** (missing services, secrets): record why, and rely on the diff check alone. Say so in the report.
-- **The tests change after the pass**: revert the offending files to the start commit, rerun, and report which files could not be documented safely.
 - **A file can't be parsed for the diff check**: leave it undocumented and list it in the report.
 
 ## Output
 
-Docstrings across the code, new findings in `docs/intake-findings.md`, and the report above with the before and after test runs and the executable-line check.
+Docstrings across the code, the observations file, and the report above with the baseline test run and the executable-line check.
