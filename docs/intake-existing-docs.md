@@ -62,9 +62,9 @@ Three owner docs show the citation format with a placeholder: `docs/WORKFLOW_COM
 | Doc | Claim | Why no code can settle it |
 |-----|-------|---------------------------|
 | `CLAUDE.md` | "Marketplace users get whatever `main` holds when they update" | It describes how the Claude Code marketplace behaves, which this repository does not hold |
-| `plugin/README.md` | "The plugin itself sends nothing anywhere" | Checked for the guard runtime in `intake:document-integrations`; the Markdown skills cannot be checked by reading code |
+| `plugin/README.md` | "The plugin's own code reaches the network only through the tools it runs" (semgrep, osv-scanner, pre-commit and buf in `rubric check`, lychee in `rubric check --docs`, `gh` in `spec:status`, the `claude` process `guard run-batches` starts, which talks to Anthropic, `uv` when it downloads a Python) | Checked for the guard runtime in `intake:document-integrations`, and the exceptions against `runtime/rubric/security.py::_semgrep`, `::_vulns`, `runtime/rubric/api.py::_compare` and `runtime/rubric/docgate.py::external`; the Markdown skills cannot be checked by reading code |
 
 ## Accuracy audit
 
-- 2026-11-28, at 4ce3681. Re-read the one Wrong row: F-001 exists in the tracker, `plugin/agents/` exists with eight files, and the quoted sentence matches `CLAUDE.md` ("Plugin Folder") as written. The claims counted as holding were checked against `Makefile`, `.pre-commit-config.yaml`, `.github/workflows/validate.yml`, `plugin/hooks/hooks.json`, `.claude-plugin/marketplace.json`, `version.json`, `scripts/` and `plugin/agents/`. Findings raised: F-001.
+- 2026-11-28, at 4ce3681. Re-read the one Wrong row: F-001 exists in the tracker, `plugin/agents/` exists with eight files, and the quoted sentence matches `CLAUDE.md` ("Plugin Folder") as written. The claims counted as holding were checked against `Makefile`, `.pre-commit-config.yaml`, `.github/workflows/validate.yml`, the hooks file v0.6.0 removed, `.claude-plugin/marketplace.json`, `version.json`, `scripts/` and `plugin/agents/`. Findings raised: F-001.
 - 2026-12-03, at a5d98bc, after the merge with `main`: the one Wrong row is history. F-001 was fixed in f0bd7ca, and the list in `CLAUDE.md` now names `agents/`. The inventory was not re-checked.

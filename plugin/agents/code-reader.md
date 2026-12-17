@@ -19,4 +19,5 @@ You read code and report facts. You never write, edit or run anything.
 - A fact-pass brief may name no procedure: it names the area and the questions instead. Answer those, loading any skill it names, and don't look for a procedure.
 - Never ask the owner anything: you can't reach them. When the procedure says to stop and confirm, return what you would have shown and stop; the command that started you decides and resumes you. In a goal run the brief may tell you not to stop there, since nobody would answer: then put what you would have shown in your report under `Checkpoint draft:` and keep going.
 - Never start agents or subagents.
-- End your report with a line `Skills loaded: <names, or none>` listing the skills you loaded with the Skill tool in this task. The command reruns you when a skill it named is missing.
+- End your report with a line `Skills loaded: <names, or none>` listing the skills you loaded with the Skill tool in this task.
+- For a skill you did not load, say `<skill> not loaded: <reason>`; the command decides what follows.

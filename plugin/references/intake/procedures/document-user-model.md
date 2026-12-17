@@ -12,7 +12,9 @@ proves. Never invent a representation, field, state, or transition.**
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/access-control.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the accuracy audit, the goal-run behavior, and the access-control contract this command feeds: the operation ids, the invariants, and the shape of "Transitions and blocking states". This command owns `## Lifecycle state machine` and `## Blocking states` in that contract.
 
-The document stays neutral: it describes what the code does. Where the code breaks an invariant from the contract, or contradicts its own stated intent (a type, a comment, a test, another doc), append a finding to `docs/intake-findings.md` before writing the doc, and cite its id where the doc describes that behavior.
+Also read `${CLAUDE_PLUGIN_ROOT}/references/intake/observations.md`. Following "Observations first" in `rules.md`, write `docs/intake-observations/domain__user-model.json` (the slug of the default output path) before any prose, never judge whether a behavior is a defect, and leave the Gotchas markers empty.
+
+The document stays neutral: it describes what the code does. Where the code breaks an invariant from the contract, or contradicts its own stated intent (a type, a comment, a test, another doc), record an observation with the invariant or the intent in its `hint`; the adjudicator decides whether it is a defect.
 
 ## When to use
 
@@ -88,24 +90,23 @@ unverified, suspended, banned, deleted, locked). For each one, record:
   state change; check both the code that runs on entry (does it revoke anything?) and the code that runs on
   each later request (does authentication check the state?).
 
-Record the findings as you go, under the contract's invariants:
-- A self-service way out of a blocking state, or a credential that survives entering it, is an **INV-2**
-  finding unless the doc cites evidence of intent (a comment, a test, a doc, a setting the project chose).
-  "The library does it by default" is not evidence of intent.
+Record the observations as you go, under the contract's invariants:
+- A self-service way out of a blocking state, or a credential that survives entering it, is an observation with
+  **INV-2** as its hint, and any evidence of intent (a comment, a test, a doc, a setting the project chose) in
+  its `intent`. "The library does it by default" is not evidence of intent.
 - A transition with no named actor allowed to make it, or a route that reaches a transition its actor list
-  omits, is an **INV-6** finding.
-- When intent can't be settled either way, add an Open question with a draft answer instead.
+  omits, is an observation with **INV-6** as its hint.
 
 Produce a Mermaid `stateDiagram-v2` whose transitions are labeled by trigger, and record per transition the
 mechanism and the **enforcement point**.
 
 **MANDATORY CHECKPOINT: confirm scope before writing.** Present the chosen primary actor (and any co-actors
 deferred), the list of representations, the state fields with their writer counts, the identified states (blocking
-ones marked), the findings to append, and the output path. Do not write the document until the user confirms. In a
+ones marked), the observations that break an invariant, and the output path. Do not write the document until the user confirms. In a
 goal run, follow the checkpoint rule in `references/intake/rules.md`.
 
 ### Phase 4: Write
-Append the findings first, with the next free ids, then write the document at the output path using the template
+Write the observations file first ("Observations first" in `rules.md`), then the document at the output path using the template
 below. Each blocking state named here becomes a principal column in the access matrix
 (`intake:document-authorization`), so use one stable name per state.
 
@@ -116,9 +117,10 @@ assigned, the supported auth methods, every completeness condition and its enfor
 runtime condition, and every transition's trigger and mechanism. Re-run the writer search for each state field
 and confirm every write site maps to a transition row; confirm each row's routes exist in the inventory and its
 callers match the guard on that route. For each blocking state, re-check the allowed operations, the ways out and
-the surviving credentials against the code. Confirm every INV-2 or INV-6 break is either a finding id in the doc
-or carries cited evidence of intent. Re-trace the account-deletion cascade against the teardown code. Ground any example in a real call site. Flag any documented boundary the code does not actually
+the surviving credentials against the code. Confirm every INV-2 or INV-6 break is an observation, with its cited evidence of intent when
+there is any. Re-trace the account-deletion cascade against the teardown code. Ground any example in a real call site. Flag any documented boundary the code does not actually
 enforce. Prefer "unknown / not enforced" over a guess.
+Confirm every `path::symbol` the prose cites appears in an observation in this doc's observations file, and the Gotchas markers are still empty.
 
 ## Output template
 
@@ -136,7 +138,8 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 **Sources of truth:** <auth layer / type definitions / completeness gate / routing guard / deletion path files to trust over this doc>
 
 ## Representations
-<table: representation -> type/shape, where used, fields carried vs omitted; mark enforced server-side vs client-side convention>
+<table: representation -> type/shape, where used, fields carried vs omitted; mark enforced server-side vs client-side convention;
+a final `Backed by` column: <for client-side convention: the server check as `path::symbol`, or the observation id; else n/a>>
 
 ## Identity
 <the stable key; how and where assigned; its use as the join key; supported authentication method(s); mutable presentation fields that are NOT identity>
@@ -153,13 +156,13 @@ stateDiagram-v2
 |------|----|---------|--------|--------------|-----------|
 | <state> | <state> | <trigger> | <OP ids from ../architecture/api-reference.md, or none> | <principal and what it must hold> | `path::symbol` |
 
-<one row per writer of a state field: app, library, admin, job, signal or hook, migration; finding ids where a row breaks INV-6>
+<one row per writer of a state field: app, library, admin, job, signal or hook, migration; observation ids where a row breaks INV-6>
 
 ## Blocking states
 ### <state>
 - **Operations still allowed:** <OP ids, and the check that allows them or "no check">
-- **Ways out:** <each transition leaving the state: routes, who may call, finding id or cited intent>
-- **Credentials that survive entry:** <each credential type, survives or revoked, by `path::symbol`; finding id or cited intent>
+- **Ways out:** <each transition leaving the state: routes, who may call, observation id or cited intent>
+- **Credentials that survive entry:** <each credential type, survives or revoked, by `path::symbol`; observation id or cited intent>
 
 ## Completeness and validation rules
 <the readiness gate(s): exact conditions, where enforced, where NOT enforced; how on-write validation differs from the gate>
@@ -168,8 +171,11 @@ stateDiagram-v2
 <creation, verification, suspension/reactivation if present, and deletion: what is purged, in what order, server-side vs client-side>
 
 ## Gotchas for implementers
-<convention-vs-enforcement mismatches, gates the router does not check, legacy-document tolerance, identity-misuse pitfalls>
+<!-- gotchas:begin -->
+<!-- gotchas:end -->
 ```
+
+Leave the Gotchas markers empty: `rubric intake-file` writes the bullets from this doc's verdicts. Mark `"surprise": true` on each observation a reader of the code wouldn't expect, such as convention-vs-enforcement mismatches, gates the router does not check, legacy-document tolerance, identity-misuse pitfalls.
 
 ## Failure conditions
 
@@ -182,5 +188,5 @@ stateDiagram-v2
 ## Output
 
 A single document at the output path, plus a short summary: the actor documented, representations captured, the
-count of states, transitions (with the writers searched per state field) and blocking states, the finding ids
-appended, and any discrepancies or unknowns surfaced for follow-up.
+count of states, transitions (with the writers searched per state field) and blocking states, the observation count
+and slug, and any discrepancies or unknowns surfaced for follow-up.

@@ -50,7 +50,7 @@ assert_contains "$SEV" "says so in its item report" "a re-rate is reported in th
 assert_contains "$SEV" "The owner can still adjust any rating at close-out" "the owner still adjusts at close-out"
 assert_contains "$SEV" "An Open question asking the owner to re-rate is not a re-rate" "an Open question never stands in for a re-rate"
 assert_contains "$FIND" "| A finding's \`Severity:\` line after later evidence changes its reach |" "Who writes what has a re-rate row"
-assert_contains "$CMD/intake.md" "its Severity: line" "parallel testers report a re-rate as a tracker edit"
+assert_contains "$IREF/rules.md" "its \`Severity:\` line" "every writer reports a re-rate as a tracker edit"
 
 echo "rows and rules"
 assert_contains "$SEV" "Changing another account's Sensitive data rates the same as reading it" "a change rates like a read"
@@ -77,9 +77,9 @@ assert_contains "$SEV" "names the table row" "severity.md asks the Severity line
 echo "anchors"
 anchors=$(sed -n '/^## Anchors$/,/^## /p' "$SEV" 2>/dev/null || true)
 for level in Critical High Medium Low; do
-    if printf '%s\n' "$anchors" | grep -qF "| $level |"; then pass "an anchor at $level"; else fail "an anchor at $level"; fi
+    if <<<"$anchors" grep -qF "| $level |"; then pass "an anchor at $level"; else fail "an anchor at $level"; fi
 done
-if printf '%s\n' "$anchors" | grep -qiE 'clinic|patient|appointment|visit|doctor|medical'; then
+if <<<"$anchors" grep -qiE 'clinic|patient|appointment|visit|doctor|medical'; then
     fail "anchors use no clinic, patient or appointment example"
 else
     pass "anchors use no clinic, patient or appointment example"
@@ -142,13 +142,15 @@ done
 assert_contains "$IREF/goal-prompt.md" "Critical, High, Medium and Low" "the goal-run final report counts four levels"
 assert_contains "$CMD/intake.md" "Critical, High, Medium and Low" "the intake final report counts four levels"
 assert_not_contains "$IREF/procedures/testing-authorization.md" "Broken access control is High." "no category sets a level"
-assert_contains "$IREF/procedures/testing-authorization.md" "references/intake/severity.md" "testing-authorization rates by severity.md"
-assert_contains "$IREF/procedures/testing-owasp.md" "\`severity.md\`" "testing-owasp rates advisories by severity.md"
+# observe-then-judge (2026-12-13): testing writers record observations, the adjudicator rates them by severity.md
+assert_contains "$IREF/procedures/testing-authorization.md" "The adjudicator rates it." "testing-authorization leaves rating to the adjudicator"
+assert_contains "$IREF/procedures/testing-owasp.md" "adjudicator rates it" "testing-owasp leaves rating advisories to the adjudicator"
+assert_contains "$IREF/procedures/adjudicate.md" "severity.md" "adjudicate rates by severity.md"
 
 echo "who reads the rubric"
 assert_contains "$CMD/intake.md" "\${CLAUDE_PLUGIN_ROOT}/references/intake/severity.md" "the intake session reads severity.md before the first item"
 brief=$(sed -n '/^### The brief$/,/^## After the last item$/p' "$CMD/intake.md")
-if printf '%s\n' "$brief" | grep -qF "severity.md"; then pass "every agent brief names severity.md"; else fail "every agent brief names severity.md"; fi
+if <<<"$brief" grep -qF "severity.md"; then pass "every agent brief names severity.md"; else fail "every agent brief names severity.md"; fi
 
 echo ""
 echo "Results: $PASS passed, $FAIL failed"

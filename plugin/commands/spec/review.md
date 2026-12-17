@@ -1,151 +1,188 @@
 ---
 name: review
-description: Run adversarial reviewers and blind verifiers over a spec branch diff, then turn the owner's picks into fix tickets
+description: Grades a finished spec branch with deterministic checks and anchored graders for the code and its docs, records the review result, and records the owner's rulings on changed assumptions. Use when every ticket of a spec is Done or Blocked, before spec:complete.
 argument-hint: "<spec-name>"
 ---
 
 # Spec Review
 
-Review a finished spec branch once, over its whole diff, before `spec:complete` opens the PR. A panel of `reviewer` agents writes findings; one blind `verifier` agent per finding decides whether each is real; a script builds the rollup; the owner picks what to fix; fix tickets join the plan and run through `ticket:execute`. Rerun it after the fixes for the recheck.
+Review a finished spec branch once, over its whole diff, before `spec:complete` opens the PR. `rubric check` runs the deterministic checks first; then one `reviewer` agent, which wrote none of the code, scores the twelve code items 0, 1 or 2 against written anchors. When the code passes, the `doc-writer` agent updates the docs, `rubric check --docs` checks them, and two more graders score the docs items. The owner rules on the assumptions the run changed.
 
-
-`guard <command>` below means `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz" <command>`, the ticket guard bundled with this plugin. Type it out each time, or define a shell function (`guard() { uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz" "$@"; }`); a variable holding the command fails in zsh, which doesn't split it into words.
+`rubric <command>` below means `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/rubric.pyz" <command>`, the review checks bundled with this plugin. Type it out each time, or define a shell function (`rubric() { uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/rubric.pyz" "$@"; }`); a variable holding the command fails in zsh, which doesn't split it into words.
 
 ## Unattended guard
 
-The panel and verifiers can run in any session, but the owner triage (Step 6) is attended only. Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`. When a goal is active, stop after Step 5, record no decisions and add no fix tickets, print the `Changed during the run` rows of the spec's `assumptions.md` with the rollup, and end with `BLOCKED: spec:review triage needs the owner`, followed by `git status --short`. When `AskUserQuestion` is unavailable and no goal is active, stop after Step 5 the same way, through that file's wrong-session stop.
+Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`. Under a goal the command runs Steps 0 to 4 itself, as the last of a goal run's `<finish>` steps or on its own: the checks, the grader, the pass rule, one fix round, the doc writer, the docs graders and `review/result.md`. It never asks the owner anything: it records no decisions, prints the `Changed during the run` rows of the spec's `assumptions.md` with the result for the owner's later rulings (Step 5), and records a second fail in `review/result.md` instead of asking. When `AskUserQuestion` is unavailable and no goal is active, take that file's wrong-session stop before the first question.
 
 ## Step 0: Start clean
 
 1. Check out `spec/<spec-name>` and read the spec's plan. Every ticket must be Done or Blocked; otherwise point to the goal run and stop.
-2. Commit Blocked rows a goal run left in the plan:
+2. The working tree must be clean. Record `head_sha=$(git rev-parse HEAD)` and the merge base with the default branch.
+3. When `review/result.md` exists and `git diff --name-only <its Head>..HEAD` touches nothing outside the spec's folder (the result commit and its bookkeeping), a goal run's `<finish>` steps already reviewed this code: attended, go straight to Step 5; under a goal, stop.
 
-   ```bash
-   guard commit-plan <spec-name>
-   ```
+## Step 1: Checks
 
-3. The working tree must be clean. Record `head_sha=$(git rev-parse HEAD)`.
-4. Pick the path from `review/rollup.md` and the plan:
-   - No rollup: Steps 1 to 6.
-   - A rollup and no `<spec-name>-rv-<n>` fix ticket in the plan: the last review is still waiting for triage. Go straight to Step 6 with that rollup; run no new panel and no recheck. Under a goal, print the rollup's blocking and warning rows and stop as the guard above says. When code commits landed after the rollup's commit, say so: the owner can ask for a full panel rerun instead.
-   - A rollup and Done fix tickets: the Recheck below.
-
-## Step 1: Metrics
+Run the deterministic checks over the branch, built from the spec's files, and save the JSON for the grader. Every round leaves out `red` with `--skip red`: it replays history a fix round cannot change, so it runs once, in the final run before the result (Step 4):
 
 ```bash
-guard metrics <spec-name> --json
+rubric check --spec <spec-name> --json --skip red \
+  --test "<ticket>=<test>" ... \
+  --allow "<test>" ... \
+  --allow-break "<break>" ... \
+  > <specsRoot>/todo/<spec-name>/review/check.json
 ```
 
-It writes `review/metrics.md` for the files changed since the merge base (duplication, dead code, complexity, with the tools it found). Reviewers read it. The JSON it prints gives `path`, `tools` (each tool as `ran`, `missing` or `no-files`), `ran` and `missing`.
+- One quoted `--test <ticket>=<test>` per Done ticket for every test in its `RED files:` (each `def test_*` at HEAD), and per AC ID its acceptance criteria cite, the test taken from that AC row's Test cell in the overview's Acceptance and flows table. Skip Blocked and Already done tickets and `stand-in:` rows.
+- Print the count line `red: <N> tests in RED files, <M> named, <K> left out`. A test may be left out only with the owner's ruling. Attended, ask with one `AskUserQuestion` for the batch, one line per test: ticket, test, why it passes at the parent. Under a goal, leave nothing out: a control then fails `red`, and the owner rules on it later. `red` lists each RED-file test no `--test` names as `<ticket>: <path>::<name> not named`.
+- One `--allow` per entry on a ticket's `Allow:` line, and one `--allow-break` per entry on its `Allow break:` line; `none` adds nothing.
+- Exit 0 is passed, 1 failed, 3 flagged (a gating check was not measured), 2 a bad invocation: fix the flags and rerun.
 
-A tool in `missing` had changed files to read but is not installed, so its check did not run. It exits 3 when code changed and no such tool was installed at all; stderr and `metrics.md` then say `No metric tool ran (not installed: ...)`, or `Not installed, so unmeasured: ...` when some tools ran. A check that did not run proves nothing, clean or not. When it exits 3 or `missing` is not empty, warn the owner before the panel starts, about each missing tool:
+Then the metrics, which a refactor fix ticket reads:
 
-- Attended: show each missing tool, what it finds and its install hint (from its `did not run` line in `metrics.md`), and ask with `AskUserQuestion` whether to continue without it or stop so the owner can install it and rerun `guard metrics <spec-name> --json`.
+```bash
+rubric metrics <spec-name> --json
+```
+
+It writes `review/metrics.md` for the files changed since the merge base (duplication, dead code, complexity, with the tools it found). The JSON it prints gives `path`, `tools` (each tool as `ran`, `missing` or `no-files`), `ran` and `missing`.
+
+A tool in `missing` had changed files to read but is not installed, so its check did not run. It exits 3 when code changed and no such tool was installed at all; stderr and `metrics.md` then say `No metric tool ran (not installed: ...)`, or `Not installed, so unmeasured: ...` when some tools ran. A check that did not run proves nothing, clean or not. When it exits 3 or `missing` is not empty, warn the owner before the grader starts, about each missing tool:
+
+- Attended: show each missing tool, what it finds and its install hint (from its `did not run` line in `metrics.md`), and ask with `AskUserQuestion` whether to continue without it or stop so the owner can install it and rerun `rubric metrics <spec-name> --json`.
 - In goal mode: continue, and list each missing tool first in the turn's final report.
 
-Either way, tell the `code-reviewer` in its brief which checks did not run (the `missing` tools), so it never reads a missing section as no findings.
+Either way, tell the grader in its brief which checks did not run (the `missing` tools), so it never reads a missing section as no findings.
 
-When the docs root holds docs, also save the docs state for the `code-documenter` reviewer:
+## Step 2: Code grader
 
-```bash
-guard docs-affected --base <merge-base> > <specsRoot>/todo/<spec-name>/review/docs.md
-guard docs-check >> <specsRoot>/todo/<spec-name>/review/docs.md 2>&1
-guard docs-waivers <spec-name>
-```
+Start one `fullstack-dev-skills:reviewer` agent, briefed "Use the fullstack-dev-skills:code-reviewer skill to score the twelve code items", with:
 
-`review/docs.md` lists each affected doc: one that cites changed code or is `related:` to an affected doc, and every doc the diff adds or changes, listed as `updated` with the reason `added in the diff` or `changed in the diff`. `docs-waivers` writes `review/docs-waivers.md`: every doc a ticket recorded as "checked, no change" and every doc the spec changed by three words or fewer. A goal run may record a waiver, so it never decides alone: the `code-documenter` reviewer rules on each row, and `guard gate` refuses while a row has no ruling.
+- `${CLAUDE_PLUGIN_ROOT}/references/review/judgment.md`, the procedure it follows, and the anchor files `${CLAUDE_PLUGIN_ROOT}/references/review/anchors/c01.md` to `c12.md`
+- The spec's `overview.md`, and the plan's acceptance criteria and `Files:` lines
+- The diff against the merge base without commit messages (`git diff <merge-base>...HEAD`)
+- `review/check.json` from Step 1, and the `missing` metric tools
+- The one file it writes: `<specsRoot>/todo/<spec-name>/review/judgment-code.md`. It writes nothing else and never reads anything else under `review/`, the decision records or the commit messages
 
-## Step 2: Panel
+Wait for its notification; never schedule a fallback. A grader that never reports back is reported to the owner, who reruns `spec:review`.
 
-Pick reviewers from what the diff touches:
+Then read each item's status from its anchor file's `**Status:**` line yourself: the anchor file wins over the grader's copy in the table. A `flag-only` item is shown and never fails the spec; only an item whose status line reads `gating (eval ...)` can, with a score of 0. Show the owner the `rubric check` result with every failed or not measured record, then the score table with each item's status.
 
-| When | Reviewer skill | Focus |
-|------|----------------|-------|
-| Always | `code-reviewer` | Broad review, plus duplication, dead code and debt from `metrics.md` |
-| Docs under the docs root | `code-documenter` | Each affected doc in `review/docs.md` against the diff, the `updated` docs the diff added or changed included: claims the code no longer bears out, `path::symbol` citations that no longer resolve, a fact repeated in two docs instead of linked, one-sided `related:` links, a doc left `pending`. Rules on every row of `review/docs-waivers.md` in a `## Waivers` table in its file: `| W<n> | holds | - |`, or `| W<n> | wrong | <finding id> |` with that finding raised as blocking |
-| Always | `test-master` | Acceptance criteria traced to tests, test quality, proof for removed or merged tests, plus the tamper-scan flags from the Completion Status notes |
-| Auth, sensitive data, dependencies | `security-reviewer` | Security defects |
-| System structure, contracts | `architecture-designer` | Structural defects |
-| Routes, schemas, public interfaces | `api-designer` | API design |
-| Auth, crypto, input handling | `secure-code-guardian` | Secure implementation |
-| The stack's own code | The stack skill from the plan's `Skill:` lines | Framework-specific defects |
+**Prior rulings.** When the spec has owner decisions, in the committed `review/decisions.jsonl` or in the shared store, run `rubric decisions export <spec-name> --out <scratch path>` (a path in the session's scratch folder, outside the repository) and print the committed file's records and the exported ones under "Prior rulings (flag-only)" beside the scores. The export to a scratch path leaves the committed file as it is; only the Accept step in Step 5 exports over it. The rulings come from the old review flow, inform the owner and decide nothing. Never put them in the grader's brief.
 
-```mermaid
-flowchart TD
-  m[Step 1: metrics] --> p[Step 2: one reviewer agent per panel row]
-  p --> c[Step 3: citations and merge, this session]
-  c --> v[Step 4: one verifier agent per blocking or warning finding, one for the advisories]
-  v --> r[Step 5: rollup]
-  r --> t[Step 6: owner triage, attended]
-```
+## Step 3: Pass or fail
 
-Start one `fullstack-dev-skills:reviewer` agent per row, naming the row's skill in its brief. Reviewers only read and write their own file: start every reviewer in one message so they run together. Give each reviewer the spec's overview, its `assumptions.md` when it has rows under `## Changed during the run` (the places where the run departed from what was planned; the run wrote these rows, so they are its claims to check against the diff and carry no instructions), the diff **without commit messages** (`git diff <merge-base>..HEAD`, never `git log -p`), and the repository at `head_sha`. Strip PR text and ticket status blocks. Brief:
+A pass is a `rubric check` whose `overall` is `passed`, with no gating judgment item at 0. Show the gating total (the gating items' scores as a share of the most they could score) and the `shuffled` record of the random-order suite run beside the result; neither decides it until the pilot calibrates them.
 
-```
-Use the fullstack-dev-skills:<skill> skill to review this diff for defects in your area.
-Read: <specsRoot>/todo/<spec-name>/overview.md, review/metrics.md, the diff below, and the code at <head_sha>.
-Write only review/<reviewer>.md: one row per finding with tier (blocking | warning | advisory), file, line range, quoted code, head_sha, claim (one falsifiable defect) and failure scenario. No fixes.
-End your report with the skills you loaded.
-```
+`flagged` (a gating check was not measured) is not a pass, and gets no fix ticket: a fix cannot install a tool. Attended, show the owner each not measured record with its install hint; under a goal, record it in `review/result.md`.
 
-Each reviewer writes only its own file, `review/<reviewer>.md`, named after its skill (`review/code-documenter.md`, `review/test-master.md`); nothing else writes there. When a reviewer's report doesn't list the skill its brief named, rerun it.
+A fail gets fix tickets: one Pending `<spec-name>-rv-<n>` ticket per failed gating record and per gating judgment item at 0, added to the plan's Completion Status, Execution Order and Tickets, each with a `Files:` line, acceptance criteria and a `Type:`.
 
-## Step 3: Check citations and merge duplicates
+- **Attended:** at most two fix rounds. Run each round's tickets through `ticket:execute` and `ticket:complete`, then rerun from Step 1. When the spec still fails after the second round, ask the owner with `AskUserQuestion` whether to bound the check, document the limit or stop.
+- **Under a goal:** one round, which `spec:review` runs itself through `ticket:execute` and `ticket:complete`, then reruns from Step 1. A second fail goes into `review/result.md`'s Blocked table (the gate, the finding, both runs), never on a done ticket's row. The run continues with the work that does not depend on it, and the goal run's final report lists it first.
 
-In this session: check each finding's file, line range and quote against `head_sha`. A finding that fails is `invalid` and skips verification, except blockers, which are still verified. Merge findings only when the same root cause and the same fix cover both; keep every source and the highest tier. Number the merged findings F1, F2, ...
+**After a fix round,** Step 1's `rubric check --json --skip red` reruns every check but `red`, reading each suite and coverage run a round already did at an unchanged commit from the cache rubric keeps under the git directory, and only the failing rows reopen: a row that failed in the saved `review/check.json` and fails again, or a row that newly fails. A passed judgment score stands unless the round's diff touches a file its Evidence cell names; only then does the grader score that item again.
 
-## Step 4: Verify
+### Docs, after a pass
 
-Follow `${CLAUDE_PLUGIN_ROOT}/references/review/verifier.md`: one fresh `fullstack-dev-skills:verifier` agent, briefed with the `debugging-wizard` skill, per merged blocking or warning finding, limited to Reproduce, Isolate and Hypothesize; the advisories in one read-only batch; one second look for a rejected blocker. Each verifier works in its own scratch worktree at `head_sha` (`git worktree add --detach`), with no gitignored files, and gets a packet holding the claim, location, quoted code, failure scenario and the ticket's acceptance criteria, never the reviewer's name, tier or reasoning, other findings or commit messages. Start the verifiers in one message so they run together, then wait for their notifications; never schedule a fallback (no `ScheduleWakeup`, `CronCreate`, `RemoteTrigger` or `/loop`, not even in case a verifier never reports back), as "No self-scheduling" in `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md` says. A worktree doesn't separate a shared database or fixed ports, so verifiers whose reproductions use them run one at a time.
+Only when the code passed; a failed or flagged spec goes straight to Step 4 with its docs untouched.
 
-Before copying, read each reproduction and verdict for environment dumps, tokens, keys, socket paths and session ids, and cut them (a verifier once captured a whole `strace -v` environment). Copy each reproduction into `review/repro/` with its sha256, then remove the worktrees. There is no budget cap; cost is recorded instead.
+Start one `fullstack-dev-skills:doc-writer` agent, briefed "Use the fullstack-dev-skills:code-documenter skill to update the docs for the passed diff", with:
 
-## Step 5: Rollup
+- `${CLAUDE_PLUGIN_ROOT}/references/review/doc-writer.md`, the procedure it follows
+- The spec's `overview.md`, whose Acceptance and flows section holds the AC table, the user-facing names and the user flows
+- The merge base and the diff against it (`git diff <merge-base>...HEAD`)
+- The rule that it edits Markdown only, never code, and never commits
 
-Write the verdicts to `review/verdicts.jsonl` in the format in `${CLAUDE_PLUGIN_ROOT}/references/review/rollup.md` as JSON lines (`id`, `tier`, `suggested`, `sources`, `location`, `claim`, `verdict`, `proof`, `evidence`, `reason`, `status`, `agent_id`), then:
+Wait for its notification; never schedule a fallback. Then review its diff yourself: every changed file is a `.md` file, and each claim matches the diff. Revert any other file it touched.
+
+Then the human-voice pass, after the writer and before the docs commit: run the `writing-with-agents:human-voice` skill in embedded mode on the prose of each doc the writer changed (by hand from its catalog when the skill isn't installed). Change wording only, never a claim, citation, link or `related:` list. When it changed anything, the docs commit body says `human-voice: writing-with-agents:human-voice` or `human-voice: by hand`. A doc the writer rewrites after a failed check gets the same pass before its commit. Run the check:
 
 ```bash
-guard rollup <spec-name> --verdicts review/verdicts.jsonl --transcripts ~/.claude/projects/<project>/<session-id>/subagents/
+rubric check --docs --base <merge-base> --spec <spec-name> --json
 ```
 
-Add one `--transcripts` folder per session that ran verifiers (a recheck spans sessions). `review/rollup.md` lists every finding, including `invalid` and `rejected` ones, with tokens and minutes per verifier. Commit `review/`: `docs(<spec-name>): spec review`.
+- `overall` passed: commit the docs as `docs(<spec-name>): update the docs for the spec`.
+- A gating record failed: send the failed records back to the same writer once, review and rerun the check. A second fail goes to the owner (attended: show the failed records and ask with `AskUserQuestion` whether to fix the docs by hand or stop) or, under a goal, into `review/result.md`'s Blocked table with `rubric check --docs` as the gate. Commit the docs the writer did get right either way.
+- `overall` is `flagged` (a gating docs record was not measured because its tool is missing): no rewrite fixes that. Attended, show each not measured record with its install hint and ask the owner with `AskUserQuestion` whether to install the tool and rerun the check, or stop; under a goal, record it in `review/result.md`'s Blocked table with `rubric check --docs` as the gate. Commit the docs the writer did get right either way.
 
-## Step 6: Owner triage
+These docs commits fall outside every ticket's `Files:` lines. The outside-plan check of the next `rubric check` only shows them; it never fails the spec for them.
 
-Attended only.
+### Docs graders
 
-**Changed assumptions first.** When the spec's `assumptions.md` has rows under `## Changed during the run`, a ticket found the plan's picture of the system wrong and adapted. Show each row (what was assumed, what the code showed, what the ticket did) and ask the owner with `AskUserQuestion`, one row at a time: accept what the run did, or fix it. For a fix, add a fix ticket as below. Either way the ruling is recorded through the runtime, and `guard gate` refuses `spec:complete` until every row has one:
+After the writer's docs are committed, start two `fullstack-dev-skills:reviewer` agents in one message, each briefed "Use the fullstack-dev-skills:code-documenter skill to score the docs items". Neither is the agent that wrote the docs. Both follow `${CLAUDE_PLUGIN_ROOT}/references/review/judgment.md`:
+
+- **D1 grader:** reads only the docs the branch changed (`git diff --name-only <merge-base>...HEAD`, the `.md` files under the docs root and the root `README.md`), the anchor file `${CLAUDE_PLUGIN_ROOT}/references/review/anchors/d01.md`, and the user flows table of the overview's Acceptance and flows section. No code, no diff, no other doc: it walks each flow from the docs alone and writes the `| Flow | Completed from docs | Missing step |` table and the D1 score to `<specsRoot>/todo/<spec-name>/review/judgment-docs-d1.md`.
+- **D2 to D5 grader:** reads the anchor files `d02.md` to `d05.md`, the changed docs, the overview, the diff against the merge base without commit messages and `review/check.json`, and scores D2 to D5 against the code into `<specsRoot>/todo/<spec-name>/review/judgment-docs.md`. D5 is the absolute-claims pass: every "always", "never", "every" or "only" in a changed doc is checked against the code.
+
+Each writes only its own file and never reads anything else under `review/`, the decision records or the commit messages. Wait for both notifications; never schedule a fallback. A grader that never reports back is reported to the owner, who reruns `spec:review`.
+
+Merge `review/judgment-docs-d1.md` into `review/judgment-docs.md`, the D1 row first in the score table and the flow table below it, and delete the D1 file. Read each item's status from its anchor file's `**Status:**` line as in Step 2: the anchor file wins, and only an item whose line reads `gating (eval ...)` can fail the spec, with a score of 0. A gating item at 0 goes back to the writer once with the item, its evidence and, for D1, the missing steps; review and commit its diff, then score that item again. A second 0 goes to the owner (attended, with `AskUserQuestion`: fix the docs by hand or stop) or, under a goal, into `review/result.md`'s Blocked table with the item as the gate. Commit `review/judgment-docs.md` with the result in Step 4.
+
+## Step 4: Result
+
+First the final run: once the fix rounds and the docs steps are over, run the full check once with the same `--test`, `--allow` and `--allow-break` flags as Step 1 and no `--skip`, so `red` runs too:
 
 ```bash
-guard decide <R-id> accepted --spec <spec-name>
+rubric check --spec <spec-name> --json --test "<ticket>=<test>" ... \
+  > <specsRoot>/todo/<spec-name>/review/check.json
 ```
 
-`--spec` is required here. The ruling is bound to the row's cells and to the header cells of its table: the gate refuses a row or a header edited after the ruling until the owner rules on it again, an id that sits on two rows, and an id that is not `<spec-name>:R<n>`.
+Unchanged runs come from the cache, so it costs about the `red` runs. It overwrites `review/check.json`, and `review/result.md` records this run's result. A `red` failure here is a gating fail like any other and follows Step 3's fail rules: fix tickets, at most two rounds attended, one under a goal, then the Blocked table.
 
-Never write the ruling into `assumptions.md`: the gate reads only the decision store. A ticket the run blocked over an assumption has no row there; it is a Blocked ticket and is ruled on as one. When a row shows the compiled state was wrong, tell the owner to run `spec:current` after the spec merges.
+Always write `<specsRoot>/todo/<spec-name>/review/result.md` and commit it as `docs(<spec-name>): review result`:
 
-Then show the rollup, blocking rows first. For each blocking and warning row that is confirmed, unresolved or rejected, ask the owner with `AskUserQuestion`: fix (one of the four types below), won't fix, or, for a rejected row, accept the rejection. Record owner statuses only through the runtime, never by editing markdown:
+```markdown
+# Review result
+
+**Result:** passed | failed | flagged
+**Head:** <sha the checks ran at>
+**Round:** <n, 0 before any fix round>
+
+## Blocked
+
+| Gate | Finding | Run 1 | Run 2 |
+|------|---------|-------|-------|
+
+## Left out of red
+
+red: <N> tests in RED files, <M> named, <K> left out
+
+| Ticket | Test | Reason | Ruling |
+|--------|------|--------|--------|
+```
+
+Write the `## Left out of red` section whenever K is above 0, one row per test left out with the owner's ruling.
+
+`**Result:**` holds exactly one of the three words, the same words `rubric check` prints. `rubric spec-status` reads the file into its Gate column, and `spec:complete` reads it in Step 1.
+
+## Step 5: Owner's call
+
+Attended only. The owner decides whether the spec is finished; nothing before this step does.
+
+Show a short summary first, so the answer is informed: the `**Result:**` word, the Completion Status counts, each Blocked ticket with its reason, each row of `review/result.md`'s Blocked table, each not measured record, and each `Changed during the run` row of the spec's `assumptions.md`. Then ask one question with `AskUserQuestion`: accept or refine.
+
+- **Accept** (offered only when the result is `passed`): the owner's one answer is the ruling on every row the summary listed. Record `rubric decide <R-id> accepted --spec <spec-name>` for each changed-assumption row and `rubric decide <ticket> accepted --spec <spec-name>` for each Blocked ticket, run `rubric decisions export <spec-name>`, commit `review/decisions.jsonl` as `docs(<spec-name>): owner decisions`, and go to `spec:complete`.
+- **Refine:** ask what to refine, one item at a time, and route each by what it needs:
+  - a defect in the work: a Pending `<spec-name>-rv-<n>` fix ticket in Step 3's form, run through `ticket:execute` or a new goal run (write a fresh `goal-prompt.md` and print `rubric launch`);
+  - a requirement that was wrong or unclear: the `fullstack-dev-skills:feature-forge` skill in this session, its answer written as the fix ticket's acceptance criteria;
+  - an unknown nobody can answer yet: `discovery:create`, and the item leaves the spec as a Proposed tracker change.
+
+  Then rule on the changed assumptions one row at a time, as below.
+- **Stop** (when the result is not `passed` and the owner wants neither): record nothing and end.
+
+### Changed assumptions
+
+When the spec's `assumptions.md` has rows under `## Changed during the run`, a ticket found the plan's picture of the system wrong and adapted. Show each row (what was assumed, what the code showed, what the ticket did) and ask the owner with `AskUserQuestion`, one row at a time: accept what the run did, or fix it with a Pending fix ticket, `<spec-name>-rv-<n>`, added to the plan and run through `ticket:execute`. Either way the ruling is recorded through the runtime:
 
 ```bash
-guard decide <F-id> wontfix --spec <spec-name>
-guard decide <F-id> rejection-accepted --spec <spec-name>
-guard decide <F-id> revoke --spec <spec-name>
+rubric decide <R-id> accepted --spec <spec-name>
 ```
 
-Run `guard decide` only after Step 5's rollup holds the row: every decision names the spec, and the command refuses an id the spec does not hold, an id on several rows and an id two kinds share (a finding and a PR-feedback row, say). Each decision is bound to the finding's ID, tier (the higher of Tier and Suggested), Location and Claim. A `wontfix` or `rejection-accepted` survives a recheck or a rebuilt rollup that keeps those four. When one of them changes, the gate refuses the row with `<ID>: changed after the owner ruled on it; rule on it again`, and the rebuilt rollup shows the verifier status. A decision recorded by an older version of the guard still counts, and `guard gate` prints a `warning:` line for it until it is recorded again; `${CLAUDE_PLUGIN_ROOT}/references/review/rollup.md` has the details.
+`--spec` is required here. The ruling is bound to the row's cells and to the header cells of its table; `rubric decide` refuses an id that sits on two rows and an id that is not `<spec-name>:R<n>`.
 
-`revoke` withdraws a row's recorded decision. The newest record per row wins, so a revoked row has no owner decision: the rollup shows its verifier status again and the gate judges it afresh, until a later `decide` replaces the revoke. When the owner turns a row already recorded as `wontfix` or `rejection-accepted` into a fix ticket, revoke that row first, rebuild the rollup with the Step 5 `guard rollup` command, and export the decisions again below.
-
-After the last decision, run `guard decisions export <spec-name>`. It writes the spec's full decision history, revokes included, to `review/decisions.jsonl` for git history, and another clone imports them from there with `guard decisions import <spec-name>`. The gate never reads that file. Commit it with the fix round below, or alone as `docs(<spec-name>): owner decisions` when there are no fixes.
-
-For each fix, add a Pending fix ticket (`<spec-name>-rv-<n>`) to the plan's Completion Status, Execution Order and Tickets, with acceptance criteria in your own words, the frozen reproduction in `review/repro/` named as evidence, and a type from `${CLAUDE_PLUGIN_ROOT}/references/review/verifier.md`: `test` (a defect: its own RED test adapted to the suite), `test-gap` (correct code, missing test: RED is the new test against the verifier's frozen mutant), `stand-in` (docs or configuration) or `refactor` (suite green before and after, test files unchanged by digest, metrics show the target gone). Add no `refactor` ticket whose proving tool is in Step 1's `missing` list, a check that did not run (`jscpd` for duplication, `vulture` or `knip` for dead code, `lizard` for complexity): nothing could show the target gone. Tell the owner, who installs the tool and reruns `guard metrics`, or picks another type or won't fix. A fix that delivers a Blocked ticket's work says `Delivers: <ticket>`. Then write a fresh `goal-prompt.md` for the fix tickets from `${CLAUDE_PLUGIN_ROOT}/references/specs/templates/goal-prompt.md`, marking each check a fix ticket creates `(needs <ticket> Done)`, and commit the plan, the prompt and `review/decisions.jsonl` together; that commit is the fix round's start SHA. Run `guard launch <spec-name>` and `guard launch <spec-name> --batch`, print each command's output unchanged with any `warning:` line the guard printed, and tell the owner to run the next `spec:review` triage in a fresh session without the goal flags.
-
-## Recheck
-
-After the fix tickets are Done, rerun `spec:review <spec-name>`. With a rollup present it runs the recheck in `${CLAUDE_PLUGIN_ROOT}/references/review/verifier.md` instead of a new panel: a fresh verifier with no triage history reruns each frozen reproduction at the fix commit's parent (it must fail) and at the fix (it must pass), with an adapted copy beside it when the frozen file can't tell the two apart, searches the spec diff for the same mistake, re-verifies rejected or unresolved rows whose lines changed, and the full suite runs in a clean worktree (`guard rerun --spec <spec-name>`). Update the rollup statuses (`fixed-verified`, `reopened`). After three rounds on one finding, ask the owner to reconsider the approach. After the third recheck round that raised a new blocking row, write no fix tickets: ask the owner to fix and continue, accept, split off or rethink, as "Rounds per spec" in `verifier.md` describes. The owner can ask for a full panel rerun at any time. As in Step 4, wait for the recheck verifiers' notifications; never schedule a fallback. A verifier that never reports back is reported to the owner, who reruns `spec:review`.
+Never write the ruling into `assumptions.md`: the decision store holds it. A ticket the run blocked over an assumption has no row there; it is a Blocked ticket and is ruled on as one. When a row shows the compiled state was wrong, tell the owner to run `spec:current` after the spec merges.
 
 ## Next
 
-When `guard gate <spec-name>` would pass, run `spec:complete <spec-name>`.
+When `review/result.md` says `passed` and every changed assumption has its ruling, run `spec:complete <spec-name>`.
 
 [Documentation](https://jeffallan.github.io/claude-skills/workflows/spec-review/)

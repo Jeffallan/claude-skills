@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="1" failures="1" skipped="2" tests="8" time="0.018" timestamp="2026-12-08T00:00:00" hostname="host"><testcase classname="tests.test_sample" name="test_pass" time="0.000" /><testcase classname="tests.test_sample" name="test_fail" time="0.000"><failure message="assert 1 == 2">def test_fail():
+&gt;       assert 1 == 2
+E       assert 1 == 2
+
+tests/test_sample.py:9: AssertionError</failure></testcase><testcase classname="tests.test_sample" name="test_error" time="0.000"><error message="failed on setup with &quot;RuntimeError: setup broke&quot;">@pytest.fixture
+    def broken():
+&gt;       raise RuntimeError("setup broke")
+E       RuntimeError: setup broke
+
+tests/test_sample.py:14: RuntimeError</error></testcase><testcase classname="tests.test_sample" name="test_skip" time="0.000"><skipped type="pytest.skip" message="needs a database">tests/test_sample.py:21: needs a database</skipped></testcase><testcase classname="tests.test_sample" name="test_xfail" time="0.000"><skipped type="pytest.xfail" message="known bug 12" /></testcase><testcase classname="tests.test_sample" name="test_param[1]" time="0.000" /><testcase classname="tests.test_sample" name="test_param[2]" time="0.000" /><testcase classname="tests.test_sample.TestGroup" name="test_method" time="0.000" /></testsuite></testsuites>

@@ -1,7 +1,7 @@
 """`guard tally`: the counts a command shows the owner come from a script, never from the model."""
 
 import pytest
-from ticket_guard.__main__ import main
+from rubric.__main__ import main
 
 HEAD = "| ID | Ticket | Assumption | Verdict |\n|----|--------|------------|---------|\n"
 ARGS = ["--allowed", "holds,conflicts,unknown", "--sequence", "billing:A"]
@@ -95,7 +95,7 @@ def packet(tmp_path, text):
 
 def run(capsys, path, *extra):
     """(exit code, stdout, the problem lines on stderr) of `guard tally --sequence s:A` on `path`."""
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     try:
         code = main(["tally", path, *SEQ, *extra])
@@ -146,7 +146,7 @@ def test_a_table_with_no_rows_is_refused_under_sequence(tmp_path, capsys):
 
 
 def test_an_empty_allowed_list_does_not_pass_an_empty_table(tmp_path, capsys):
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     assert main(["tally", packet(tmp_path, HEAD), "--allowed", ",", "--sequence", "s:A", "--count", "0"]) == 1
     assert "the table has no rows" in capsys.readouterr().err
@@ -168,7 +168,7 @@ def test_a_matching_count_prints_the_totals(tmp_path, capsys):
 
 
 def test_a_fenced_example_table_is_never_the_table_counted(tmp_path, capsys):
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     path = packet(tmp_path, "```\n| ID | Verdict |\n```\n\n" + HEAD + row(1, "conflicts"))
     assert main(["tally", path, *SEQ, "--count", "1"]) == 0
@@ -182,7 +182,7 @@ def test_a_fenced_example_row_does_not_hide_the_real_rows(tmp_path, capsys):
 
 
 def test_an_id_mentioned_only_inside_a_fence_or_in_another_table_is_not_a_row(tmp_path, capsys):
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     changed = "\n## Changed during the run\n\n| ID | Ticket | Assumption |\n|--|--|--|\n| s:R1 | T-1 | s:A2 |\n"
     path = packet(tmp_path, HEAD + row(1, "holds") + row(2, "holds") + changed + "\n```\n" + row(9, "holds") + "```\n")
@@ -191,7 +191,7 @@ def test_an_id_mentioned_only_inside_a_fence_or_in_another_table_is_not_a_row(tm
 
 
 def test_a_table_indented_four_spaces_is_still_counted(tmp_path, capsys):
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     text = "".join("    " + line + "\n" for line in (HEAD + row(1, "conflicts")).splitlines())
     assert main(["tally", packet(tmp_path, text), *SEQ, "--count", "1"]) == 0
@@ -199,7 +199,7 @@ def test_a_table_indented_four_spaces_is_still_counted(tmp_path, capsys):
 
 
 def test_expected_mode_reads_the_table_as_before(tmp_path, capsys):
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     ids = tmp_path / "ids.txt"
     ids.write_text("s:A1\ns:A2\n")
@@ -252,7 +252,7 @@ def test_a_fenced_example_does_not_stand_in_for_a_table_with_no_rows(tmp_path, c
 
 @pytest.mark.parametrize("opening", NEVER_CLOSED.values(), ids=NEVER_CLOSED.keys())
 def test_a_table_inside_a_fence_that_never_closes_is_not_counted(tmp_path, capsys, opening):
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     path = packet(tmp_path, opening + HEAD + row(1, "holds") + row(2, "holds"))
     assert main(["tally", path, *SEQ, "--count", "2"]) == 1
@@ -276,7 +276,7 @@ def test_a_row_straight_after_a_fenced_block_is_not_part_of_the_table(tmp_path, 
 
 
 def test_sequence_without_count_is_a_usage_error_that_says_what_is_missing(tmp_path, capsys):
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     code = None
     try:
@@ -285,7 +285,7 @@ def test_sequence_without_count_is_a_usage_error_that_says_what_is_missing(tmp_p
         code = exc.code
     captured = capsys.readouterr()
     assert (code, captured.out) == (2, "")
-    assert captured.err.splitlines()[-1] == "guard tally: error: --sequence requires --count <n>"
+    assert captured.err.splitlines()[-1] == "rubric tally: error: --sequence requires --count <n>"
 
 
 @pytest.mark.parametrize("written", ["s:A03", "s:a3", "S:A3", "s:a003"])
@@ -310,10 +310,10 @@ def test_a_second_table_with_a_new_id_in_a_later_column_is_refused(tmp_path, cap
 def test_every_usage_line_names_the_command_once(capsys):
     import argparse
 
-    from ticket_guard import cli
-    from ticket_guard.__main__ import main
+    from rubric import cli
+    from rubric.__main__ import main
 
-    parser = argparse.ArgumentParser(prog="guard")
+    parser = argparse.ArgumentParser(prog="rubric")
     cli.add_parser(parser.add_subparsers(dest="command", required=True))
 
     def progs(node, path):
@@ -323,13 +323,12 @@ def test_every_usage_line_names_the_command_once(capsys):
                 for name, child in action.choices.items():
                     yield from progs(child, [*path, name])
 
-    (top,) = (a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
-    named = list(progs(top.choices["guard"], ["guard"]))
-    assert len(named) > 30
+    named = list(progs(parser, ["rubric"]))
+    assert len(named) > 15
     assert [prog for prog, want in named if prog != want] == []
     with pytest.raises(SystemExit):
         main(["tally", "--help"])
-    assert capsys.readouterr().out.startswith("usage: guard tally [-h]")
+    assert capsys.readouterr().out.startswith("usage: rubric tally [-h]")
 
 
 # The same rule in the guard's two other Markdown readers.
@@ -345,7 +344,7 @@ FENCES_THE_OLD_READERS_GOT_WRONG = [
 
 @pytest.mark.parametrize("fence", FENCES_THE_OLD_READERS_GOT_WRONG)
 def test_a_fenced_changed_assumption_table_is_not_read_by_the_gate(fence):
-    from ticket_guard import plan
+    from rubric import plan
 
     example = "| ID | Ticket | Assumption |\n|--|--|--|\n| s:R1 | T-1 | x |\n"
     tables, rows, refusals = plan.read_changed("## Changed during the run\n\n" + fence.format(example))
@@ -355,7 +354,7 @@ def test_a_fenced_changed_assumption_table_is_not_read_by_the_gate(fence):
 
 @pytest.mark.parametrize("fence", ["~~~\n{}~~~\n", *FENCES_THE_OLD_READERS_GOT_WRONG])
 def test_a_fenced_component_table_is_not_compiled_into_the_current_state(fence):
-    from ticket_guard import currentstate
+    from rubric import currentstate
 
     head = "| Component | Does | Status |\n|--|--|--|\n"
     text = (
@@ -366,3 +365,13 @@ def test_a_fenced_component_table_is_not_compiled_into_the_current_state(fence):
         + "| Real | y | wired |\n"
     )
     assert [c["name"] for c in currentstate.components("sd.md", text)] == ["Real"]
+
+
+def test_a_same_level_heading_closes_the_changed_section():
+    from rubric import plan
+
+    head = "| ID | Ticket | Assumption |\n|--|--|--|\n"
+    text = f"## Changed during the run\n\n{head}| s:R1 | T-1 | x |\n\n## Notes\n\n{head}| s:R2 | T-1 | y |\n"
+    tables, rows, refusals = plan.read_changed(text)
+    assert tables == [[2, 3, 4]] and list(rows) == [4]
+    assert refusals == ["assumptions.md:11: s:R2 is outside a changed-assumption table the gate can read"]

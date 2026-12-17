@@ -1,59 +1,39 @@
 ---
 name: complete
-description: Check a ticket's evidence, update its Completion Status row and commit the ticket with its evidence summary
-argument-hint: "[ticket-id]"
+description: Rerun a ticket's tests and checks, update its Completion Status row and commit the ticket with a Ticket trailer
+argument-hint: "<ticket-id>"
 ---
 
 # Ticket Complete
 
-Finish the ticket `ticket:execute` worked on: run the boundary checks, update its Completion Status row with the evidence summary, commit the ticket's work and the row together, and clear the marker. This command never writes to the tracker, attended or not.
+Finish the ticket `ticket:execute` worked on: rerun its tests and the project's checks, update its Completion Status row with the RED and GREEN commands, and commit the ticket's work and the row together. This command never writes to the tracker, attended or not.
 
-**Target ticket:** `$ARGUMENTS` (optional: the marker names the ticket in progress)
+**Target ticket:** `$ARGUMENTS` (required)
 
 ## Mode
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`. In goal mode (the goal prompt runs this command "under its unattended rules", or a goal is active) never call `AskUserQuestion` and skip the checkpoints; a check that fails blocks the ticket through `guard block`. Attended, stop at the checkpoints below. With no goal active and `AskUserQuestion` unavailable, take the wrong-session stop in `unattended.md` before the first checkpoint; never fall back to goal mode.
+Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`; a goal run reads it once per session, so skip it when `ticket:execute` read it and no compaction came since. In goal mode (the goal prompt runs this command "under its unattended rules", or a goal is active) never call `AskUserQuestion` and skip the checkpoints; a check that fails blocks the ticket through `rubric block`. Attended, stop at the checkpoints below. With no goal active and `AskUserQuestion` unavailable, take the wrong-session stop in `unattended.md` before the first checkpoint; never fall back to goal mode.
 
-`guard <command>` below means `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz" <command>`, the ticket guard bundled with this plugin. Type it out each time, or define a shell function (`guard() { uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz" "$@"; }`); a variable holding the command fails in zsh, which doesn't split it into words.
+`rubric <command>` below means `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/rubric.pyz" <command>`, the review checks bundled with this plugin. Type it out each time, or define a shell function (`rubric() { uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/rubric.pyz" "$@"; }`); a variable holding the command fails in zsh, which doesn't split it into words.
 
-## Step 1: Find the ticket and its marker
+## Step 1: Find the ticket
 
-```bash
-guard marker status
-```
+Find the spec whose `implementation-plan.md` lists `$ARGUMENTS` in its Completion Status table. With no ticket ID given, stop and ask for one (goal mode: the goal prompt always names it). A row already Done or Blocked: report it and stop.
 
-- The marker names the ticket (and `$ARGUMENTS`, when given, matches it): continue.
-- No marker, and the evidence record shows a clear for this ticket: it was already completed or blocked; report that and stop.
-- **No marker and no logged clear** (the marker was lost): the evidence can't be trusted as it stands.
-  - Goal mode: `guard block <ticket> "marker lost"`. Without a marker it takes the start SHA from the ticket's last `marker_start` event, saves the patch and the untracked files, restores the tree and writes the Blocked row; pass `--start <sha>` when the evidence has no open start. Then go to the next ticket.
-  - Attended: show what is missing, run Step 2 with `--ticket <ticket>`, and only when the re-run, RED replay and tamper scan pass may the owner accept the ticket with `guard summary --ticket <ticket> --accept-lost-marker` in Step 3.
+Build the summary of what changed from `git diff HEAD` and the ticket's section in the plan, never from memory of the conversation.
 
-Build the summary of what changed from `git diff` against the marker's start SHA and the ticket's section in the plan, never from memory of the conversation.
+## Step 2: Checks
 
-## Step 2: Boundary checks
+Attended: run each and show its output and exit code. Goal mode: run only the `verify` commands; GREEN is part of the full suite, and `ticket:execute` ran it with nothing changed since. When no `verify` command runs the ticket's tests, run GREEN as well.
 
-Run each and show its output and exit code:
+1. The ticket's tests, with the GREEN command `ticket:execute` showed. They must pass.
+2. Each `verify` command from `.claude/workflow-config.json`, else the plan's verification commands. This is the ticket's one full-suite run: a break shows up at the ticket that caused it, before its commit. A verify command wrapped in `rubric cached` reuses a run of the same command on the same code, so a retry after a commit-hook failure is free.
 
-```bash
-guard rerun          # the work in a clean temporary worktree: each verify command, else the last GREEN
-guard red-replay     # the new tests must fail against the start SHA (refactor tickets skip it)
-guard tamper-scan    # deleted tests, added skips, changed snapshots, assertion-free tests, changed test patterns, a changed line of an earlier ticket's tests (frozen-test-changed)
-```
+Then check that every script the RED and GREEN commands run is in the repo, committed already or staged for this commit (with the ticket's tests, or under the spec's `review/` folder), never a scratch path such as `/tmp`, `$TMPDIR` or a session scratchpad: a reboot deletes it, and `rubric check` can't rerun it later.
 
-- **Re-run or replay fails:** attended, report it and stop with the marker kept, so the owner can fix and rerun; goal mode, `guard block <ticket> "<check> failed: <one line>"`.
-- **Tamper scan flags something:** attended, show each flag; for each one the owner explains, rerun with `--reason <ID>=<one line>`, and fix the rest. Goal mode: the runtime ignores `--reason`, so `guard block <ticket> "tamper scan: <flags>"`.
+A check that fails: attended, report it and stop, so the owner can fix and rerun; goal mode, `rubric block <ticket> "<check> failed: <one line>"`.
 
-## Step 3: Evidence summary
-
-```bash
-guard summary
-```
-
-It prints the notes line (RED and GREEN commands with exit codes, the test digest, the re-run, the replay, the tamper flags with reasons, the docs updated or checked) and exits 1 with a list when any evidence is missing. An affected doc that is neither updated nor checked is missing evidence: go back to `ticket:execute` Step 6a. A ticket with no RED or GREEN record fails here: attended, report what is missing and stop; goal mode, `guard block <ticket> "evidence missing: <list>"`.
-
-Then check that every script the RED and GREEN commands run is in the repo, committed already or staged for this commit (with the ticket's tests, or under the spec's `review/` folder), never a scratch path such as `/tmp`, `$TMPDIR` or a session scratchpad. Evidence that points outside the repo is missing evidence: a reboot deletes it, and `guard red-replay` can't rerun it later. Attended, report it and stop; goal mode, `guard block <ticket> "evidence outside the repo: <path>"`.
-
-## Step 4: Update the plan
+## Step 3: Update the plan
 
 In the spec's `implementation-plan.md`, set the ticket's Completion Status row:
 
@@ -61,11 +41,18 @@ In the spec's `implementation-plan.md`, set the ticket's Completion Status row:
 |--------|-------|
 | Status | Done |
 | Completed Date | Today, `YYYY-MM-DD` |
-| Notes | The `guard summary` line, plus approved deviations in a few words |
+| Notes | One line, in the form for the ticket's `Type:` below |
 
-The table holds no SHAs: the row is committed with the ticket, so `git log --grep "Ticket: <id>"` finds it. Leave Proposed tracker changes and Open questions entries from `ticket:execute` in place, and any row it added to `## Changed during the run` in the spec's `assumptions.md`; they go in the same commit.
+| Type | Notes |
+|------|-------|
+| `test` | RED `<cmd>` exit <n> (<f> of <n> failed; controls: <names or none>); GREEN `<cmd>` exit 0; <deviation> |
+| `test-gap` | The same, with RED run against the mutant |
+| `stand-in` | RED (stand-in) `<cmd>`: <output before>; GREEN <output after>; <deviation> |
+| `refactor` | refactor: `<suite>` green before and after; <metric> <before> to <after>; <deviation> |
 
-## Step 5: Commit
+Keep Notes to that one line, with the deviation in ten words or fewer, or `none` when there is none: every later ticket reads this table, and details go in the commit body. The table holds no SHAs: the row is committed with the ticket, so `git log --grep "Ticket: <id>"` finds it. `spec:complete` writes `delivered by <ticket>` for a Blocked ticket a fix ticket delivered. `rubric check` shows each Done row out of its form in its `done-notes` record, which never fails a run. Leave Proposed tracker changes and Open questions entries from `ticket:execute` in place, and any row it added to `## Changed during the run` in the spec's `assumptions.md`; they go in the same commit.
+
+## Step 4: Commit
 
 Stage the ticket's changes, the plan and the spec's `assumptions.md` when `ticket:execute` added a row to it, and commit them in the same commit:
 
@@ -82,15 +69,7 @@ Ticket: <id>
 - Never put a Linear issue ID or a Jira `#transition` token in the subject or body; the `Ticket: <id>` trailer is the only reference.
 - Attended checkpoint: show the message and the staged file list, and commit on the owner's yes.
 
-Run the project's commit hooks; never skip them. When a hook fails, fix the cause and commit again; after three failures, attended stop and report, goal mode `guard block <ticket> "commit hook: <one line>"` (the commit never happened, so the block can restore the tree).
-
-## Step 6: Clear the marker
-
-```bash
-guard marker clear
-```
-
-Clear it only after the commit succeeds. When any step above stopped attended, the marker stays and the ticket stays open.
+Run the project's commit hooks; never skip them. When a hook fails, fix the cause and commit again; after three failures, attended stop and report, goal mode `rubric block <ticket> "commit hook: <one line>"` (the commit never happened, so the block can restore the tree).
 
 ## Output
 
@@ -99,10 +78,8 @@ Clear it only after the commit succeeds. When any step above stopped attended, t
 
 | Check | Exit |
 |-------|------|
-| rerun | 0 |
-| red-replay | 0 (or skipped: refactor) |
-| tamper-scan | 0 |
-| summary | 0 |
+| ticket's tests | 0 |
+| <verify command> | 0 |
 
 **Commit:** <short SHA> <subject>
 **Completion Status:** Done, <notes line>
@@ -112,7 +89,7 @@ Clear it only after the commit succeeds. When any step above stopped attended, t
 ## Rules
 
 - No tracker writes and no status moves. Tracker status changes only in `spec:complete`.
-- One commit per ticket, holding the work, the Completion Status row and the evidence summary.
+- One commit per ticket, holding the work and the Completion Status row.
 - Never push.
 
 [Documentation](https://jeffallan.github.io/claude-skills/workflows/ticket-complete/)

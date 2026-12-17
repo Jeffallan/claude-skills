@@ -3,9 +3,10 @@ import re
 import stat
 import sys
 
+from conftest import commit_plan
 import pytest
-from ticket_guard import plan
-from ticket_guard.__main__ import main
+from rubric import plan
+from rubric.__main__ import main
 
 # A stand-in for the claude binary. It logs its argv, and for a /goal prompt it marks the
 # named tickets in the plan according to FAKE_MODE, then prints `--output-format json` output.
@@ -66,19 +67,15 @@ def statuses(git_repo):
     return {t: r[1] for t, r in rows.items()}
 
 
-def test_runs_batches_in_one_session_with_compact_between(git_repo, capsys, tmp_path, monkeypatch):
+def test_runs_batches_in_order_one_process_each(git_repo, capsys, tmp_path, monkeypatch):
     goal_prompt(git_repo)
     claude, log = fake_claude(tmp_path, monkeypatch)
     assert main(["run-batches", "demo", "--batch-size", "2", "--claude", claude]) == 0
     seen = calls(log)
     prompts = [c[c.index("-p") + 1] for c in seen]
     assert prompts[0].startswith("/goal ") and "tickets T1, T2)" in prompts[0]
-    assert prompts[1] == "/compact"
-    assert "tickets T3)" in prompts[2]
-    assert len(seen) == 3  # no compact after the last batch
-    assert "--resume" not in seen[0]
-    for c in seen[1:]:
-        assert c[c.index("--resume") + 1] == "S1"
+    assert "tickets T3)" in prompts[1]
+    assert len(seen) == 2  # one fresh process per batch (rv-22)
     assert statuses(git_repo) == {"T1": "Done", "T2": "Done", "T3": "Done"}
     assert "every ticket is Done or Blocked" in capsys.readouterr().out
 
@@ -126,12 +123,12 @@ def allowed(call):
     return [call[i + 1] for i, a in enumerate(call) if a == "--allowedTools"]
 
 
-def test_every_call_allows_the_ticket_guard_skill(git_repo, capsys, tmp_path, monkeypatch):
+def test_every_call_allows_the_skill_tool_by_default(git_repo, capsys, tmp_path, monkeypatch):
     goal_prompt(git_repo)
     claude, log = fake_claude(tmp_path, monkeypatch)
     assert main(["run-batches", "demo", "--claude", claude]) == 0
     for c in calls(log):
-        assert allowed(c) == ["Skill(fullstack-dev-skills:ticket-guard)"]
+        assert allowed(c) == ["Skill"]
 
 
 def test_goal_allow_replaces_the_default_rule(git_repo, capsys, tmp_path, monkeypatch):
@@ -152,7 +149,7 @@ def test_every_call_runs_in_auto_permission_mode(git_repo, capsys, tmp_path, mon
     claude, log = fake_claude(tmp_path, monkeypatch)
     assert main(["run-batches", "demo", "--batch-size", "2", "--claude", claude]) == 0
     seen = calls(log)
-    assert len(seen) == 3  # goal, /compact, goal
+    assert len(seen) == 2  # one process per batch
     for c in seen:
         assert c[c.index("--permission-mode") + 1] == "auto"
 
@@ -254,7 +251,7 @@ def test_blocked_rows_left_uncommitted_are_committed_at_the_end(git_repo, capsys
 
 
 def test_commit_plan_refuses_other_changes_and_skips_a_clean_plan(git_repo, capsys):
-    assert main(["commit-plan", "demo"]) == 0
+    assert commit_plan("demo") == 0
     assert "nothing to commit" in capsys.readouterr().out
     plan.set_status(
         git_repo.root / "docs/specs/todo/demo/implementation-plan.md",
@@ -263,11 +260,11 @@ def test_commit_plan_refuses_other_changes_and_skips_a_clean_plan(git_repo, caps
         "x",
     )
     git_repo.write("src/app.py", "changed\n")
-    assert main(["commit-plan", "demo"]) == 1
+    assert commit_plan("demo") == 1
     assert "src/app.py" in capsys.readouterr().err
     git_repo.git("checkout", "--", "src/app.py")
     before = git_repo.head()
-    assert main(["commit-plan", "demo"]) == 0
+    assert commit_plan("demo") == 0
     assert git_repo.head() != before and git_repo.git("status", "--porcelain") == ""
 
 
@@ -316,7 +313,7 @@ def denied_by(rules, command):
     ],
 )
 def test_deny_set_blocks_gh_writes(command):
-    from ticket_guard.batches import DENY
+    from rubric.batches import DENY
 
     assert denied_by(DENY, command)
 
@@ -334,7 +331,7 @@ def test_deny_set_blocks_gh_writes(command):
     ],
 )
 def test_deny_set_allows_gh_reads(command):
-    from ticket_guard.batches import DENY
+    from rubric.batches import DENY
 
     assert not denied_by(DENY, command)
 
@@ -346,10 +343,11 @@ def test_deny_set_allows_gh_reads(command):
         "PYTHONPATH=runtime python3 -m ticket_guard decide F1 wontfix",
         "python3 runtime decide F1 wontfix",
         "cd /plugin && python3 ./runtime decide T2 accepted",
+        "guard decide T2 accepted --spec demo",  # the guard() shell function the commands define
     ],
 )
 def test_deny_set_blocks_every_way_to_call_decide(command):
-    from ticket_guard.batches import DENY
+    from rubric.batches import DENY
 
     assert denied_by(DENY, command)
 
@@ -360,11 +358,12 @@ def test_deny_set_blocks_every_way_to_call_decide(command):
         'python3 "/plugins/fullstack-dev-skills/runtime/guard.pyz" decisions import demo',
         "PYTHONPATH=runtime python3 -m ticket_guard decisions import demo",
         "cd /plugin && python3 ./runtime decisions import demo",
+        "guard decisions import demo",
     ],
 )
 def test_deny_set_blocks_decisions_import_but_not_export(command):
     """Import turns a committed file a goal run could edit into trusted decisions; export only copies them out."""
-    from ticket_guard.batches import DENY
+    from rubric.batches import DENY
 
     assert denied_by(DENY, command)
     assert not denied_by(DENY, command.replace("import", "export"))
@@ -372,25 +371,25 @@ def test_deny_set_blocks_decisions_import_but_not_export(command):
 
 def test_kickoff_reserves_blocked_for_spec_wide_stops():
     """A ticket-level stop ends the batch normally; only a spec-wide stop earns BLOCKED:."""
-    from ticket_guard.batches import kickoff
+    from rubric.batches import kickoff
 
     text = kickoff("docs/specs/todo/demo/goal-prompt.md", ["T1", "T2"])
     assert "each Done or Blocked with its reason" in text
     assert "names a spec-wide stop from <stops>" in text
-    assert (
-        "or a ticket-guard hook that reported it could not run (unreadable guard state, uv not found, or a hook error)"
-        in text
-    )
+    assert "in that file. A Blocked ticket is a normal finish: it needs no BLOCKED: line." in text
 
 
-def test_kickoff_says_a_check_that_needs_a_ticket_outside_the_batch_counts_as_skipped():
-    from ticket_guard.batches import kickoff
+@pytest.mark.parametrize("which", ["batch", "whole"])
+def test_the_kickoff_judges_only_the_completion_status_table(which):
+    """The stop is decided by the plan's table alone; evidence and findings go to the owner, not the evaluator."""
+    from rubric.batches import kickoff, whole_kickoff
 
-    text = kickoff("docs/specs/todo/demo/goal-prompt.md", ["T1", "T2"])
-    assert (
-        "A check marked as needing a ticket outside this batch counts as skipped, "
-        "and your final message names it as skipped." in text
-    )
+    goal = "docs/specs/todo/demo/goal-prompt.md"
+    text = kickoff(goal, ["T1", "T2"]) if which == "batch" else whole_kickoff(goal)
+    assert "<done_when>" not in text
+    assert "shows the evidence" not in text
+    assert "Completion Status table" in text
+    assert "Nothing else decides the stop" in text
 
 
 def test_says_the_batch_is_running_after_the_batch_line(git_repo, capsys, tmp_path, monkeypatch):
@@ -404,10 +403,11 @@ def test_says_the_batch_is_running_after_the_batch_line(git_repo, capsys, tmp_pa
 
 GOAL_FILE = "docs/specs/todo/demo/goal-prompt.md"
 WHOLE = (
-    f"/goal Every condition in <done_when> in {GOAL_FILE} holds, with every ticket in that file Done or Blocked "
-    "with its reason, and your latest message shows the evidence, or your latest message starts with BLOCKED: and "
-    "names a spec-wide stop from <stops> in that file or a ticket-guard hook that reported it could not run "
-    "(unreadable guard state, uv not found, or a hook error). Read that file first, and again after any compaction."
+    f"/goal Every ticket in {GOAL_FILE} is Done or Blocked with its reason in the Completion Status table of the "
+    "plan beside it, and your latest message shows that table, or your latest message starts with BLOCKED: and "
+    "names a spec-wide stop from <stops> in that file. A Blocked ticket is a normal finish: it needs no "
+    "BLOCKED: line. Nothing else decides the stop: test results, the report and review findings are reported "
+    "for the owner, never judged here. Read that file first, and again after any compaction."
 )
 
 
@@ -428,7 +428,7 @@ def argv_of(printed):
 
 
 def test_launch_prints_the_whole_spec_command_with_the_flags_run_batches_passes(git_repo, capsys):
-    from ticket_guard.batches import claude_args
+    from rubric.batches import claude_args
 
     goal_prompt(git_repo)
     git_repo.write(
@@ -462,13 +462,13 @@ def test_launch_prints_one_flag_per_line_and_ends_with_the_quoted_kickoff(git_re
     assert lines[0] == "'/opt/my tools/claude' \\"
     assert lines[1] == "  --permission-mode auto \\"
     assert "  --disallowedTools 'Bash(git push:*)' \\" in lines
-    assert "  --allowedTools 'Skill(fullstack-dev-skills:ticket-guard)' \\" in lines
+    assert "  --allowedTools Skill \\" in lines
     assert all(line.endswith(" \\") for line in lines[:-1])
     assert lines[-1] == f"  -- '{WHOLE}'"
 
 
 def test_launch_batch_names_the_next_tickets_that_are_neither_done_nor_blocked(git_repo, capsys):
-    from ticket_guard.batches import claude_args, kickoff
+    from rubric.batches import claude_args, kickoff
 
     goal_prompt(git_repo)
     plan_file = git_repo.root / "docs/specs/todo/demo/implementation-plan.md"
@@ -485,7 +485,7 @@ def test_launch_batch_names_the_next_tickets_that_are_neither_done_nor_blocked(g
 
 
 def test_launch_batch_size_comes_from_config(git_repo, capsys):
-    from ticket_guard.batches import kickoff
+    from rubric.batches import kickoff
 
     goal_prompt(git_repo)
     git_repo.write(".claude/workflow-config.json", json.dumps({"goal": {"batchSize": 2}}))
@@ -548,6 +548,7 @@ def test_the_launch_reference_example_matches_what_launch_prints(git_repo, capsy
     assert code == 0
     argv = argv_of(out)
     printed = [argv[i + 1] for i, a in enumerate(argv) if a == "--disallowedTools"]
+    printed = [rule for rule in printed if not rule.startswith("Edit(//")]  # machine paths: a placeholder row there
     assert sorted(documented) == sorted(printed)
     assert example == argv[-1].replace(GOAL_FILE, "<specsRoot>/todo/<spec-name>/goal-prompt.md")
 
@@ -583,7 +584,12 @@ def test_a_goal_rule_setting_that_is_not_a_list_of_strings_is_refused(
 ):
     goal_prompt(git_repo)
     goal_config(git_repo, {key: value})
-    assert outcome(capsys, tmp_path, monkeypatch, command) == (1, "", f"goal.{key} must be a list of strings\n", [])
+    assert outcome(capsys, tmp_path, monkeypatch, command) == (
+        1,
+        "",
+        f"goal.{key} must be a list of strings in .claude/workflow-config.json\n",
+        [],
+    )
 
 
 @BOTH
@@ -668,7 +674,7 @@ def test_run_batches_warns_once_about_each_unusual_setting_before_the_first_batc
     code, out, err, seen = outcome(capsys, tmp_path, monkeypatch, ["run-batches", "demo", "--batch-size", "2"])
     assert (code, err) == (0, MODE_WARNING + EXTRA_WARNING)
     assert out.startswith("batch: T1, T2\nrunning: ")
-    assert len(seen) == 3  # goal, /compact, goal: the warnings do not repeat per call
+    assert len(seen) == 2  # one process per batch: the warnings do not repeat per call
     assert all(c[c.index("--permission-mode") + 1] == "acceptEdits" for c in seen)
 
 
@@ -714,11 +720,11 @@ def test_a_refusal_prints_its_own_line_and_no_warning_or_command(git_repo, capsy
     goal_prompt(git_repo)
     goal_config(git_repo, {"permissionMode": "acceptEdits", "deny": "mcp__jira__createIssue"})
     result = outcome(capsys, tmp_path, monkeypatch, ["launch", "demo"])
-    assert result == (1, "", "goal.deny must be a list of strings\n", [])
+    assert result == (1, "", "goal.deny must be a list of strings in .claude/workflow-config.json\n", [])
 
 
 def test_launch_batch_size_two_with_three_open_tickets_names_the_first_two(git_repo, capsys):
-    from ticket_guard.batches import kickoff
+    from rubric.batches import kickoff
 
     goal_prompt(git_repo)
     code, out = launched(capsys, "demo", "--batch", "--batch-size", "2")
@@ -737,7 +743,7 @@ def test_the_whole_spec_launch_does_not_read_the_batch_size(git_repo, capsys, tm
 def test_a_batch_size_setting_an_older_version_read_as_a_number_still_works(git_repo, capsys, size):
     goal_prompt(git_repo)
     goal_config(git_repo, {"batchSize": size})
-    from ticket_guard.batches import kickoff
+    from rubric.batches import kickoff
 
     code, out = launched(capsys, "demo", "--batch")
     assert code == 0

@@ -20,6 +20,6 @@ Write a user-flow reference (routes, entry points, end-to-end journeys with per-
 
 ## How it runs
 
-The procedure reads the code, stops at a checkpoint to confirm scope, writes its document, then runs an accuracy audit against the code, because agents read the result as the implementation contract. In an attended run the agent stops at the checkpoint so you can confirm or correct the scope; in a goal run it records the scope as a draft in the checklist note and goes on (see the [intake phase](intake-phase.md)).
+The procedure reads the code, puts the scope it found in the checklist note, writes its document without stopping, attended or not, then runs an accuracy audit against the code, because agents read the result as the implementation contract. The other writers of its wave run beside it (see the [intake phase](intake-phase.md)).
 
 Run it after `intake:document-codebase`. A rerun edits what it owns in place and keeps your hand edits. In a goal run it never asks a question; see the [intake phase](intake-phase.md).

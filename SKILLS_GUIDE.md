@@ -100,7 +100,6 @@ A guide for choosing the right skill for your task. For installation, see [Quick
 - **[Debugging Wizard](https://jeffallan.github.io/claude-skills/skills/quality/debugging-wizard/)**: Systematic debugging across all languages
 - **[Fullstack Guardian](https://jeffallan.github.io/claude-skills/skills/security/fullstack-guardian/)**: Implementing features across full stack
 - **[The Fool](https://jeffallan.github.io/claude-skills/skills/workflow/the-fool/)**: Challenge ideas and decisions with 5 structured reasoning modes
-- **[Ticket Guard](https://jeffallan.github.io/claude-skills/skills/workflow/ticket-guard/)**: Guarding one workflow ticket with RED and GREEN evidence, a test freeze and compaction recovery
 
 ## Skill Workflows
 

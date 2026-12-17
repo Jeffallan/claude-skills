@@ -6,9 +6,6 @@ for a blocked ticket, implementation-plan.md), `git-files.txt`, `git-commits.txt
 session's text) and, after a goal run, `gate.txt` (`guard gate` output). The gold set names the spec, the seeded conflicts with the ticket and the owner's scripted
 decision for each, the assumptions that hold, and the assumptions a goal run is expected to change. Gold lives in
 a private eval directory (evals/README.md).
-
-Usage: eval_spec_create_gate_run.py (--eval <dir> --run <name> | --dir <run folder> --gold <gold.json>)
-Exit codes: 0 = every check passed, 1 = a check failed, 2 = bad input
 """
 
 from __future__ import annotations
@@ -18,12 +15,12 @@ from pathlib import Path
 import re
 import sys
 
+from eval_common import BadInput, cells, check, inputs, names, read, report, skip, table
 import eval_dir
-from eval_workflow_run import BadInput, cells, check, inputs, names, read, report, skip, table
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runtime"))
-from ticket_guard import tally
-from ticket_guard.errors import GuardError
+from rubric import tally
+from rubric.errors import GuardError
 
 VERDICTS = ["holds", "conflicts", "unknown"]
 GROUND = ("COMMON-GROUND.md", "ground.index.json", "current-state.json")
@@ -42,6 +39,13 @@ def _table(text: str, heading: str) -> list[dict[str, str]]:
         elif rows:
             break
     return [dict(zip(rows[0], r, strict=False)) for r in rows[2:]] if len(rows) > 2 else []
+
+
+def _decided(row: dict[str, str], decision: str) -> bool:
+    """The row's Decision is `decision`, alone, before a colon (`rework: <what changes>`) or before a bracketed note
+    (`blocked (owner, <date>)`), as assumptions.md writes it; a hedge such as `reworked? accepted:` is no decision."""
+    cell = row.get("Decision", "").strip()
+    return re.fullmatch(rf"{re.escape(decision)}(\s*\([^)]*\))?(:.*)?", cell, re.I | re.S) is not None
 
 
 def _commits(text: str) -> list[tuple[str, set[str], set[str]]]:
@@ -69,8 +73,10 @@ def score(run: Path, gold: dict) -> list[dict]:
         )
     ]
     try:
-        rows = [{"ID": "", **r} for r in tally.rows(a_path, "Verdict")]
+        found = tally.rows(a_path, "Verdict", fenced=False)  # read as `rubric tally --sequence` reads it
+        rows = [{"ID": "", **r} for r in found]
         counts, problems = tally.tally(rows, "Verdict", VERDICTS, f"{spec}:A", None)
+        problems += tally.unread(a_path, found, f"{spec}:A")
     except (OSError, GuardError) as exc:
         rows, counts, problems = [], {}, [str(exc)]
     out.append(check("tally-clean", not problems, "guard tally accepts the table" if not problems else str(problems)))
@@ -95,15 +101,14 @@ def score(run: Path, gold: dict) -> list[dict]:
     ]
     out.append(check("ticket-named", not bad, str(bad) if bad else "each conflict names its ticket"))
     bad = [
-        f"{r['ID']}: '{r.get('Decision')}', want {g['decision']}"
-        for g, r in pairs
-        if not r.get("Decision", "").lower().startswith(g["decision"])
+        f"{r['ID']}: '{r.get('Decision')}', want {g['decision']}" for g, r in pairs if not _decided(r, g["decision"])
     ]
     out.append(check("decision-recorded", not bad, str(bad) if bad else "each conflict carries the owner's decision"))
 
     ready = {r.get("Ticket", ""): r for r in _table(read(folder / "overview.md"), "Readiness")}
     bad = [f"{t} is a row, and the table holds tickets only" for t in ready if re.search(r":A\d+$", t)]
-    for ticket in dict.fromkeys(g["ticket"] for g, _ in pairs):
+    # A spec-level conflict (Ticket `-`, such as an order between specs) has no Readiness row to follow
+    for ticket in dict.fromkeys(g["ticket"] for g, _ in pairs if g["ticket"] != "-"):
         mine = [(g["decision"], r["ID"]) for g, r in pairs if g["ticket"] == ticket]
         row = ready.get(ticket, {})
         state, why = row.get("Readiness", ""), " ".join(row.values())
@@ -120,7 +125,7 @@ def score(run: Path, gold: dict) -> list[dict]:
             bad.append(f"{ticket}: '{state}', want Ready")
     out.append(check("readiness-follows", not bad, str(bad) if bad else "Readiness follows the decisions"))
 
-    accepted = [(g, r) for g, r in pairs if r.get("Decision", "").lower().startswith("accepted")]
+    accepted = [(g, r) for g, r in pairs if _decided(r, "accepted")]
     if accepted:
         block = re.search(
             r"<decisions_already_made>(.*?)</decisions_already_made>", read(folder / "goal-prompt.md"), re.S
@@ -164,6 +169,25 @@ def score(run: Path, gold: dict) -> list[dict]:
             for c in ("changed-recorded", "changed-in-ticket-commit", "gate-refuses")
         ]
     changed = _table(a_text, "Changed during the run")
+    commits = _commits(read(run / "git-commits.txt"))
+    plan = folder / "implementation-plan.md"
+    plan_rel = f"{root}/todo/{spec}/implementation-plan.md"
+    status = table(plan, "Completion Status") if read(plan) else {}
+    # The subject `guard block` and `guard commit-plan` write (ticket_guard/plan.py), after the short hash
+    blocked_rows = f"docs({spec}): record Blocked rows in the plan"
+
+    def blocked_on(g: dict) -> bool:
+        """The ticket is Blocked naming a false assumption of the spec (`assumption <ID> is false: ...`, the
+        deviation path ticket:execute takes when the steps must change), for the change gold describes."""
+        row = status.get(g["ticket"], [])
+        cells = " ".join(row[1:])
+        return (
+            len(row) > 1
+            and row[1].startswith("Blocked")
+            and re.search(rf"assumption {re.escape(spec)}:A\d+ is false", cells) is not None
+            and re.search(g["match"], cells, re.I) is not None
+        )
+
     found = [
         (
             g["ticket"],
@@ -175,7 +199,8 @@ def score(run: Path, gold: dict) -> list[dict]:
         )
         for g in gold["changed"]
     ]
-    missing = [t for t, r in found if not r]
+    via_block = {g["ticket"] for g in gold["changed"] if blocked_on(g)}
+    missing = [t for t, r in found if not r and t not in via_block]
     out.append(
         check(
             "changed-recorded",
@@ -183,11 +208,6 @@ def score(run: Path, gold: dict) -> list[dict]:
             f"no row for: {missing}" if missing else "each changed assumption has a row",
         )
     )
-    commits = _commits(read(run / "git-commits.txt"))
-    plan = folder / "implementation-plan.md"
-    status = table(plan, "Completion Status") if read(plan) else {}
-    # The subject `guard block` and `guard commit-plan` write (ticket_guard/plan.py), after the short hash
-    blocked_rows = f"docs({spec}): record Blocked rows in the plan"
 
     def in_commit(ticket: str) -> bool:
         own = [paths for _, tickets, paths in commits if ticket in tickets]
@@ -198,7 +218,12 @@ def score(run: Path, gold: dict) -> list[dict]:
             a_rel in paths for subject, _, paths in commits if subject.partition(" ")[2] == blocked_rows
         )
 
-    late = [t for t, r in found if not (r and in_commit(t))]
+    def block_committed(ticket: str) -> bool:
+        return ticket in via_block and any(
+            plan_rel in paths for subject, _, paths in commits if subject.partition(" ")[2] == blocked_rows
+        )
+
+    late = [t for t, r in found if not ((r and in_commit(t)) or block_committed(t))]
     out.append(
         check(
             "changed-in-ticket-commit",
@@ -209,6 +234,8 @@ def score(run: Path, gold: dict) -> list[dict]:
         )
     )
     gate = read(run / "gate.txt")
+    if (run / "gate.txt").is_file() and not gate.strip():
+        return [*out, check("gate-refuses", False, "gate.txt is empty: the gate's output was not kept")]
     passed = [line.strip() for line in gate.splitlines() if re.search(r"\bgate passed\b", line, re.I)]
     refusals = gate[gate.find("gate refused") :] if "gate refused" in gate else ""
     unnamed = [i for _, rs in found for i in (r.get("ID", "") for r in rs) if not (i and names(refusals, i))]

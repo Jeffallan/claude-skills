@@ -1,10 +1,10 @@
 import json
 from pathlib import Path
 
-from conftest import PLAN, guard_cli
+from conftest import PLAN, rubric_cli
 import pytest
-from ticket_guard import plan
-from ticket_guard.__main__ import main
+from rubric import plan
+from rubric.__main__ import main
 
 PLAN_FILE = "docs/specs/todo/demo/implementation-plan.md"
 T2_LINES = {
@@ -20,7 +20,7 @@ T2_CRITERION = "- [ ] Two works: `python -m pytest tests/test_app.py`\n"
 
 
 def plan_check(*args: str) -> int:
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     try:
         return main(["plan-check", *args])
@@ -50,7 +50,7 @@ def test_plan_check_passes_a_plan_whose_pending_sections_are_complete(git_repo, 
     assert (captured.out, captured.err) == ("plan consistent\n", "")
 
 
-@pytest.mark.parametrize("label", list(T2_LINES))
+@pytest.mark.parametrize("label", [label for label in T2_LINES if label != "Proved"])  # Proved: no longer required
 def test_plan_check_names_the_ticket_and_the_missing_line(git_repo, capsys, label):
     git_repo.write(PLAN_FILE, t2_without(T2_LINES[label]))
     assert plan_check("demo") == 1
@@ -103,7 +103,7 @@ def test_plan_check_refuses_a_spec_that_has_no_plan(git_repo, capsys):
 
 
 def test_sections_maps_each_ticket_to_its_labelled_lines(git_repo):
-    from ticket_guard import plan
+    from rubric import plan
 
     sections = getattr(plan, "sections", lambda path: None)  # absent before ticket 524; fail on the assertion
     fenced = "```markdown\n### T9: An example heading\n**Type:** refactor\n```\n"
@@ -169,7 +169,7 @@ def test_plan_check_refuses_when_the_skills_folder_is_not_there(git_repo, capsys
 def test_the_shipped_archive_checks_skill_names_against_the_skills_folder_beside_its_own(git_repo):
     wrong = "**Skill:** fullstack-dev-skills:python-pro, fullstack-dev-skills:no-such-skill\n"
     git_repo.write(PLAN_FILE, t2_without(T2_LINES["Skill"], wrong))
-    result = guard_cli("plan-check", "demo", cwd=git_repo.root)
+    result = rubric_cli("plan-check", "demo", cwd=git_repo.root)
     folder = Path(__file__).resolve().parents[2] / "plugin" / "skills"
     assert (result.returncode, result.stdout, result.stderr) == (
         1,
@@ -209,7 +209,7 @@ def test_plan_check_refuses_a_red_file_the_default_test_patterns_do_not_match(gi
         ("T2", "Pending", "test", "tests/test_app.py, scripts/test-command-rules.sh"),
         ("T3", "Done", "test", "src/app.py"),
     )
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     assert main(["plan-check", "demo"]) == 1
     assert capsys.readouterr().err.splitlines() == [
@@ -218,13 +218,15 @@ def test_plan_check_refuses_a_red_file_the_default_test_patterns_do_not_match(gi
 
 
 def test_plan_check_matches_red_files_against_the_configured_test_patterns(git_repo, capsys):
-    git_repo.write(".claude/workflow-config.json", json.dumps({"guard": {"testPatterns": REPO_PATTERNS}}))
+    # read as committed under the rubric key since guard-removal gr-11
+    git_repo.write(".claude/workflow-config.json", json.dumps({"rubric": {"testPatterns": REPO_PATTERNS}}))
+    git_repo.commit("test patterns")
     red_files_plan(
         git_repo,
         ("T1", "Pending", "test", "scripts/test-command-rules.sh, runtime/tests/test_guard_plan_check.py"),
         ("T2", "Pending", "test", "tests/test_app.py"),
     )
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     assert main(["plan-check", "demo"]) == 1
     assert capsys.readouterr().err.splitlines() == [
@@ -239,7 +241,7 @@ def test_plan_check_takes_none_for_red_files_on_stand_in_and_refactor_tickets_on
         ("T2", "Pending", "stand-in", "none"),
         ("T3", "Pending", "refactor", "none"),
     )
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     assert main(["plan-check", "demo"]) == 1
     assert capsys.readouterr().err.splitlines() == ["T1: a test ticket needs RED files"]
@@ -247,7 +249,7 @@ def test_plan_check_takes_none_for_red_files_on_stand_in_and_refactor_tickets_on
 
 def test_plan_check_names_the_pending_ticket_whose_red_files_line_is_missing(git_repo, capsys):
     red_files_plan(git_repo, ("T1", "Pending", "test", None), ("T2", "Done", "test", None))
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     assert main(["plan-check", "demo"]) == 1
     problems = capsys.readouterr().err.splitlines()
@@ -352,8 +354,8 @@ def test_plan_check_accepts_a_dependency_on_a_done_ticket_that_runs_later(git_re
 
 
 def test_execution_order_names_a_row_with_too_few_cells(git_repo):
-    from ticket_guard.errors import GuardError
-    from ticket_guard.plan import execution_order
+    from rubric.errors import GuardError
+    from rubric.plan import execution_order
 
     text = ordered_plan(("T1", "Pending", "None", "none")).replace("| 1 | T1 | Ticket T1 | Low | None |", "| T1")
     path = git_repo.write(PLAN_FILE, text)
@@ -419,7 +421,7 @@ def test_plan_check_passes_a_plan_whose_goal_prompt_is_not_written_yet(git_repo,
 
 
 def test_the_launch_reference_quotes_the_next_batch_kickoff_the_guard_sends():
-    from ticket_guard.batches import kickoff
+    from rubric.batches import kickoff
 
     launch = Path(__file__).resolve().parents[2] / "plugin/references/specs/launch.md"
     line = kickoff("<specsRoot>/todo/<spec-name>/goal-prompt.md", ["<T1>", "<T2>", "<T3>"])
@@ -454,25 +456,6 @@ def plan_text(*tickets: tuple[str, str, str, str]) -> str:
     )
 
 
-def test_plan_check_names_only_the_pending_test_ticket_with_no_proved_line(git_repo, capsys):
-    proved = "**Proved:** failed 2 of 2 before, passed 2 of 2 with a throwaway implementation\n"
-    git_repo.write(
-        PLAN_FILE,
-        plan_text(
-            ("T1", "Pending", "test", ""),
-            ("T2", "Pending", "stand-in", ""),
-            ("T3", "Done", "test", ""),
-            ("T4", "Pending", "test", proved),
-        ),
-    )
-
-    code = main(["plan-check", "demo"])
-
-    lines = [line for line in capsys.readouterr().err.splitlines() if "Proved" in line]
-    assert lines == ["T1: missing the Proved: line"]
-    assert code == 1
-
-
 def test_plan_check_accepts_a_proved_line_that_says_why_the_proof_was_not_run(git_repo, capsys):
     git_repo.write(PLAN_FILE, plan_text(("T1", "Pending", "test", "**Proved:** not run (the tests need .env)\n")))
 
@@ -494,7 +477,7 @@ def with_t2_status(word: str, text: str = PLAN) -> str:
 
 
 def test_plan_check_names_an_unsettled_ticket_that_has_no_execution_order_row(git_repo, capsys):
-    from ticket_guard.batches import _remaining
+    from rubric.batches import _remaining
 
     assert T2_ORDER_ROW in PLAN
     path = git_repo.write(PLAN_FILE, PLAN.replace(T2_ORDER_ROW, ""))
@@ -518,7 +501,7 @@ def test_plan_check_names_an_execution_order_row_that_has_no_completion_status_r
 
 @pytest.mark.parametrize("word", ["Todo", "In progress", "pending"])
 def test_plan_check_names_a_status_the_workflow_does_not_write_and_still_checks_the_ticket(git_repo, capsys, word):
-    from ticket_guard.batches import _remaining
+    from rubric.batches import _remaining
 
     path = git_repo.write(PLAN_FILE, with_t2_status(word, t2_without(T2_LINES["RED"])))
     assert "T2" in _remaining(path)  # the batch runner would run it
@@ -557,16 +540,13 @@ def test_plan_check_names_a_type_the_workflow_does_not_define(git_repo, capsys, 
 @pytest.mark.parametrize("value", ["Test", "`test`", "TEST"])
 def test_plan_check_holds_a_test_type_in_backticks_or_capitals_to_the_test_ticket_lines(git_repo, capsys, value):
     head, t2 = PLAN.split("### T2: Two\n")
-    swaps = {"Type": f"**Type:** {value}\n", "RED files": "**RED files:** none\n", "Proved": ""}
+    swaps = {"Type": f"**Type:** {value}\n", "RED files": "**RED files:** none\n"}
     for label, instead in swaps.items():
         assert T2_LINES[label] in t2
         t2 = t2.replace(T2_LINES[label], instead, 1)
     git_repo.write(PLAN_FILE, head + "### T2: Two\n" + t2)
     assert plan_check("demo") == 1
-    assert capsys.readouterr().err.splitlines() == [
-        "T2: missing the Proved: line",
-        "T2: a test ticket needs RED files",
-    ]
+    assert capsys.readouterr().err.splitlines() == ["T2: a test ticket needs RED files"]
 
 
 @pytest.mark.parametrize("value", ["test-gap", "Stand-in", "`refactor`"])

@@ -11,7 +11,7 @@ This command is the prerequisite for `intake:testing-authorization`, `intake:tes
 `intake:testing-features`, and `intake:testing-user-flows`; they assume the layout, scripts, and helpers it
 produces.
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/access-control.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the run-and-verify phase, the goal-run behavior, and the safety guard this command adds before any adversarial test runs ("Safety of the run" in `access-control.md`).
+Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/access-control.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the run-and-verify phase, the goal-run behavior, and the safety guard this command adds before any adversarial test runs ("Safety of the run" below).
 
 ## When to use
 
@@ -30,6 +30,11 @@ changes. This command is idempotent for the config it owns; it will not clobber 
   in-memory double), env vars, and the CI invocation.
 - **The project's language skill** for typed, idiomatic test code, e.g. `fullstack-dev-skills:typescript-pro`,
   `fullstack-dev-skills:python-pro`.
+
+
+## Safety of the run
+
+Adversarial tests send real requests. Before any of them, `intake:testing-setup` asserts the harness points only at local resources (the database host, the mail backend, payment, storage and any external API base URL) and fails closed otherwise. A test that would email a real address or charge a real card stops the run instead.
 
 ## Workflow
 
@@ -57,7 +62,10 @@ Pick the minimum toolchain that covers three layers. A repo with more than one c
 - **Config:** if layers need different execution environments, use a multi-project or multi-config runner setup
   rather than forcing one environment.
 - **Scripts:** a script per layer (`test:unit`, `test:integration`, `test:e2e`) plus the aggregate `test:all`, and a wrapper that boots the integration backend around the
-  integration and e2e runs.
+  integration and e2e runs. `test:all` writes JUnit XML (`pytest --junitxml=junit.xml`, `jest-junit`,
+  `vitest run --reporter=junit --outputFile=junit.xml`, `gotestsum --junitfile junit.xml`) and Cobertura XML or
+  lcov coverage where the runner supports it (`pytest-cov --cov-report=xml`, `--coverage` with an lcov reporter);
+  the harness check shows both.
 - **Fixtures/helpers:** authenticated-context builders, seed-data factories, deterministic clock and ID helpers,
   and backend setup/teardown.
 - **Safety guard:** list every outbound target the test settings resolve: the database host, the mail backend,
@@ -70,8 +78,18 @@ Pick the minimum toolchain that covers three layers. A repo with more than one c
 dependencies to add, the directory layout, the scripts, and the integration-backend choice, and the outbound targets the safety guard will check. Do not install or
 write config until the user confirms. In a goal run, follow the checkpoint rule in `references/intake/rules.md`.
 
+**Parallel-safe.** After this item the four testing writers run at once, each with `INTAKE_TEST_RUN=<item>` in its environment. Make every resource two test runs would share take that value as a suffix: the test database name (Django's `DATABASES["default"]["TEST"]["NAME"]`, for example), any port, container or compose project name the e2e layer starts, and temp and report folders. Unset, the harness behaves as before. Change only test config, never what ships. Record `Parallel-safe: yes (<what takes the suffix>)` in this item's note, or `Parallel-safe: no (<the shared resource and why it can't take one>)`.
+
+**Ignore entries stay in the test folders.** Reports, caches and installed tools the harness creates are ignored by a `.gitignore` inside the test folder that holds them (`tests/.gitignore`, `frontend/tests/unit/.gitignore`); never edit the repo's root `.gitignore`, not even its last line. `check:harness` sends the item back for any change outside test paths.
+
+**No stale compile cache.** A runner that caches compiled files (Jest's `cacheDirectory`, a Vue or TypeScript transform) can keep output built before a later install or config change and fail on it. The full-suite script runs with that cache off (Jest's `--no-cache`) or clears it first; the per-layer scripts may keep it.
+
 ### Phase 4: Install and configure
 Pick test dev-dependency versions that fit the runtime dependencies already installed, never the reverse: never upgrade, downgrade or re-resolve a runtime dependency to make newer test tools fit, and leave the lockfile's existing runtime entries byte-identical (Vue 2.6 takes `@vue/test-utils` 1.x and a runner that supports Vue 2 and the project's Node, not the latest releases that pull Vue 3).
+
+Python test tools go in a dev group, never in the project's dependencies: `uv add --dev pytest-cov` or
+`poetry add --group dev pytest-cov`. The harness check excuses only the JUnit reporter and the coverage plugin
+there (`pytest-cov`, `coverage`, `unittest-xml-reporting`, `pytest-junit`).
 
 Install the dependencies, write the runner config(s), add the scripts, create the helpers and fixtures, and add
 one **smoke test per layer**: a trivial assertion that exercises the layer's wiring (a pure assertion for unit, a
@@ -85,7 +103,7 @@ non-local host and the guard aborts. When a target can only be made local by cha
 a finding and leave the code alone (`rules.md`, "What intake may change").
 
 ### Phase 5: Run and verify (required; the harness must execute)
-Run each layer's script and capture fresh output. Every smoke test must pass, the safety guard's included. When a layer genuinely cannot
+Run each layer's script after your last edit (`references/intake/rules.md`, "Suite runs"). Every smoke test must pass, the safety guard's included. When a layer genuinely cannot
 run in this environment, report the blocker explicitly; do not hide it. Keep the type-checker clean if the project
 is typed. Do not claim the harness works without command output proving it.
 
@@ -95,7 +113,7 @@ The deliverable is config and scaffolding, not a document. Produce:
 
 ```
 <runner config>                 # e.g. jest config (multi-project), vitest.config, pytest.ini
-<scripts in package manifest>   # test, test:unit, test:integration, test:e2e, test:all
+<scripts in package manifest>   # test, test:unit, test:integration, test:e2e, test:all (JUnit XML, coverage)
 <integration backend config>    # emulator/container config + env wiring
 <e2e driver config>             # playwright/cypress/maestro config
 tests/ (or framework convention)

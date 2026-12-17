@@ -20,13 +20,19 @@ The `Severity:` line names the table row the rating comes from and any adjustmen
 |----------|-----------|
 | Critical | The least-privileged actor (anonymous, anyone who can register, or any ordinary account) gains admin or an equivalent role over every account, takes over any account it can name when an admin's identifier is shown or guessable, reads or changes Secret data of other accounts at scale (many accounts, by guessable or listed ids), or deletes data of every account with no way back |
 | High | Someone gains a higher role or another role's powers, acts as another account, lifts or bypasses a blocking state on their own, keeps access after it was removed, reads or changes Sensitive data of other accounts, reads or changes one account's Secret or a secret the app holds (a connection string, an integration token), loses data with no way back, or moves real money wrongly. A Critical outcome only staff can reach is High |
-| Medium | Someone reads or changes Ordinary data of other accounts or changes their Public data, reads a field withheld from its own role (directly, or through a search, filter or error that reveals it), or does an action reserved for another role that touches no Sensitive data; money or stock counts go wrong but can be corrected; an operation leaves bad but recoverable state; a missing control has an exploit path shown in this app |
+| Medium | Someone reads or changes Ordinary data of other accounts or changes their Public data, reads a field withheld from its own role (directly, or through a search, filter or error that reveals it), or does an action reserved for another role that touches no Sensitive data; money or stock counts go wrong but can be corrected; an operation leaves bad but recoverable state; a missing control has an exploit path shown in this app; a feature the app offers its lowest role never works on ordinary input; the build, the test suite or the deploy path is broken |
 | Low | A hardening gap with no exploit path shown, an unconfirmed advisory, wrong behavior that stores nothing, an error answered as a 500 without harm, Public data shown to the wrong user, drift, dead code, type drift, inconsistency |
 
 These rules decide which row a finding matches:
 
 - **A change rates like a read.** Changing another account's Sensitive data rates the same as reading it. A finding that shows only the change is High even when no read is shown.
 - **Public data.** Changing another account's Public data rates as changing Ordinary data (Medium). Only showing Public data to the wrong user is Low.
+- **A feature that never works.** A feature that fails on ordinary input every time (the request is never sent, always errors, or its control does nothing) is Medium. A 500 on one odd input stays Low.
+- **A missing check that only crashes.** A 500 where a 401 or 403 belongs, with no read or write shown, is Low.
+- **Public depends on the actor.** Data shown to signed-in users is not Public to an anonymous actor: revealing it to them, even through an error, is a withheld field (Medium).
+- **Tokens that outlive their end.** A token still valid after logout, a reset or a removal rates from its row with "a secret the app does not hand out", not as a hardening gap.
+- **An open endpoint is the path.** A missing rate limit or lockout on an endpoint anyone can reach has its exploit path shown: Medium.
+- **Powers the top role already holds.** The top role reaching what it can already act on by design (an admin reading a token of an account it can impersonate) is Low.
 - **Granting is gaining.** Giving another account a higher role rates as gaining it, with the actor who gives it.
 - **Acting as another account.** Changing another account's login email or phone is acting as that account when the app's own reset flow sends to it. Cite the reset flow.
 - **Known identifiers.** An email address or username counts as a known identifier. Taking over any account by one is High, and Critical when the least-privileged actor can do it and an admin's identifier is shown in the app or the repo, or is guessable.

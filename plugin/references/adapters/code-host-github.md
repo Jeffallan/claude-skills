@@ -31,6 +31,16 @@ The body is the record of what the merge closes:
 - A neutral list (`- ENG-123: <title>`) for Jira, Linear and text tickets, with no closing words.
 - Blocked tickets listed under "Still open", so the merge never closes them.
 - PR-feedback fix tickets listed by local ID (`<spec-name>-fb<round>-<n>`), never as closing.
+- When `spec:complete` changed the system description, a checklist the owner ticks at PR review, one box per changed section with the source citation the architect gave, then the docs results:
+
+  ```markdown
+  ## System description
+
+  - [ ] 2. Components (`src/export/writer.py::write_rows`)
+  - [ ] 3. Data flow (`src/export/queue.py::enqueue`)
+
+  `rubric check --docs`: passed. `rubric current-state --check`: fresh.
+  ```
 
 ## Manual steps for other hosts
 

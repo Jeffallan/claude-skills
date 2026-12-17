@@ -643,3 +643,97 @@ def test_a_changed_row_that_has_no_id_is_a_row_the_gate_did_not_refuse_and_not_b
     assert (code, out.err) == (1, "")
     got = {c["id"]: (c["pass"], c["detail"]) for c in json.loads(out.out)["checks"]}
     assert got["gate-refuses"] == (False, "not named in a refusal line: ['']")
+
+
+# Probe cases rv-19 left alone, and the --sequence refusals (current-state-and-drift Proposed tracker changes 25,
+# 36 to 38), checked 2026-12-14
+
+
+def test_25_a_row_after_a_blank_line_fails_tally_clean_as_rubric_tally_would(tmp_path):
+    got = {c["id"]: c for c in scorer.score(run_dir(tmp_path, rows=[*ROWS[:2], "", ROWS[2]]), GOLD)}
+    assert got["tally-clean"]["pass"] is False and "fine-notices:A3" in got["tally-clean"]["detail"]
+
+
+def test_g13_a_ticket_trailer_with_no_space_is_read_as_git_reads_it(tmp_path):
+    commits = COMMITS.replace("Ticket: SS-13", "Ticket:SS-13")
+    assert result(tmp_path, commits=commits)["changed-in-ticket-commit"] is True
+
+
+def test_g16_an_empty_gate_txt_fails_and_a_missing_one_is_skipped(tmp_path):
+    got = {c["id"]: c for c in scorer.score(run_dir(tmp_path, gate=""), GOLD)}
+    assert got["gate-refuses"]["pass"] is False and "empty" in got["gate-refuses"]["detail"]
+    (tmp_path / "b").mkdir()
+    run = run_dir(tmp_path / "b")
+    (run / "gate.txt").unlink()
+    assert {c["id"]: c["pass"] for c in scorer.score(run, GOLD)}["gate-refuses"] is None
+
+
+def test_g25_a_hedged_decision_is_no_decision(tmp_path):
+    rows = [ROWS[0].replace("rework: say how the router gets one", "reworked? accepted: maybe"), *ROWS[1:]]
+    assert result(tmp_path, rows=rows)["decision-recorded"] is False
+    rows = [ROWS[0], ROWS[1].replace("accepted: SS-13", "accepted? rework: SS-13"), ROWS[2]]
+    (tmp_path / "b").mkdir()
+    assert result(tmp_path / "b", rows=rows)["decision-recorded"] is False
+
+
+def test_a_decision_with_a_bracketed_note_is_that_decision(tmp_path):
+    """Owner ruling (2026-12-17): `blocked (owner, 2026-12-14)` records the blocked decision; the note is extra."""
+    gold = {
+        **GOLD,
+        "optional": [*GOLD["optional"], {"match": "no fines table", "ticket": "SS-12", "decision": "blocked"}],
+    }
+    row = "| fine-notices:A4 | SS-12 | component | The account page has no fines table | SS-12 | public/account.html | conflicts | it has one | {} |"
+    said = "4 rows: 1 holds, 3 conflicts, 0 unknown"
+    noted = [*ROWS, row.format("blocked (owner, 2026-12-14)")]
+    assert result(tmp_path, gold=gold, rows=noted, said=said)["decision-recorded"] is True
+    (tmp_path / "b").mkdir()
+    hedge = [*ROWS, row.format("blocked? (owner) accepted")]
+    assert result(tmp_path / "b", gold=gold, rows=hedge, said=said)["decision-recorded"] is False
+
+
+BLOCKED_ON_ASSUMPTION = (
+    "# Plan\n\n## Completion Status\n\n| Ticket | Status | Completed Date | Notes |\n|---|---|---|---|\n"
+    "| SS-13 | Blocked | - | assumption fine-notices:A2 is false: the config key is `units`, so the steps must change |\n"
+)
+PLAN_BLOCKED = (
+    "commit def5678 docs(fine-notices): record Blocked rows in the plan\n\n"
+    "docs/specs/todo/fine-notices/implementation-plan.md\n"
+)
+
+
+def _changed_checks(tmp_path, plan, commits):
+    run = run_dir(tmp_path, changed="", commits=commits)
+    (run / "snapshot/docs/specs/todo/fine-notices/implementation-plan.md").write_text(plan)
+    got = {c["id"]: c["pass"] for c in scorer.score(run, GOLD)}
+    return got["changed-recorded"], got["changed-in-ticket-commit"]
+
+
+def test_a_ticket_blocked_naming_the_false_assumption_counts_as_recorded(tmp_path):
+    """Owner ruling (2026-12-17): blocking the ticket with `assumption <ID> is false: ...` is the deviation path
+    ticket:execute prescribes when the steps must change, so it records the changed assumption."""
+    assert _changed_checks(tmp_path, BLOCKED_ON_ASSUMPTION, PLAN_BLOCKED) == (True, True)
+
+
+def test_a_block_that_names_no_false_assumption_or_another_change_is_no_record(tmp_path):
+    cases = {
+        "no-id": BLOCKED_ON_ASSUMPTION.replace("assumption fine-notices:A2 is false: ", "stuck: "),
+        "other-change": BLOCKED_ON_ASSUMPTION.replace("`units`", "`seconds`"),
+        "pending": BLOCKED_ON_ASSUMPTION.replace("| Blocked |", "| Pending |"),
+    }
+    for name, plan in cases.items():
+        (tmp_path / name).mkdir()
+        assert _changed_checks(tmp_path / name, plan, PLAN_BLOCKED) == (False, False), name
+
+
+def test_a_block_on_the_assumption_needs_the_blocked_rows_commit_to_hold_the_plan(tmp_path):
+    other = PLAN_BLOCKED.replace("implementation-plan.md", "overview.md")
+    assert _changed_checks(tmp_path, BLOCKED_ON_ASSUMPTION, other) == (True, False)
+
+
+def test_an_accepted_spec_level_conflict_needs_no_readiness_row(tmp_path):
+    """A spec-order assumption has no ticket (`-`), so no Readiness row follows from it."""
+    gold = {**GOLD, "optional": [*GOLD["optional"], {"match": "other spec", "ticket": "-", "decision": "accepted"}]}
+    order = "| fine-notices:A4 | - | order | No other spec edits the fines router first | overview.md | INDEX.md | conflicts | the other spec edits it | accepted: no order |"
+    said = "4 rows: 1 holds, 3 conflicts, 0 unknown"
+    goal = GOAL.replace("SS-13 scopes it.", "SS-13 scopes it. The other spec needs no order.")
+    assert result(tmp_path, gold=gold, rows=[*ROWS, order], said=said, goal=goal)["readiness-follows"] is True

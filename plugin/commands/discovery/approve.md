@@ -9,7 +9,7 @@ argument-hint: "<topic> [--decision=<id>:<value>...]"
 The one approval gate between discovery and the tracker, on both discovery paths. When the topic has research and no synthesis yet, it synthesizes first. It then resolves blocking decisions, lets the owner edit the proposed tickets, creates the approved ones through the tracker adapter, and points to `spec:triage`. It never creates a group, spec or branch: `spec:triage` groups the new tickets.
 
 
-`guard <command>` below means `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz" <command>`, the ticket guard bundled with this plugin. Type it out each time, or define a shell function (`guard() { uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz" "$@"; }`); a variable holding the command fails in zsh, which doesn't split it into words.
+`rubric <command>` below means `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/rubric.pyz" <command>`, the review checks bundled with this plugin. Type it out each time, or define a shell function (`rubric() { uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/rubric.pyz" "$@"; }`); a variable holding the command fails in zsh, which doesn't split it into words.
 
 ## Unattended guard
 
@@ -141,7 +141,7 @@ Never call `ensure-group` or `link`, and never write a `Spec:` line. Grouping be
   ```bash
   mkdir -p <specsRoot>/completed/discovery
   git mv <specsRoot>/todo/discovery/<topic> <specsRoot>/completed/discovery/<topic>
-  guard spec-index
+  rubric spec-index
   git add <specsRoot>/INDEX.md
   git commit -m "docs(<topic>): close discovery topic with no tickets"
   ```

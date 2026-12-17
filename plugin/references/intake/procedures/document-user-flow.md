@@ -9,6 +9,8 @@ the routes and handlers prove. Never invent a screen, transition, or guard.**
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the accuracy audit and the goal-run behavior.
 
+Also read `${CLAUDE_PLUGIN_ROOT}/references/intake/observations.md`. Following "Observations first" in `rules.md`, write `docs/intake-observations/flows__user-flow.json` (the slug of the default output path) before any prose, never judge whether a behavior is a defect, and leave the Gotchas markers empty.
+
 ## When to use
 
 Run once during intake, after `intake:document-codebase`. Re-run when routes or navigation flows change (a rerun edits the existing
@@ -55,8 +57,7 @@ Per journey, produce a Mermaid `flowchart` of its routes and the transitions bet
 triggering action and label nodes with the real route path or handler. If access control is non-trivial, add one
 top-level flowchart for the routing/guard model.
 
-**MANDATORY CHECKPOINT: confirm scope before writing.** Present the routing technology, the list of journeys (each
-with its entry route), and the output path. Do not write the document until the user confirms. In a goal run, follow the checkpoint rule in `references/intake/rules.md`.
+**Scope note.** Put the routing technology, the list of journeys (each with its entry route), and the output path in your report's `Checklist note:` as the item's scope, then write without stopping, attended or not.
 
 ### Phase 4: Write
 Write the document at the output path using the template below.
@@ -67,6 +68,7 @@ Re-verify every claim against the code: route paths, the action that triggers ea
 invoked, the navigation call used (push vs replace vs redirect vs back), and every guard condition. Ground each step
 and edge label in a real route or call site. Confirm each Mermaid diagram parses. Fix or remove anything not provable
 from the code. Prefer "unknown / not wired" over a guess.
+Confirm every `path::symbol` the prose cites appears in an observation in this doc's observations file, and the Gotchas markers are still empty.
 
 ## Output template
 
@@ -108,8 +110,11 @@ flowchart TD
 ` ` `
 
 ## Gotchas for implementers
-<guard vs screen-level navigation, deterministic ids, one-shot vs live data, deep-link reachability, best-effort steps>
+<!-- gotchas:begin -->
+<!-- gotchas:end -->
 ```
+
+Leave the Gotchas markers empty: `rubric intake-file` writes the bullets from this doc's verdicts. Mark `"surprise": true` on each observation a reader of the code wouldn't expect, such as guard vs screen-level navigation, deterministic ids, one-shot vs live data, deep-link reachability, best-effort steps.
 
 ## Failure conditions
 
@@ -124,4 +129,4 @@ flowchart TD
 ## Output
 
 A single document at the output path, plus a short summary: journeys documented, routes covered, entry points
-(including deep links) mapped, and any dead-ends, orphaned routes, or unknowns surfaced for follow-up.
+(including deep links) mapped, the observation count and slug, and any dead-ends, orphaned routes, or unknowns surfaced for follow-up.

@@ -8,6 +8,8 @@ only what the code proves. Never invent a field, constraint, or relationship.**
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/access-control.md` before the first phase. The first two set the output layout, the findings tracker, the checkpoint, the accuracy audit and the goal-run behavior. The third names what this command owns for the access matrix ("Who owns what"): the `Flags` column of each entity table.
 
+Also read `${CLAUDE_PLUGIN_ROOT}/references/intake/observations.md`. Following "Observations first" in `rules.md`, write `docs/intake-observations/architecture__data-model.json` (the slug of the default output path) before any prose, never judge whether a behavior is a defect, and leave the Gotchas markers empty.
+
 ## When to use
 
 Run once during intake, after `intake:document-codebase`. Re-run when the schema changes (a rerun edits the existing document in place and keeps hand edits; see "Reruns" in `references/intake/rules.md`).
@@ -19,6 +21,11 @@ Run once during intake, after `intake:document-codebase`. Re-run when the schema
 - **The project's language/data skill** for the schema's type system: choose by stack, e.g. `fullstack-dev-skills:typescript-pro`,
   `fullstack-dev-skills:python-pro`, `fullstack-dev-skills:sql-pro`, `fullstack-dev-skills:postgres-pro`, `fullstack-dev-skills:django-expert`, the ORM's skill.
 - **`fullstack-dev-skills:architecture-designer`**: produce the entity-relationship diagram.
+
+
+## Security-relevant fields
+
+`intake:document-data-model` marks each field in the `Flags` column with any of: `state` (status enums, active or verified flags, soft-delete and expiry stamps), `owner` (owner and tenant keys), `privilege` (role, admin flag, permissions, plan or tier), `money` (amounts, balances, quantities, counts). The matrix's field-level cases and the transition search start from these.
 
 ## Workflow
 
@@ -71,8 +78,8 @@ flagged fields, and the output path. Do not write the document until the user co
 Write the document at the output path using the template below.
 
 Docs describe the schema neutrally. Where enforcement breaks an access invariant (`references/intake/access-control.md`,
-"Access invariants") or contradicts stated intent (a type, a comment, a test, another doc), append a finding to the
-tracker before writing the doc, and cite its id in the field's Notes. A flagged field that a write path accepts from
+"Access invariants") or contradicts stated intent (a type, a comment, a test, another doc), record it as an
+observation with the invariant or the intent in its `hint`, and cite its id in the field's Notes. A flagged field that a write path accepts from
 the caller with no check is such a case, and so is a constraint the type promises but the store never enforces.
 
 ### Phase 7: Accuracy audit (required; the output is agent-facing)
@@ -81,6 +88,7 @@ Re-verify every claim against the code: field names and types, enforced constrai
 cascade behavior, and every flag (search the models again for state, ownership, privilege and money fields left
 unflagged). Ground any example in a real call site. Fix or remove anything not provable from the code.
 Prefer "unknown / not enforced" over a guess.
+Confirm every `path::symbol` the prose cites appears in an observation in this doc's observations file, and the Gotchas markers are still empty.
 
 ## Output template
 
@@ -111,7 +119,7 @@ erDiagram
 <purpose; what writes it; one-line access pointer to the authorization doc>
 | Field | Type | Constraint | Flags | Notes |
 |---|---|---|---|---|
-| <name> | <type> | <enforced constraint> | <state / owner / privilege / money, or blank> | <who writes it; finding id> |
+| <name> | <type> | <enforced constraint> | <state / owner / privilege / money, or blank> | <who writes it; observation id> |
 
 ## Enumerations
 <type -> allowed values; where defined and where re-validated>
@@ -120,8 +128,11 @@ erDiagram
 <FKs, cardinality, cascade behavior, uniqueness, denormalized fields + canonical source>
 
 ## Gotchas for implementers
-<query patterns, server-only/internal stores, sync requirements, async side effects>
+<!-- gotchas:begin -->
+<!-- gotchas:end -->
 ```
+
+Leave the Gotchas markers empty: `rubric intake-file` writes the bullets from this doc's verdicts. Mark `"surprise": true` on each observation a reader of the code wouldn't expect, such as query patterns, server-only/internal stores, sync requirements, async side effects.
 
 ## Failure conditions
 
@@ -132,4 +143,4 @@ erDiagram
 ## Output
 
 A single document at the output path, plus a short summary: entities documented, relationships captured, flagged
-fields by flag, finding ids raised, and any discrepancies or unknowns surfaced for follow-up.
+fields by flag, the observation count and slug, and any discrepancies or unknowns surfaced for follow-up.

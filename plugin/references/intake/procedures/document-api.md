@@ -10,6 +10,8 @@ Never invent a route, parameter, status code, or side effect.**
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/access-control.md` before the first phase. The first two set the output layout, the findings tracker, the checkpoint, the accuracy audit and the goal-run behavior. The third defines the operation inventory this command owns ("Operation inventory"): the `## Operations` table every later access-control doc and test cites by id.
 
+Also read `${CLAUDE_PLUGIN_ROOT}/references/intake/observations.md`. Following "Observations first" in `rules.md`, write `docs/intake-observations/architecture__api-reference.json` (the slug of the default output path) before any prose, never judge whether a behavior is a defect, and leave the Gotchas markers empty.
+
 ## When to use
 
 Run once during intake, after `intake:document-codebase`. Re-run when the API surface changes (a rerun edits the existing document in place and keeps hand edits; see "Reruns" in `references/intake/rules.md`).
@@ -24,6 +26,28 @@ Run once during intake, after `intake:document-codebase`. Re-run when the API su
   flag operations that run with elevated privilege or no caller check.
 - **The project's backend skill** for the runtime in use, chosen by stack, e.g. `fullstack-dev-skills:fastapi-expert`,
   `fullstack-dev-skills:nestjs-expert`, `fullstack-dev-skills:golang-pro`, `fullstack-dev-skills:java-architect`, `fullstack-dev-skills:rails-expert`, `fullstack-dev-skills:graphql-architect`.
+
+
+## Operation inventory
+
+`intake:document-api` lists every operation the running application exposes, taken from the framework's resolved route table (the router's own listing command, a URL resolver dump, the OpenAPI schema the framework generates), never only from the routes the app's code declares. Libraries mount routes the app never wrote: an auth library's account endpoints, an admin site, a health or debug endpoint, a GraphQL endpoint, an older API version still mounted.
+
+```markdown
+## Operations
+
+Route listing: `<command>` (<N> routes at <short sha>).
+
+| Id | Method | Path | Source | Handler | Authentication | Permission (resolved) |
+|----|--------|------|--------|---------|----------------|------------------------|
+| OP-001 | POST | /api/v1/auth/token/login/ | library: <name> | `path::symbol` | none | AllowAny (library default) |
+```
+
+- One row per method and path. Non-CRUD operations (custom actions, account endpoints, exports, bulk, webhooks, sockets) are rows like any other. An operation with no HTTP method puts its kind in `Method` (`QUERY`, `MUTATION`, `RPC`, `EVENT`, `JOB`) and its name or binding in `Path`; the matrix covers it like any row.
+- `Source` is `app`, `library: <name>` or `framework`.
+- `Permission (resolved)` is what actually runs, with the setting or default that produced it. A library default the project never set is written as such: "(library default)".
+- Ids are stable: a rerun keeps existing ids and appends new ones. A route that disappears keeps its row, marked `removed` in its `Permission` cell, so citations still resolve; removed rows leave the counts and the matrix. Other docs and tests cite operations by id.
+- A later command that finds an operation the inventory lacks (a state writer reachable through an unlisted route) adds the row to `api-reference.md` in its own commit (`rules.md`, "Output layout").
+- The checklist note records the listing command and its count, so the eval can compare the inventory with the route table.
 
 ## Workflow
 
@@ -88,7 +112,7 @@ exposed by mistake. In a goal run, follow the checkpoint rule in `references/int
 Write the document at the output path using the template below. Lead with the `## Operations` inventory, then one
 detail entry per operation. Cite each handler as `path::symbol` so the doc stays verifiable.
 
-The inventory follows "Operation inventory" in `references/intake/access-control.md`:
+The inventory follows "Operation inventory" above:
 
 - One row per method and path, library and framework routes included. Non-CRUD operations (custom actions,
   account endpoints, exports, bulk, webhooks, sockets) are rows like any other. A non-HTTP operation gets a row
@@ -101,8 +125,8 @@ The inventory follows "Operation inventory" in `references/intake/access-control
 
 Docs describe what the code does, neutrally. Where the resolved permission breaks an access invariant
 (`references/intake/access-control.md`, "Access invariants") or contradicts stated intent (a comment, a test,
-another doc, a setting the project chose), append a finding to the tracker before writing the doc, and cite its id
-in the detail entry. A library default nobody chose that lets anonymous callers change state is such a case:
+another doc, a setting the project chose), record it as an observation with the invariant or the intent in its
+`hint`, and cite its id in the detail entry. A library default nobody chose that lets anonymous callers change state is such a case:
 "the library does it by default" is not evidence of intent.
 
 ### Phase 5: Accuracy audit (required; the output is agent-facing)
@@ -114,6 +138,7 @@ difference is fixed before committing, or explained in the `## Accuracy audit` s
 (a route the listing collapses, an event handler the router never lists). Ground any example request/response in a real
 handler. Fix or remove anything not provable from the code. Prefer "unknown / not enforced" over a guess, and
 flag any operation whose contract the code leaves ambiguous.
+Confirm every `path::symbol` the prose cites appears in an observation in this doc's observations file, and the Gotchas markers are still empty.
 
 ## Output template
 
@@ -163,12 +188,14 @@ Route listing: `<command>` (<N> routes at <short sha>).
 - **Returns:** <success shape + status/code>
 - **Side effects:** <data writes, cascades, files, outbound calls, emitted events>
 - **Errors:** <each error: status/type, condition, surfaced vs swallowed>
-- **Auth:** <resolved authentication and permission with their source; elevated runtime privilege; link the authorization doc; finding ids>
+- **Auth:** <resolved authentication and permission with their source; elevated runtime privilege; link the authorization doc; observation ids>
 
 ## Gotchas for implementers
-<async side effects, fail-open vs fail-closed handlers, non-transactional multi-step writes, operations that
-run with elevated privilege, defined-but-unregistered or registered-but-dead handlers, path/shape mismatches>
+<!-- gotchas:begin -->
+<!-- gotchas:end -->
 ```
+
+Leave the Gotchas markers empty: `rubric intake-file` writes the bullets from this doc's verdicts. Mark `"surprise": true` on each observation a reader of the code wouldn't expect, such as async side effects, fail-open vs fail-closed handlers, non-transactional multi-step writes, operations that run with elevated privilege, defined-but-unregistered or registered-but-dead handlers, path/shape mismatches.
 
 ## Failure conditions
 
@@ -184,5 +211,5 @@ run with elevated privilege, defined-but-unregistered or registered-but-dead han
 ## Output
 
 A single document at the output path, plus a short summary: the listing command and its count, operations
-documented (by style and source), new and removed ids on a rerun, shared constants captured, finding ids raised,
+documented (by style and source), new and removed ids on a rerun, shared constants captured, the observation count and slug,
 and any discrepancies, dead handlers, or unknowns surfaced for follow-up.

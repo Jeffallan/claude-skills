@@ -14,7 +14,11 @@ configuration tests in `access-control.md` ("Who owns what"). Read `docs/securit
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/access-control.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the run-and-verify phase, the goal-run behavior, and the operation inventory, invariants, access matrix, tokens and settings tables this command tests against.
 
-**In a parallel batch** ("Parallel testing writers" in the `intake` command, which runs this procedure beside the other two testing procedures): never edit `docs/intake-findings.md`. Give each new finding a provisional id from the range your brief names, run only your own test files, and report every tracker change under `Tracker edits:` in your item report (`references/intake/rules.md`, "The item report"). The command assigns the real ids in checklist order and applies the edits. Everything else in this procedure applies as written.
+**In a parallel batch** ("Parallel testing writers" in the `intake` command, which runs this procedure beside the other three testing procedures): run only your own test files. Start the evidence scanners (dependency audit, secrets scanner, config scanner) in the background (Bash `run_in_background`) at the batch's start, before Phase 1, and let Phase 4 read their output. Never edit `docs/intake-findings.md`: `rubric intake-file` files what the adjudicators rule (`references/intake/observations.md`). The brief's `Routed defects:` lines name the defects routed to this item, each with its `F-NNN` and its verdict's `test_needed`. For each, write the characterization test and the intended-behaviour test `references/intake/findings.md` asks for, named by its `F-NNN`, and record one result per routed id in `docs/intake-observations/results/testing-owasp.json` (`confirms`, `contradicts` or `blocked`, as observations.md's "Results" says). When a test you write shows any observation's behaviour differs from its verdict, even one not routed to you (a passing characterization test that calls code judged dead), add a `contradicts` result for that id. Record each behaviour you meet that no routed id covers as an observation in `docs/intake-observations/testing-owasp.json`, pinned by a characterization test its `evidence` names, and leave judging it to the adjudicator. A security observation's payloads, requests and credentials go only in a `Restricted:` block (the command writes it to `docs/intake-findings-restricted.md`) of your item report, keyed by the observation id, never in the observations file, a test comment or the tracker (`findings.md`, "Security detail stays out of git"). Everything else in this procedure applies as written.
+
+**Before you report.** `check:tests-and-findings` sends the whole batch back for slips you can see yourself, so check them first: every skip or expected-fail marker names its finding id; every test a `Tests:` line or a result cites is named as the runner prints it (the expanded title of an `it.each` or parametrized test, never the template); every access-matrix row that pins a defect carries its id. A test title never holds a number in parentheses, `(1)`: the tracker reads it as an issue number and splits the `Tests:` line there. When you meet a new behaviour that looks wrong, record its observation and write its characterization test in the same pass, so it needs no second round once it is judged.
+
+**Claimed controls.** For each control a doc or an observation says the code enforces (the current password asked before an email change, a rate limit, a role check on a write), write a test that tries the action without meeting it. When the action gets through, record a `contradicts` result for the observation that states the control, or a new observation pinned by that test when none states it, and leave judging it to the adjudicator.
 
 ## When to use
 
@@ -68,13 +72,13 @@ technique that has a surface, and give each one a coverage-map row.
 - **A03:2025 Software Supply Chain Failures.** Command evidence: the stack's dependency audit (for example
   `npm audit`, `pip-audit`, `bundle audit`, `govulncheck`, `osv-scanner`) over every lockfile, with its output;
   lockfiles present and committed; CI actions, base images and install scripts pinned (no unpinned third-party
-  action, no script piped from the network into a shell). A vulnerable or end-of-life dependency is a finding with a
-  `none: ...; evidence:` line. Rate an advisory by the reach this app shows, never by the advisory's own score
-  (`severity.md`, "Over-rating guards"): search the code for the function, option or input the advisory names.
-  With no exposure path shown in this app, the finding is Low, however the advisory rates itself. Its `What:` line gives the
-  advisory id, the advisory's own severity and what you searched, and its Recommendation names the fixed version
-  without installing it. When the code does reach the vulnerable path, cite the call site and rate what it lets
-  someone do here, by the same table.
+  action, no script piped from the network into a shell). A vulnerable or end-of-life dependency is an observation
+  whose evidence is the audit command. Record the reach this app shows, never the advisory's own score: search the
+  code for the function, option or input the advisory names, and put the search and its result in the evidence.
+  With no exposure path shown in this app, the finding is Low, however the advisory rates itself, and the
+  adjudicator rates it so. Its `does` gives the advisory id, the advisory's own severity and the fixed version,
+  without installing it. When the code does reach the vulnerable path, its `where` is the call site and its `reach`
+  says who gets there.
 - **A04:2025 Cryptographic Failures.** Command evidence plus tests:
   - the secrets scan over the full git history (see "Outside the request path");
   - the password hasher and its parameters under the deployed settings; a test that a stored password is hashed
@@ -135,7 +139,8 @@ These surfaces never appear in the route table, so the inventory misses them. Wo
 command whose output is the evidence, and give each a coverage-map row under the category it belongs to:
 
 - [ ] **Secrets in git history** (A04): a secrets scanner over every commit, not only HEAD (for example
-  `gitleaks detect --log-opts="--all"`, `trufflehog git file://.`). A secret removed from HEAD but present in history
+  `gitleaks git --log-opts="--all" --redact --report-path "$TMPDIR/gitleaks.json"`, `trufflehog git file://.`), its
+  report outside the repo and redacted. A secret removed from HEAD but present in history
   is still a finding: it needs rotating.
 - [ ] **Seed data, fixtures and migrations** (A02, A04): default or demo accounts with known passwords, privileged
   accounts a data migration creates, real personal data. Evidence: the grep or listing command.
@@ -160,7 +165,7 @@ Per applicable category, design tests that attempt the abuse and assert the outc
 correctly, assert the defense holds. Where it does not, the test characterizes the current (weak) behavior and is
 paired with an intended-fix test (see below). Use `fullstack-dev-skills:the-fool` to widen coverage before writing.
 Before any request-sending test, confirm the harness guard from `intake:testing-setup` is in place
-(`access-control.md`, "Safety of the run").
+("Safety of the run" in its procedure).
 
 **MANDATORY CHECKPOINT: confirm scope before writing.** Present the draft coverage map (category, surface,
 technique, planned status), the N/A reasons, the evidence commands, which tests characterize known weaknesses, and
@@ -174,17 +179,19 @@ payloads realistic and minimal. After every write a probe attempts, re-read the 
 evidence command and keep the exact command line, so the CI gate can run it again.
 
 ### Phase 4: Run and verify (required)
-Run the suite and capture fresh output. A passing security test must pass because the defense worked, not because
-an unrelated error was raised, so assert the specific outcome. Keep the type-checker clean. Re-run each evidence
-command and record its exit status and the count it reports.
+Run your own tests after your last edit (`references/intake/rules.md`, "Suite runs"). A passing security test must pass because the defense worked, not because
+an unrelated error was raised, so assert the specific outcome. Keep the type-checker clean. Rerun an evidence
+scanner only when a lockfile or config file changed since its first run; otherwise quote that run's exit status and
+the count it reports.
 
 ### Handling known weaknesses
-When a category exposes a real weakness, write a passing test that **characterizes current behavior** plus a
-skipped or expected-fail test asserting the **hardened** behavior, both cross-referencing the tracked finding id.
-A weakness only a command can show (a vulnerable dependency, a secret in history, a deploy setting) gets a finding
-whose `Tests:` line reads `none: <why>; evidence: <command>` (`findings.md`, "Every finding has evidence").
-Every finding this procedure raises is a security finding: its payloads, requests, credentials and exploit steps go
-only in `docs/intake-findings-restricted.md`, never in the tracker or a test comment (`findings.md`, "Security detail stays out of git").
+When a category exposes a weakness routed to this item, write a passing test that **characterizes current
+behavior** plus a skipped or expected-fail test asserting the **hardened** behavior, both cross-referencing the
+finding id. A weakness with no routed id gets the characterization test and an observation. A weakness only a
+command can show (a vulnerable dependency, a secret in history, a deploy setting) is an observation whose evidence
+is the command; its defect verdict carries an `evidence` `test_needed` (`observations.md`, "Verdict").
+Every weakness this procedure meets is a security matter: its payloads, requests, credentials and exploit steps go
+only in a `Restricted:` block of your item report, never in the observations file, the tracker or a test comment (`findings.md`, "Security detail stays out of git").
 The suite stays green while the gap stays visible. This is a documentation-and-regression task, not a remediation
 task; do not fix the code here.
 

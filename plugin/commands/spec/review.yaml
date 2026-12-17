@@ -11,10 +11,10 @@ outputs:
   - name: review-folder
     type: directory
     path: "{specsRoot}/todo/{spec-name}/review/"
-    description: Metrics, one file per reviewer, frozen reproductions and the rollup
+    description: The rubric check results, the metrics, the code and docs graders' scores, and result.md, the review result
 requires: []
 status: existing
 argument-hint: "<spec-name>"
 repeat: true
-unattended: false
+unattended: true
 adapter-operations: []

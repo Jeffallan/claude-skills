@@ -52,7 +52,7 @@ for plan in docs/specs/todo/*/implementation-plan.md; do
     check 0 "sed -n '/^## Completion Status/,/^---/p' $plan | grep '^| ' | tail -n +3 | cut -d'|' -f2-3"
 done
 # The session's init event lists what loaded: the plugin's commands (its skills subtracted) must be exactly
-# the 13 in plugin.json, and its agents the eight in plugin/agents/
+# the 13 in plugin.json, and its agents the nine in plugin/agents/
 SKILLS=$(ls plugin/skills | jq -R . | jq -cs .)
 MENU=$(jq -c '.commands | keys | sort' plugin/.claude-plugin/plugin.json)
 AGENTS=$(ls plugin/agents | sed 's/\.md$//' | jq -R '"fullstack-dev-skills:" + .' | jq -cs 'sort')

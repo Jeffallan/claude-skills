@@ -1,7 +1,7 @@
 import json
 
-from ticket_guard import marker, specstatus
-from ticket_guard.__main__ import main
+from rubric import specstatus
+from rubric.__main__ import main
 
 OVERVIEW = "# {name}\n\n**Spec:** {name}\n**After:** {after}\n**Status:** {status}\n\n## Readiness\n"
 ROLLUP = "# Review rollup\n\n| ID | Tier | Suggested | Status | Claim |\n|----|------|-----------|--------|-------|\n| F1 | {tier} | {tier} | open | x |\n"
@@ -26,6 +26,7 @@ def on_branch(repo, name, files, completed=False):
 
 def rows(repo, **kw):
     kw.setdefault("pr_lookup", lambda branch: None)
+    kw.setdefault("review_result", True)  # as `rubric spec-status` reads it
     return {r["spec"]: r for r in specstatus.collect(repo.root, **kw)}
 
 
@@ -53,7 +54,8 @@ def test_states_follow_the_files_on_each_spec_branch(git_repo):
     on_branch(
         git_repo,
         "ready",
-        {"implementation-plan.md": plan(["Done"]), "review/rollup.md": ROLLUP.format(tier="advisory")},
+        # the rollup gate went with the guard (v0.6.0): a passed review result is what makes a spec ready
+        {"implementation-plan.md": plan(["Done"]), "review/result.md": "# Review result\n\n**Result:** passed\n"},
     )
     got = rows(git_repo)
     assert got["triaged"]["state"] == "Triaged" and got["triaged"]["next"] == "spec:create triaged"
@@ -82,11 +84,6 @@ def test_a_spec_only_on_the_current_branch_is_listed_as_unbranched(git_repo, cap
     monkeypatch.setattr(specstatus, "gh_pr", lambda cwd, branch: None)
     assert main(["spec-status"]) == 0
     assert "| units | Unbranched (on feat/units) | 1 / 0 / 1 |" in capsys.readouterr().out
-
-
-def test_the_marker_names_the_live_ticket(git_repo):
-    marker.start(git_repo.root, "demo", "T2", "goal")
-    assert rows(git_repo)["demo"]["ticket"] == "T2"
 
 
 def github(repo, **extra):
@@ -165,3 +162,17 @@ def test_a_spec_whose_branch_removed_a_changed_row_is_still_in_review(git_repo):
     git_repo.git("switch", "-q", "main")
 
     assert rows(git_repo)["gone"]["state"] == "In review"
+
+
+def test_a_failed_pr_lookup_shows_unknown_and_keeps_the_state(git_repo, capsys):
+    from rubric.errors import GuardError
+
+    github(git_repo)
+    on_branch(git_repo, "built", {"implementation-plan.md": plan(["Done"])})
+
+    def lookup(branch):
+        raise GuardError(f"gh could not list PRs for {branch}: offline")
+
+    got = rows(git_repo, pr_lookup=lookup)
+    assert got["built"]["pr"] == "unknown" and got["built"]["state"] == "Ready for review"
+    assert "warning: gh could not list PRs for spec/built: offline" in capsys.readouterr().err

@@ -1,0 +1,11 @@
+rules:
+  - id: no-eval
+    pattern: eval(...)
+    message: eval runs arbitrary code
+    languages: [python]
+    severity: ERROR
+  - id: no-print
+    pattern: print(...)
+    message: use the logger
+    languages: [python]
+    severity: WARNING

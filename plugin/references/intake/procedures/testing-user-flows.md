@@ -15,9 +15,15 @@ what the UI hides, and what the UI offers changes server state. Read `docs/flows
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/access-control.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the run-and-verify phase, the goal-run behavior, and the operation inventory, principals and invariants the parity and negative cases use.
 
+**In a parallel batch** ("Parallel testing writers" in the `intake` command, which runs this procedure beside the other three testing procedures): run only your own flows. Never edit `docs/intake-findings.md`: `rubric intake-file` files what the adjudicators rule (`references/intake/observations.md`). The brief's `Routed defects:` lines name the defects routed to this item, each with its `F-NNN` and its verdict's `test_needed`. For each, write the characterization test and the intended-behaviour test `references/intake/findings.md` asks for, named by its `F-NNN`, and record one result per routed id in `docs/intake-observations/results/testing-user-flows.json` (`confirms`, `contradicts` or `blocked`, as observations.md's "Results" says). When a test you write shows any observation's behaviour differs from its verdict, even one not routed to you (a passing characterization test that calls code judged dead), add a `contradicts` result for that id. Record each behaviour you meet that no routed id covers as an observation in `docs/intake-observations/testing-user-flows.json`, pinned by a characterization test its `evidence` names, and leave judging it to the adjudicator. Everything else in this procedure applies as written.
+
+**Before you report.** `check:tests-and-findings` sends the whole batch back for slips you can see yourself, so check them first: every skip or expected-fail marker names its finding id; every test a `Tests:` line or a result cites is named as the runner prints it (the expanded title of an `it.each` or parametrized test, never the template); every access-matrix row that pins a defect carries its id. A test title never holds a number in parentheses, `(1)`: the tracker reads it as an issue number and splits the `Tests:` line there. When you meet a new behaviour that looks wrong, record its observation and write its characterization test in the same pass, so it needs no second round once it is judged.
+
 ## When to use
 
-Run during the capture-behavior step, after `intake:testing-setup` and (ideally) `intake:document-user-flow`.
+Run during the capture-behavior step, after `intake:testing-setup` and (ideally) `intake:document-user-flow`. The
+`intake` command runs it beside `intake:testing-features`, `intake:testing-authorization` and `intake:testing-owasp`
+in its parallel testing batch.
 Re-run when journeys or routes change. Idempotent for the tests it owns.
 
 ## Skills to load
@@ -77,16 +83,17 @@ fixtures and backed by the same backend. Use stable, role- or text-based selecto
 test to one journey.
 
 ### Phase 4: Run and verify (required)
-Run the backend flows under the integration backend and the UI flows against a running build; capture fresh output
-for each. A journey that cannot execute in this environment must be reported as not-yet-run with the blocker, not
+Run only your own flows: the backend flows under the integration backend and the UI flows against a running build,
+each after your last edit (`references/intake/rules.md`, "Suite runs"). A journey that cannot execute in this environment must be reported as not-yet-run with the blocker, not
 claimed as passing. Keep the type-checker clean.
 
 ### Handling known bugs
-When a journey's current end-state is a known bug (for example a cascade that leaves an orphan), characterize the
-current state with a passing assertion and pair it with a skipped or expected-fail assertion for the intended
+When a journey's current end-state is a routed defect (for example a cascade that leaves an orphan), characterize
+the current state with a passing assertion and pair it with a skipped or expected-fail assertion for the intended
 end-state, cross-referencing the finding id. A hidden operation the server accepts, an offered action that leaves
-server state unchanged, or a negative variant that succeeds is a finding naming the operation id, the principal and
-`INV-5` (or the invariant it breaks), unless the docs cite evidence of intent (`access-control.md`, "Access invariants"); pin it the same way.
+server state unchanged, or a negative variant that succeeds, with no routed id, is an observation naming the
+operation id, the principal and `INV-5` (or the invariant it breaks) in its `does`, and any evidence of intent the
+docs cite (`access-control.md`, "Access invariants") in its `intent`; pin its current state with a passing assertion.
 
 ## Output template
 

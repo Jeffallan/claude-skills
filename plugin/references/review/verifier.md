@@ -1,6 +1,6 @@
 # Verifier Brief
 
-How `spec:review` checks each reviewer finding before the owner sees it. Reviewers raise findings; a verifier decides whether each one is a real defect, blind to who raised it and why. Verdicts go to `guard rollup` (see `references/review/rollup.md`), and `guard gate` reads the result.
+How `spec:review` checks each reviewer finding before the owner sees it. Reviewers raise findings; a verifier decides whether each one is a real defect, blind to who raised it and why. Verdicts go into rows of the format in `references/review/rollup.md`.
 
 Each verifier runs as a fresh `fullstack-dev-skills:verifier` agent, started by `spec:review` with this brief and its packet. The agent writes only in its scratch worktree and never commits.
 
@@ -79,7 +79,7 @@ Use the reviewers' model or a stronger one, never a cheaper one. Rerun a verifie
 
 A reproduction counts only when it calls the project's real code, states its expected failure before running, and fails at `head_sha` with that signal. A failed reproduction gives `unresolved`, never `rejected`: rejection carries the higher bar because a wrong dismissal can ship the bug.
 
-The verifier records a `suggested` tier and never changes the tier. The gate uses the higher of the two.
+The verifier records a `suggested` tier and never changes the tier. The owner sees the higher of the two.
 
 ## Reproductions
 
@@ -97,12 +97,12 @@ The owner types each fix:
 
 | Type | RED step | Boundary checks |
 |------|----------|-----------------|
-| Behavior (`test`) | Its own failing test, `guard run red` | RED replay and tamper scan |
-| `test-gap` (the code is correct, a case is untested) | The new test, run with `guard run red --type stand-in` against the verifier's frozen mutant applied in a scratch worktree, never in the working tree | Tamper scan; RED replay is skipped, since the test passes at the start commit |
-| `stand-in` (docs or configuration) | `guard run red --type stand-in` with a check that fails before the change | Tamper scan |
-| Refactor (duplication, dead code, structure) | Stand-in: `guard run red --type refactor` with the full suite green before, test files unchanged by digest, and `guard metrics` showing the clone or dead code gone after | Tamper scan; RED replay is skipped |
+| Behavior (`test`) | Its own failing test, run directly | `rubric check`'s red replay |
+| `test-gap` (the code is correct, a case is untested) | The new test, run against the verifier's frozen mutant applied in a scratch worktree, never in the working tree | The red replay is skipped, since the test passes at the start commit |
+| `stand-in` (docs or configuration) | A check that fails before the change | `rubric check` |
+| Refactor (duplication, dead code, structure) | The full suite green before, test files unchanged, and `rubric metrics` showing the clone or dead code gone after | The red replay is skipped |
 
-A refactor ticket's proof needs the tool that measures its target: `jscpd` for duplication, `vulture` or `knip` for dead code, `lizard` for complexity. When `guard metrics <spec-name> --json` lists that tool in `missing`, or exits 3 because no metric tool was installed at all, its check did not run and nothing can show the target gone. The ticket is refused (`spec:review` adds no such ticket) or blocked (`ticket:execute` blocks it with `metric unavailable: <tool> did not run`), never claimed proven.
+A refactor ticket's proof needs the tool that measures its target: `jscpd` for duplication, `vulture` or `knip` for dead code, `lizard` for complexity. When `rubric metrics <spec-name> --json` lists that tool in `missing`, or exits 3 because no metric tool was installed at all, its check did not run and nothing can show the target gone. The ticket is refused (`spec:review` adds no such ticket) or blocked (`ticket:execute` blocks it with `metric unavailable: <tool> did not run`), never claimed proven.
 
 Never mutate the working tree to get a RED. A mutation left in the source ends up in the ticket's commit, or in its saved patch when the ticket is blocked; the pilot hit this.
 
@@ -114,15 +114,14 @@ Never mutate the working tree to get a RED. A mutation left in the source ends u
 4. Search the spec diff for the same mistake elsewhere.
 5. Inspect changed lines plus direct callers and tests of changed symbols; anything new becomes a new row, verified by a different instance.
 6. Re-verify any rejected or unresolved row whose cited lines the fix changed.
-7. `guard rerun --spec <spec-name>` runs the `verify` commands at HEAD in a clean worktree. It needs no ticket marker and records under `<spec-name>-recheck`.
-8. Update each row's status (`fixed-verified` or `reopened`), say what wasn't rechecked, and rebuild the rollup.
+7. Update each row's status (`fixed-verified` or `reopened`) and say what wasn't rechecked.
 
 After three rounds on one finding, ask the owner to reconsider the approach.
 
 **Rounds per spec.** Count the recheck rounds that raised a new blocking row; a round that only raised warnings or advisories doesn't count. After the third such round, write no fix tickets. Show the owner the round history (each round's date, its new blocking rows and the fix tickets it produced), then ask, row by row or for all of them at once:
 
 - **Fix and continue:** one more fix round, as before.
-- **Accept:** the owner logs `guard decide <ID> wontfix --spec <spec-name>` with the accepted risk as the reason. The gate then passes on that row.
+- **Accept:** the owner logs `rubric decide <ID> wontfix --spec <spec-name>` with the accepted risk as the reason.
 - **Split off:** the same `wontfix` decision, with the reason naming the follow-up. Add a Proposed tracker changes entry to the plan for the follow-up work and list the row under the overview's Risks, so the accepted risk stays in the spec's own record. `spec:complete` files the entry once the owner approves it, and `spec:triage` groups it later.
 - **Rethink:** stop the rounds and review the approach for the code that keeps producing blocking rows before any new fix ticket.
 

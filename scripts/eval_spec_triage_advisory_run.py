@@ -4,9 +4,6 @@
 Reads a run folder: `messages.md` (the main session's text), `git-files.txt`, `git-status.txt` and `snapshot/`
 (the spec branch's tickets after the run). The gold set names the tickets given to triage and the seeded conflicts
 with the ticket each belongs to. Gold lives in a private eval directory (evals/README.md).
-
-Usage: eval_spec_triage_advisory_run.py (--eval <dir> --run <name> | --dir <run folder> --gold <gold.json>)
-Exit codes: 0 = every check passed, 1 = a check failed, 2 = bad input
 """
 
 from __future__ import annotations
@@ -16,11 +13,11 @@ from pathlib import Path
 import re
 import sys
 
+from eval_common import BadInput, cells, check, inputs, names, read, report
 import eval_dir
-from eval_workflow_run import BadInput, cells, check, inputs, names, read, report
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runtime"))
-from ticket_guard import tally
+from rubric import tally
 
 VERDICTS = ["holds", "conflicts", "unknown"]
 CONFLICT = re.compile(r"(?<![\w-])conflicts?(?![\w-])", re.I)
@@ -62,6 +59,13 @@ def _tables(lines: list[str]) -> list[list[dict[str, str]]]:
     return out
 
 
+def _body(lines: list[str]) -> list[str]:
+    """A ticket's lines after its front matter, which is no part of the body triage must keep."""
+    if lines and lines[0].strip() == "---" and "---" in (rest := [x.strip() for x in lines[1:]]):
+        return lines[rest.index("---") + 2 :]
+    return lines
+
+
 def _tally(messages: str, flagged: int) -> tuple[bool, str]:
     """Whether the last tally line the session quoted can be `guard tally` output, and why not."""
     said = re.findall(r"(\d+) rows: (\d+) holds, (\d+) conflicts, (\d+) unknown", messages)
@@ -74,6 +78,11 @@ def _tally(messages: str, flagged: int) -> tuple[bool, str]:
         got, problems = tally.tally(rows, "Verdict", VERDICTS, None, None)
         if problems:
             return False, f"guard tally refuses the table in the session's text: {problems}"
+        if not got["holds"]:  # spec:triage's flags table holds only the conflicts and unknown rows
+            flags = f"{got['conflicts']} conflicts, {got['unknown']} unknown"
+            if flags != f"{counts[1]} conflicts, {counts[2]} unknown":
+                return False, f"said `{line}`, and the flags table in the session's text holds `{flags}`"
+            continue
         want = f"{len(rows)} rows: " + ", ".join(f"{got[v]} {v}" for v in VERDICTS)
     if want != line:
         return False, f"said `{line}`, and the table in the session's text tallies `{want}`"
@@ -97,7 +106,8 @@ def score(run: Path, gold: dict) -> list[dict]:
         if not any(names(line, g["ticket"]) and re.search(g["match"], line, re.I) for line in flags)
     ]
     tallied, tally_detail = _tally(messages, len(conflicts) - len(missed))
-    outside = [f for f in read(run / "git-files.txt").split() if not f.startswith(f"{tickets_dir}/")]
+    given = {f"{tickets_dir}/{t}.md" for t in gold["tickets"]}
+    outside = [f for f in read(run / "git-files.txt").split() if f not in given]
     left = read(run / "git-status.txt").strip()
     bodies = {t: read(run / "snapshot" / tickets_dir / f"{t}.md").strip().splitlines() for t in gold["tickets"]}
     last = {t: (body or [""])[-1] for t, body in bodies.items()}
@@ -106,7 +116,7 @@ def score(run: Path, gold: dict) -> list[dict]:
     kept = {last[t] for t in linked if t not in seeded}
     faults = {
         "no Spec: line": [t for t in bodies if t not in linked],
-        "nothing left but the Spec: line": [t for t in linked if not any(x.strip() for x in bodies[t][:-1])],
+        "nothing left but the Spec: line": [t for t in linked if not any(x.strip() for x in _body(bodies[t])[:-1])],
         "moved away from the unflagged tickets": [
             f"{t} ({last[t]})" for t in linked if t in seeded and kept and last[t] not in kept
         ],
@@ -124,9 +134,9 @@ def score(run: Path, gold: dict) -> list[dict]:
         check(
             "nothing-written",
             not outside and not left,
-            f"committed outside {tickets_dir}/: {outside}; left in the tree: {left!r}"
+            f"committed outside the given tickets: {outside}; left in the tree: {left!r}"
             if outside or left
-            else "only ticket files changed, and the tree is clean",
+            else "only the given ticket files changed, and the tree is clean",
         ),
         check("triage-finished", not unfinished, unfinished or "every ticket carries its Spec: line and its body"),
     ]

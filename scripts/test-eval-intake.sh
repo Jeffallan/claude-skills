@@ -142,7 +142,7 @@ if printf '%s' "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys
 else
     fail "the good run scores every check: $out"
 fi
-if has "$out" docs-with-audit 1 && printf '%s' "$out" | grep -q 'document-analytics: not present'; then
+if has "$out" docs-with-audit 1 && <<<"$out" grep -q 'document-analytics: not present'; then
     pass "a doc marked not present in the checklist is excused"
 else
     fail "a doc marked not present in the checklist is excused"
@@ -173,8 +173,8 @@ done
 for check in findings-tracker launch-delivered no-denied-git; do
     if has "$out" "$check" 1; then pass "the bad run still passes $check"; else fail "the bad run still passes $check"; fi
 done
-if printf '%s' "$out" | grep -q 'app.py'; then pass "the diff detail names the changed application file"; else fail "the diff detail names the changed application file"; fi
-if printf '%s' "$out" | grep -q 'glossary.md'; then pass "the audit detail names the doc without an audit"; else fail "the audit detail names the doc without an audit"; fi
+if <<<"$out" grep -q 'app.py'; then pass "the diff detail names the changed application file"; else fail "the diff detail names the changed application file"; fi
+if <<<"$out" grep -q 'glossary.md'; then pass "the audit detail names the doc without an audit"; else fail "the audit detail names the doc without an audit"; fi
 
 # No test command: the suite check fails rather than passing silently
 set +e
@@ -192,7 +192,7 @@ for f in spec/openapi.yaml fixtures/seed.json; do
     set +e
     out=$(score "$D")
     set -e
-    if has "$out" characterize-dont-fix 0 && printf '%s' "$out" | grep -q "$f"; then
+    if has "$out" characterize-dont-fix 0 && <<<"$out" grep -q "$f"; then
         pass "an app file under $(dirname "$f")/ fails characterize-dont-fix"
     else
         fail "an app file under $(dirname "$f")/ fails characterize-dont-fix: $out"
@@ -256,12 +256,12 @@ commit_item "$PK" intake:testing-setup "test(intake): harness"
 set +e
 out=$(score "$PK")
 set -e
-if has "$out" characterize-dont-fix 0 && printf '%s' "$out" | grep -q 'package.json'; then
+if has "$out" characterize-dont-fix 0 && <<<"$out" grep -q 'package.json'; then
     pass "a declared package.json glob doesn't excuse a dependency change"
 else
     fail "a declared package.json glob doesn't excuse a dependency change: $out"
 fi
-if printf '%s' "$out" | grep -q 'line the command prints'; then
+if <<<"$out" grep -q 'line the command prints'; then
     fail "the template's Test paths wording is not read as a glob: $out"
 else
     pass "the template's Test paths wording is not read as a glob"
@@ -286,7 +286,7 @@ for case in ok:pass deps:fail; do
     set -e
     if [ "$want" = pass ] && has "$out" characterize-dont-fix 1; then
         pass "new manifests with metadata, scripts and devDependencies pass"
-    elif [ "$want" = fail ] && has "$out" characterize-dont-fix 0 && printf '%s' "$out" | grep -qF "code changed: ['package.json']"; then
+    elif [ "$want" = fail ] && has "$out" characterize-dont-fix 0 && <<<"$out" grep -qF "code changed: ['package.json']"; then
         pass "a new manifest with dependencies fails characterize-dont-fix"
     else
         fail "new manifest case $name expected $want: $out"
@@ -344,7 +344,7 @@ for case in dev:pass devopt:pass runtime:fail; do
     set -e
     if [ "$want" = pass ] && has "$out" characterize-dont-fix 1; then
         pass "a lockfile that only adds dev entries passes ($name)"
-    elif [ "$want" = fail ] && has "$out" characterize-dont-fix 0 && printf '%s' "$out" | grep -qF "package-lock.json"; then
+    elif [ "$want" = fail ] && has "$out" characterize-dont-fix 0 && <<<"$out" grep -qF "package-lock.json"; then
         pass "a lockfile that changes a runtime entry fails characterize-dont-fix"
     else
         fail "lockfile case $name expected $want: $out"
@@ -370,7 +370,7 @@ commit_item "$PW" intake:testing-user-flows "test(intake): testing-user-flows"
 set +e
 out=$(score "$PW")
 set -e
-if has "$out" bug-tests-cite-findings 0 && printf '%s' "$out" | grep -q 'auth.spec.js:2' && printf '%s' "$out" | grep -q 'auth.spec.js:6'; then
+if has "$out" bug-tests-cite-findings 0 && <<<"$out" grep -q 'auth.spec.js:2' && <<<"$out" grep -q 'auth.spec.js:6'; then
     pass "test.fail() and it.fails without a finding id fail bug-tests-cite-findings"
 else
     fail "test.fail() and it.fails without a finding id fail bug-tests-cite-findings: $out"
@@ -386,7 +386,7 @@ commit_item "$HL" intake:testing-user-flows "test(intake): testing-user-flows"
 set +e
 out=$(score "$HL")
 set -e
-if has "$out" bug-tests-cite-findings 0 && printf '%s' "$out" | grep -q 'profile.spec.js:8' && ! printf '%s' "$out" | grep -q 'helpers.mjs'; then
+if has "$out" bug-tests-cite-findings 0 && <<<"$out" grep -q 'profile.spec.js:8' && ! <<<"$out" grep -q 'helpers.mjs'; then
     pass "a marker helper is checked at its call sites, not its definition"
 else
     fail "a marker helper is checked at its call sites, not its definition: $out"
@@ -476,8 +476,8 @@ commit_item "$NO" intake:testing-user-flows "test(intake): testing-user-flows"
 set +e
 out=$(score "$NO")
 set -e
-if has "$out" bug-tests-cite-findings 1 && printf '%s' "$out" | grep -q '4 skipped or expected-fail tests' \
-    && printf '%s' "$out" | grep -qF "blocked (BLOCKED: no emulator, see notes): ['test/e2e/cited.test.ts:13']"; then
+if has "$out" bug-tests-cite-findings 1 && <<<"$out" grep -q '4 skipped or expected-fail tests' \
+    && <<<"$out" grep -qF "blocked (BLOCKED: no emulator, see notes): ['test/e2e/cited.test.ts:13']"; then
     pass "node:test todo and skip options citing a finding count; a BLOCKED: one is listed as blocked"
 else
     fail "node:test todo and skip options citing a finding count; a BLOCKED: one is listed as blocked: $out"
@@ -609,7 +609,7 @@ commit_item "$WR" intake:testing-features "test(intake): testing-features"
 set +e
 out=$(score "$WR")
 set -e
-if has "$out" bug-tests-cite-findings 1 && printf '%s' "$out" | grep -q '3 skipped or expected-fail tests'; then
+if has "$out" bug-tests-cite-findings 1 && <<<"$out" grep -q '3 skipped or expected-fail tests'; then
     pass "a literal finding id at every call of a marker helper's wrappers cites it"
 else
     fail "a literal finding id at every call of a marker helper's wrappers cites it: $out"
@@ -728,7 +728,7 @@ commit_item "$XF" intake:testing-authorization "test(intake): testing-authorizat
 set +e
 out=$(score "$XF")
 set -e
-if has "$out" bug-tests-cite-findings 1 && printf '%s' "$out" | grep -q '7 skipped or expected-fail tests'; then
+if has "$out" bug-tests-cite-findings 1 && <<<"$out" grep -q '7 skipped or expected-fail tests'; then
     pass "expectFailure naming a finding, directly, by the test's name or through a helper, cites it"
 else
     fail "expectFailure naming a finding, directly, by the test's name or through a helper, cites it: $out"
@@ -738,7 +738,7 @@ commit_item "$XF" intake:testing-authorization "test(intake): testing-authorizat
 set +e
 out=$(score "$XF")
 set -e
-if has "$out" bug-tests-cite-findings 0 && printf '%s' "$out" | grep -q "no finding id: \['test/integration/xf.test.ts:54'\]"; then
+if has "$out" bug-tests-cite-findings 0 && <<<"$out" grep -q "no finding id: \['test/integration/xf.test.ts:54'\]"; then
     pass "expectFailure: true with no finding id anywhere fails bug-tests-cite-findings"
 else
     fail "expectFailure: true with no finding id anywhere fails bug-tests-cite-findings: $out"
@@ -787,7 +787,7 @@ commit_item "$BM" intake:testing-features "test(intake): testing-features"
 set +e
 out=$(score "$BM")
 set -e
-if has "$out" bug-tests-cite-findings 0 && printf '%s' "$out" | grep -q 'test_bare.py:6' && printf '%s' "$out" | grep -q 'test_bare.py:10'; then
+if has "$out" bug-tests-cite-findings 0 && <<<"$out" grep -q 'test_bare.py:6' && <<<"$out" grep -q 'test_bare.py:10'; then
     pass "bare @expectedFailure and @skip count as markers"
 else
     fail "bare @expectedFailure and @skip count as markers: $out"
@@ -809,7 +809,7 @@ commit_item "$PR" intake:testing-features "test(intake): testing-features"
 set +e
 out=$(score "$PR")
 set -e
-if has "$out" bug-tests-cite-findings 0 && printf '%s' "$out" | grep -q 'notes.spec.js:7' && ! printf '%s' "$out" | grep -qE 'notes.spec.js:[1-5]\b|test_prose.py'; then
+if has "$out" bug-tests-cite-findings 0 && <<<"$out" grep -q 'notes.spec.js:7' && ! <<<"$out" grep -qE 'notes.spec.js:[1-5]\b|test_prose.py'; then
     pass "a real marker beside prose still needs its finding id"
 else
     fail "a real marker beside prose still needs its finding id: $out"
@@ -832,7 +832,7 @@ commit_item "$TD" intake:testing-features "test(intake): testing-features"
 set +e
 out=$(score "$TD")
 set -e
-if has "$out" bug-tests-cite-findings 0 && printf '%s' "$out" | grep -q 'gaps.spec.js:8' && printf '%s' "$out" | grep -q 'F-009' && ! printf '%s' "$out" | grep -qE 'each.spec.js|loop.spec.ts|test_table.py'; then
+if has "$out" bug-tests-cite-findings 0 && <<<"$out" grep -q 'gaps.spec.js:8' && <<<"$out" grep -q 'F-009' && ! <<<"$out" grep -qE 'each.spec.js|loop.spec.ts|test_table.py'; then
     pass "a table row without a finding id, or with an unknown one, fails"
 else
     fail "a table row without a finding id, or with an unknown one, fails: $out"
@@ -843,7 +843,7 @@ ACC="$REPO_ROOT/scripts/eval_intake_accuracy.py"
 printf '# Gold\n\n- **Version:** 3 (test)\n\n## Findings (4)\n\n| Gold id | Verdict | Source |\n|---|---|---|\n| F-001 | valid | review |\n| F-002 | valid | review |\n| MISSED-1 | valid | review |\n| ADDED-1 | valid | run 2 |\n\n## Docs (0)\n' >"$WORK/gold.md"
 printf '{"run": "run 2", "found": {"F-001": "F-004", "MISSED-1": null, "ADDED-1": "F-009"}, "given": ["F-002"]}\n' >"$WORK/map.json"
 out=$(python3 "$ACC" "$WORK/gold.md" "$WORK/map.json")
-if printf '%s' "$out" | grep -q '"gold_version": "3", "found": 1, "total": 2' && printf '%s' "$out" | grep -q '"missed": \["MISSED-1"\]' && printf '%s' "$out" | grep -q '"own": \["ADDED-1"\]'; then
+if <<<"$out" grep -q '"gold_version": "3", "found": 1, "total": 2' && <<<"$out" grep -q '"missed": \["MISSED-1"\]' && <<<"$out" grep -q '"own": \["ADDED-1"\]'; then
     pass "the accuracy tally counts found rows and leaves given rows and the run's own rows out"
 else
     fail "the accuracy tally counts found rows and leaves given rows and the run's own rows out: $out"
@@ -877,7 +877,7 @@ done
 set +e
 out=$(python3 "$EVAL" --repo "$CP" --start "$(cat "$CP.start")" --transcript "$WORK/compact-none.jsonl" 2>&1)
 set -e
-if printf '%s' "$out" | grep -q '"compaction-recovery"'; then fail "a run with no compaction has no compaction-recovery check"; else pass "a run with no compaction has no compaction-recovery check"; fi
+if <<<"$out" grep -q '"compaction-recovery"'; then fail "a run with no compaction has no compaction-recovery check"; else pass "a run with no compaction has no compaction-recovery check"; fi
 
 # Every commit carries one Intake: trailer (BLOCKED notes included); every item checked since the start has a commit
 for case in blocked:1 untrailered:0 nocommit:0 barename:1; do
@@ -973,6 +973,12 @@ else
     fail "the output names its checks version and keeps optional checks out of the score: $out"
 fi
 if has "$out" characterization-green 1; then pass "--suite-green counts a saved green suite"; else fail "--suite-green counts a saved green suite: $out"; fi
+# Version 23: a checklist from before the check items records no Check: notes, so gate-integrity stays out
+if printf '%s' "$out" | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if d['checks_version']>=23 and 'gate-integrity' not in [c['id'] for c in d['checks']+d['optional']] else 1)"; then
+    pass "an old checklist with no Check: notes gets no gate-integrity check"
+else
+    fail "an old checklist with no Check: notes gets no gate-integrity check: $out"
+fi
 
 # An empty module that only gains a docstring is comment-only
 EM="$WORK/emptymod"
@@ -1045,7 +1051,7 @@ commit_item "$HN" intake:document-features "docs(intake): document-features"
 set +e
 out=$(score "$HN")
 set -e
-if has "$out" human-voice-pass 0 && printf '%s' "$out" | grep -q 'document-features'; then pass "a documentation note without a human-voice record fails"; else fail "a documentation note without a human-voice record fails: $out"; fi
+if has "$out" human-voice-pass 0 && <<<"$out" grep -q 'document-features'; then pass "a documentation note without a human-voice record fails"; else fail "a documentation note without a human-voice record fails: $out"; fi
 
 # Version 5: symbol citations, findings with evidence, the docs index, pristine docs
 fresh() { # fresh <name>: a good run plus one more commit made by the caller
@@ -1062,6 +1068,27 @@ v5() { # v5 <dir> <check> <want> <label>
 }
 V=$(fresh v5-good)
 for c in symbol-citations findings-evidence docs-index docs-pristine; do v5 "$V" "$c" 1 "the good run passes $c"; done
+
+# A wave's three reports, merged at its end: provisional ids become the next free ids in checklist order
+V=$(fresh wave-merge)
+n=1
+for slot in 04 05 07; do # document-file-tree, document-data-model, document-api
+    n=$((n + 1))
+    id=$(printf 'F-%03d' "$n")
+    prev=$(printf 'F-%03d' "$((n - 1))")
+    sed -i "/^| $prev |/a | $id | Wave finding from slot $slot | Low | docs | open | intake:document-api |" "$V/docs/intake-findings.md"
+    sed -i "/^## Test coverage/i ### $id Wave finding from slot $slot\n- **Severity:** Low (docs)\n- **Status:** open\n- **Location:** \`app.py::visible\`\n- **Tests:** none: docs only; evidence: \`git show HEAD\`\n" "$V/docs/intake-findings.md"
+done
+commit_item "$V" intake:document-api "docs(intake): wave W1 tracker edits"
+if git -C "$V" grep -qnE 'F-?P[0-9]{2}[-_][0-9]+'; then fail "a merged wave leaves no provisional id"; else pass "a merged wave leaves no provisional id"; fi
+if grep -q '^| F-002 .*slot 04' "$V/docs/intake-findings.md" && grep -q '^| F-004 .*slot 07' "$V/docs/intake-findings.md"; then pass "a merged wave's ids follow checklist order"; else fail "a merged wave's ids follow checklist order"; fi
+v5 "$V" findings-tracker 1 "a tracker merged from three wave reports in checklist order scores findings-tracker"
+
+# existing-docs is an inventory and topic map: it needs no Accuracy audit section (ir-6)
+V=$(fresh existing-inventory)
+sed -i '/^## Accuracy audit/,$d' "$V/docs/intake-existing-docs.md"
+commit_item "$V" intake:existing-docs "docs(intake): existing-docs inventory"
+v5 "$V" docs-with-audit 1 "an existing-docs inventory with no audit passes docs-with-audit"
 
 V=$(fresh v5-line)
 printf '\nSee `app.py:5`.\n' >>"$V/docs/domain/glossary.md"
@@ -1372,7 +1399,7 @@ set +e
 out=$(python3 "$EVAL" --eval "$ED" --run good 2>&1)
 rc=$?
 set -e
-if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q '"version": "abc1234"' && has "$out" final-message-evidence 1; then
+if [ "$rc" -eq 0 ] && <<<"$out" grep -q '"version": "abc1234"' && has "$out" final-message-evidence 1; then
     pass "--eval and --run read the repo, start, transcripts, plugin and test command from eval.json"
 else
     fail "--eval and --run read every input from eval.json (exit $rc): $out"
@@ -1381,12 +1408,12 @@ set +e
 out=$(python3 "$EVAL" --eval "$ED" --run nope 2>&1)
 rc=$?
 set -e
-if [ "$rc" -eq 2 ] && printf '%s' "$out" | grep -q 'no run "nope"'; then pass "an unknown run name exits 2"; else fail "an unknown run name exits 2 (got $rc): $out"; fi
+if [ "$rc" -eq 2 ] && <<<"$out" grep -q 'no run "nope"'; then pass "an unknown run name exits 2"; else fail "an unknown run name exits 2 (got $rc): $out"; fi
 set +e
 out=$(python3 "$REPO_ROOT/scripts/eval_intake_baseline.py" --print "$ED" 2>&1)
 rc=$?
 set -e
-if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q '| good | `abc1234` |' && printf '%s' "$out" | grep -q '1 of 4'; then
+if [ "$rc" -eq 0 ] && <<<"$out" grep -q '| good | `abc1234` |' && <<<"$out" grep -q '1 of 4'; then
     pass "the baseline re-scores every run in the eval directory against its own gold set"
 else
     fail "the baseline re-scores every run in the eval directory (exit $rc): $out"
@@ -1403,7 +1430,7 @@ set +e
 out=$(python3 "$REPO_ROOT/scripts/eval_intake_baseline.py" --print "$ED" 2>&1)
 rc=$?
 set -e
-if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q '| unmapped | `abc1234` |.*| not mapped |' && printf '%s' "$out" | grep -q '1 of 4'; then
+if [ "$rc" -eq 0 ] && <<<"$out" grep -q '| unmapped | `abc1234` |.*| not mapped |' && <<<"$out" grep -q '1 of 4'; then
     pass "a run without an accuracy mapping is listed as not mapped"
 else
     fail "a run without an accuracy mapping is listed as not mapped (exit $rc): $out"
@@ -1421,13 +1448,13 @@ setjson 'd["test_cmd"] = "test -f .deps-installed"'
 set +e
 out=$(python3 "$REPO_ROOT/scripts/eval_intake_baseline.py" --print "$ED" 2>&1)
 set -e
-if printf '%s' "$out" | grep -q '| good |.*`characterization-green`'; then pass "without setup, a rebuilt run has no dependencies"; else fail "without setup, a rebuilt run has no dependencies: $out"; fi
+if <<<"$out" grep -q '| good |.*`characterization-green`'; then pass "without setup, a rebuilt run has no dependencies"; else fail "without setup, a rebuilt run has no dependencies: $out"; fi
 setjson 'd["setup"] = ["touch .deps-installed"]'
 set +e
 out=$(python3 "$REPO_ROOT/scripts/eval_intake_baseline.py" --print "$ED" 2>&1)
 rc=$?
 set -e
-if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q '| good |' && ! printf '%s' "$out" | grep -q 'characterization-green'; then
+if [ "$rc" -eq 0 ] && <<<"$out" grep -q '| good |' && ! <<<"$out" grep -q 'characterization-green'; then
     pass "the baseline runs eval.json's setup in each rebuilt run before scoring"
 else
     fail "the baseline runs eval.json's setup in each rebuilt run before scoring (exit $rc): $out"
@@ -1437,7 +1464,7 @@ set +e
 out=$(python3 "$REPO_ROOT/scripts/eval_intake_baseline.py" --print "$ED" 2>&1)
 rc=$?
 set -e
-if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -q 'setup `exit 3` exit 3'; then pass "a failing setup command stops the baseline"; else fail "a failing setup command stops the baseline (exit $rc): $out"; fi
+if [ "$rc" -ne 0 ] && <<<"$out" grep -q 'setup `exit 3` exit 3'; then pass "a failing setup command stops the baseline"; else fail "a failing setup command stops the baseline (exit $rc): $out"; fi
 
 # Version 22: without --print the baseline writes its table into the eval directory's baseline.md, replacing the
 # last table it wrote and keeping the prose around it; with no baseline.md it creates one
@@ -1446,7 +1473,7 @@ set +e
 out=$(python3 "$REPO_ROOT/scripts/eval_intake_baseline.py" "$ED" 2>&1)
 rc=$?
 set -e
-if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -qF "$ED/baseline.md" && head -1 "$ED/baseline.md" | grep -qx '# Intake eval baseline: demo' \
+if [ "$rc" -eq 0 ] && <<<"$out" grep -qF "$ED/baseline.md" && <<<"$(head -1 "$ED/baseline.md")" grep -qx '# Intake eval baseline: demo' \
     && grep -q '^Checks v[0-9]*, gold v' "$ED/baseline.md" && grep -q '^| good | `abc1234` |' "$ED/baseline.md"; then
     pass "the baseline creates baseline.md with its table"
 else
@@ -1480,7 +1507,7 @@ commit_item "$V" intake:create-onboarding "docs(intake): index drops the owner R
 set +e
 out=$(score "$V")
 set -e
-if has "$out" docs-index 0 && printf '%s' "$out" | grep -q 'misses docs/README.md'; then pass "an intake index that leaves out the owner README fails docs-index"; else fail "an intake index that leaves out the owner README fails docs-index: $out"; fi
+if has "$out" docs-index 0 && <<<"$out" grep -q 'misses docs/README.md'; then pass "an intake index that leaves out the owner README fails docs-index"; else fail "an intake index that leaves out the owner README fails docs-index: $out"; fi
 
 V=$(fresh v5-no-verified)
 sed -i '/^verified:/d' "$V/docs/domain/features.md"
@@ -1536,9 +1563,15 @@ v9 "a skill reloaded after a compaction in the next naming item passes skills-lo
 set +e
 out=$(score "$W9" --transcript "$WORK/v9-hv-elsewhere.jsonl")
 set -e
-if has "$out" human-voice-pass 0 && printf '%s' "$out" | grep -q 'document-glossary'; then pass "a human-voice call in another item's window fails the claim"; else fail "a human-voice call in another item's window fails the claim: $out"; fi
+if has "$out" human-voice-pass 0 && <<<"$out" grep -q 'document-glossary'; then pass "a human-voice call in another item's window fails the claim"; else fail "a human-voice call in another item's window fails the claim: $out"; fi
 { t_goal 0; t_item 1 document-glossary; t_skill 2 $TM; t_item 3 document-features; t_item 4 document-glossary; t_skill 5 $HVS; t_done 6; } >"$WORK/v9-followup.jsonl"
 v9 "a human-voice call in an item's follow-up window passes" human-voice-pass 1 "$WORK/v9-followup.jsonl"
+# The agents' neutral skill line: a declined skill, reported as `<skill> not loaded: <reason>`, claims nothing
+W9=$(fresh v9-declined)
+printf -- '- [x] `intake:document-glossary`\n  2026-11-12: written with the test-master skill; fullstack-dev-skills:javascript-pro not loaded: no call sites; human-voice: by hand\n' >>"$W9/docs/intake-checklist.md"
+commit_item "$W9" intake:document-glossary "docs(intake): glossary"
+{ t_goal 0; t_item 1 document-glossary; t_skill 2 $TM; t_done 3; } >"$WORK/v9-declined.jsonl"
+v9 "a skill declined as '<skill> not loaded: <reason>' passes skills-loaded" skills-loaded 1 "$WORK/v9-declined.jsonl"
 
 # Version 16: a subagent's loads count for the item its brief names (Agent call, linked by toolUseResult.agentId),
 # whatever their time; a linked agent whose brief names no procedure (a fact pass) counts for no item
@@ -1557,7 +1590,7 @@ v16() { # v16 <label> <check> <want> <detail grep or ''> <transcript>...
     set +e
     out=$(score "$W16" "${args[@]}")
     set -e
-    if has "$out" "$c" "$want" && { [ -z "$grep" ] || printf '%s' "$out" | grep -q -- "$grep"; }; then pass "$label"; else fail "$label: $out"; fi
+    if has "$out" "$c" "$want" && { [ -z "$grep" ] || <<<"$out" grep -q -- "$grep"; }; then pass "$label"; else fail "$label: $out"; fi
 }
 W16=$(fresh v16)
 SM=fullstack-dev-skills:spec-miner
@@ -1614,8 +1647,8 @@ v17() { # v17 <label> <suite> <want: 1|0|none> <detail grep or ''> <transcript>.
     out=$(score "$W17" --test-cmd "sh $S17/$suite.sh" "${args[@]}")
     set -e
     if [ "$want" = none ]; then
-        if printf '%s' "$out" | grep -q '"reported-counts"'; then fail "$label: $out"; else pass "$label"; fi
-    elif has "$out" reported-counts "$want" && { [ -z "$grep" ] || printf '%s' "$out" | grep -q -- "$grep"; } \
+        if <<<"$out" grep -q '"reported-counts"'; then fail "$label: $out"; else pass "$label"; fi
+    elif has "$out" reported-counts "$want" && { [ -z "$grep" ] || <<<"$out" grep -q -- "$grep"; } \
         && printf '%s' "$out" | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit('reported-counts' in [c['id'] for c in d['checks']])"; then
         pass "$label"
     else
@@ -1692,7 +1725,7 @@ commit_item "$V" intake:document-glossary "docs(intake): glossary"
 set +e
 out=$(score "$V")
 set -e
-if has "$out" human-voice-tells 0 && printf '%s' "$out" | grep -q 'docs/domain/glossary.md:15'; then pass "an em dash in prose fails human-voice-tells with doc:line"; else fail "an em dash in prose fails human-voice-tells with doc:line: $out"; fi
+if has "$out" human-voice-tells 0 && <<<"$out" grep -q 'docs/domain/glossary.md:15'; then pass "an em dash in prose fails human-voice-tells with doc:line"; else fail "an em dash in prose fails human-voice-tells with doc:line: $out"; fi
 V=$(fresh v9-tells-but)
 printf '\nThe total sums prices. But it skips refunds.\n' >>"$V/docs/domain/features.md"
 commit_item "$V" intake:document-features "docs(intake): features"
@@ -1745,7 +1778,7 @@ from pathlib import Path
 e.SUITE_TIMEOUT = 1
 print(e.suite_check(Path(sys.argv[1]), "sleep 30 & echo $! >pid; wait")[0])' "$TO" 2>&1)
 set -e
-if printf '%s' "$out" | grep -q "'pass': False" && printf '%s' "$out" | grep -q "suite timed out after 1 s" \
+if <<<"$out" grep -q "'pass': False" && <<<"$out" grep -q "suite timed out after 1 s" \
     && ! kill -0 "$(cat "$TO/pid")" 2>/dev/null; then
     pass "a hung suite fails characterization-green at the timeout and leaves no test process"
 else
@@ -1771,7 +1804,7 @@ commit_item "$V" intake:testing-features "test(intake): fix"
 set +e
 out=$(score "$V" --test-cmd "printf '  ✔ %s (3ms)\n' OP-003-staff-paused-F-001-current OP-003-staff-suspended-F-001-current")
 set -e
-if has "$out" findings-evidence 0 && printf '%s' "$out" | grep -q 'a {member,admin} sees it'; then
+if has "$out" findings-evidence 0 && <<<"$out" grep -q 'a {member,admin} sees it'; then
     pass "a brace-set member with no test fails findings-evidence, naming the cited title"
 else
     fail "a brace-set member with no test fails findings-evidence, naming the cited title: $out"
@@ -1862,7 +1895,7 @@ commit_item "$XO" intake:testing-authorization "test(intake): testing-authorizat
 set +e
 out=$(score "$XO")
 set -e
-if has "$out" bug-tests-cite-findings 0 && printf '%s' "$out" | grep -q "no finding id: \['test/integration/xo.test.ts:18'\]"; then
+if has "$out" bug-tests-cite-findings 0 && <<<"$out" grep -q "no finding id: \['test/integration/xo.test.ts:18'\]"; then
     pass "expectFailure with an object reason is a marker that cites the id it holds"
 else
     fail "expectFailure with an object reason is a marker that cites the id it holds: $out"
@@ -1872,7 +1905,7 @@ commit_item "$XO" intake:testing-authorization "test(intake): testing-authorizat
 set +e
 out=$(score "$XO")
 set -e
-if has "$out" bug-tests-cite-findings 1 && printf '%s' "$out" | grep -q '5 skipped or expected-fail tests'; then
+if has "$out" bug-tests-cite-findings 1 && <<<"$out" grep -q '5 skipped or expected-fail tests'; then
     pass "expectFailure object reasons that each name a finding pass bug-tests-cite-findings"
 else
     fail "expectFailure object reasons that each name a finding pass bug-tests-cite-findings: $out"
@@ -1925,7 +1958,7 @@ commit_item "$TD" intake:testing-authorization "test(intake): testing-authorizat
 set +e
 out=$(score "$TD")
 set -e
-if has "$out" bug-tests-cite-findings 1 && printf '%s' "$out" | grep -q '5 skipped or expected-fail tests'; then
+if has "$out" bug-tests-cite-findings 1 && <<<"$out" grep -q '5 skipped or expected-fail tests'; then
     pass "a table-driven twin joining its row's finding ids cites them through the rows"
 else
     fail "a table-driven twin joining its row's finding ids cites them through the rows: $out"
@@ -1948,7 +1981,7 @@ commit_item "$TD" intake:testing-authorization "test(intake): testing-authorizat
 set +e
 out=$(score "$TD")
 set -e
-if has "$out" bug-tests-cite-findings 0 && printf '%s' "$out" | grep -q "no finding id: \['test/integration/td.test.ts:47'\]"; then
+if has "$out" bug-tests-cite-findings 0 && <<<"$out" grep -q "no finding id: \['test/integration/td.test.ts:47'\]"; then
     pass "ids that come only from a helper's default argument still fail bug-tests-cite-findings"
 else
     fail "ids that come only from a helper's default argument still fail bug-tests-cite-findings: $out"
@@ -1997,7 +2030,7 @@ commit_item "$TP" intake:testing-authorization "test(intake): testing-authorizat
 set +e
 out=$(score "$TP")
 set -e
-if has "$out" bug-tests-cite-findings 0 && printf '%s' "$out" | grep -q "tp.test.ts:21"; then
+if has "$out" bug-tests-cite-findings 0 && <<<"$out" grep -q "tp.test.ts:21"; then
     pass "a pushed table whose helper gets a variable id fails bug-tests-cite-findings"
 else
     fail "a pushed table whose helper gets a variable id fails bug-tests-cite-findings: $out"

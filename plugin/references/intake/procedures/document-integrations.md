@@ -10,6 +10,8 @@ code proves. Never invent an integration, endpoint, or credential. Never reprodu
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the accuracy audit and the goal-run behavior.
 
+Also read `${CLAUDE_PLUGIN_ROOT}/references/intake/observations.md`. Following "Observations first" in `rules.md`, write `docs/intake-observations/architecture__external-integrations.json` (the slug of the default output path) before any prose, never judge whether a behavior is a defect, and leave the Gotchas markers empty.
+
 ## When to use
 
 Run once during intake, after `intake:document-codebase`. Re-run when an integration is added, removed, or
@@ -61,8 +63,8 @@ Use solid edges for direct/synchronous SDK calls and dotted edges for asynchrono
 edges with the trigger or call where it adds clarity. Omit developer-only tooling from the runtime topology (note it
 separately).
 
-**MANDATORY CHECKPOINT: confirm scope before writing.** Present the list of integrations found (with side and
-runtime-vs-tooling classification) and the output path. Do not write the document until the user confirms. In a goal run, follow the checkpoint rule in `references/intake/rules.md`.
+**Scope note.** Put the list of integrations found (with side and runtime-vs-tooling classification) and the output
+path in your report's `Checklist note:` as the item's scope, then write without stopping, attended or not.
 
 ### Phase 4: Write
 Write the document at the output path using the template below.
@@ -73,6 +75,7 @@ Re-verify every claim against the code: package names and versions, init sites, 
 wiring, and the location (not the value) of each credential. Confirm no secret value is reproduced anywhere in the
 doc. Ground any example in a real call site. Fix or remove anything not provable from the code. Prefer "unknown /
 not configured in code" over a guess.
+Confirm every `path::symbol` the prose cites appears in an observation in this doc's observations file, and the Gotchas markers are still empty.
 
 ## Output template
 
@@ -114,8 +117,11 @@ flowchart TB
 <repeat per integration; group runtime integrations first, then build-time, then developer tooling>
 
 ## Gotchas for implementers
-<trust boundaries, fail-open vs fail-closed behavior, things that silently no-op, config that invalidates tokens>
+<!-- gotchas:begin -->
+<!-- gotchas:end -->
 ```
+
+Leave the Gotchas markers empty: `rubric intake-file` writes the bullets from this doc's verdicts. Mark `"surprise": true` on each observation a reader of the code wouldn't expect, such as trust boundaries, fail-open vs fail-closed behavior, things that silently no-op, config that invalidates tokens.
 
 ## Failure conditions
 
@@ -128,4 +134,4 @@ flowchart TB
 ## Output
 
 A single document at the output path, plus a short summary: integrations cataloged (by side), the topology
-rendered, and any discrepancies, fail-open behaviors, or unknowns surfaced for follow-up.
+rendered, the observation count and slug, and any discrepancies, fail-open behaviors, or unknowns surfaced for follow-up.

@@ -4,22 +4,23 @@ from __future__ import annotations
 
 import socket
 
-from conftest import guard_cli, refuse_non_local
+from conftest import refuse_non_local, rubric_cli
 import pytest
 
 
 def test_unit_layer_imports_the_package():
-    from ticket_guard import marker
+    from rubric import settings
 
-    assert marker.MODES == ("attended", "goal")
+    assert settings.CONFIG == ".claude/workflow-config.json"
 
 
 def test_integration_layer_runs_the_shipped_archive_allowed_and_denied(git_repo):
-    denied = guard_cli("marker", "status", cwd=git_repo.root)
-    assert denied.returncode == 1 and "no marker" in denied.stderr
-    allowed = guard_cli("marker", "start", "demo", "T1", cwd=git_repo.root)
+    # the guard's marker commands were removed in v0.6.0 (guard-removal gr-4); rubric's archive takes the layer
+    denied = rubric_cli("block", "T9", "why", "--spec", "demo", cwd=git_repo.root)
+    assert denied.returncode == 1 and "no row in the Completion Status table" in denied.stderr
+    allowed = rubric_cli("spec-index", cwd=git_repo.root)
     assert allowed.returncode == 0, allowed.stderr
-    assert (git_repo.guard / "marker.json").is_file()
+    assert (git_repo.root / "docs/specs/INDEX.md").is_file()
 
 
 def test_safety_guard_lets_a_loopback_connection_through():

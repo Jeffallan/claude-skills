@@ -55,3 +55,7 @@ site/src/content/docs/roadmap.md
 
 # Serena (no longer used)
 .serena/
+
+# coverage.py data files
+.coverage
+.coverage.*

@@ -1,0 +1,19 @@
+// markdownlint-cli2 settings for `rubric check --docs`, which lints the docs a branch changed.
+// Off: MD013 (line length), and each rule the docs broke wholesale when the check arrived
+// (20 or more places, or 5 or more files, counted with `markdownlint-cli2 "docs/**/*.md" README.md`).
+// The rules left on catch mistakes, which get fixed when their doc next changes.
+{
+  "config": {
+    "MD013": false,
+    "MD022": false,
+    "MD029": false,
+    "MD031": false,
+    "MD032": false,
+    "MD033": false,
+    "MD036": false,
+    "MD038": false,
+    "MD040": false,
+    "MD041": false,
+    "MD060": false
+  }
+}

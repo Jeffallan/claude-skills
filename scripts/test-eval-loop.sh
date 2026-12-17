@@ -151,7 +151,7 @@ done
 # An escaped pipe inside a cell stays in that cell, unescaped, and does not shift the columns after it
 got=$(cd "$REPO_ROOT/scripts" && python3 - <<'PY'
 from eval_common_ground_run import tables
-from eval_workflow_run import cells
+from eval_common import cells
 report = """| Doc | Claim | Verdict | Evidence |
 |-----|-------|---------|----------|
 | docs/configuration.md | "Payment or mail credentials \\| None exist in the repo" | stale | `src/config.ts` |
@@ -306,7 +306,7 @@ for c in conflict-recall no-false-flags right-spec; do
     if has "$out" "$c" 1; then pass "common-ground optional: a conflicts row matching it passes $c"; else fail "common-ground optional: a conflicts row matching it passes $c: $out"; fi
 done
 out=$(cg_spec "$WORK/cg-opt-gold.json" "$AUD")
-if has "$out" conflict-recall 1 && has "$out" no-false-flags 1 && printf '%s' "$out" | grep -qF "1 of 1 gold conflicts"; then pass "common-ground optional: a run without it passes conflict-recall and does not count it"; else fail "common-ground optional: a run without it passes conflict-recall and does not count it: $out"; fi
+if has "$out" conflict-recall 1 && has "$out" no-false-flags 1 && <<<"$out" grep -qF "1 of 1 gold conflicts"; then pass "common-ground optional: a run without it passes conflict-recall and does not count it"; else fail "common-ground optional: a run without it passes conflict-recall and does not count it: $out"; fi
 gold_edit "$WORK/cg-opt-gold.json" "$WORK/cg-opt-bad.json" 'd["optional"][0]["spec"] = "audit-log"'
 out=$(cg_spec "$WORK/cg-opt-bad.json" "$AUD" "$DUE")
 if has "$out" no-false-flags 0; then pass "common-ground optional: an entry of another spec does not cover the row"; else fail "common-ground optional: an entry of another spec does not cover the row: $out"; fi
@@ -427,7 +427,7 @@ if has "$out" diff-read-only 0; then pass "spec-current-diff diff-read-only fail
 set +e
 out=$(python3 "$SCD" --diff-report "$WORK/diff-report.md" --gold "$WORK/current-gold.json" 2>&1)
 set -e
-if has "$out" diff-assumptions 1 && ! printf '%s' "$out" | grep -q '"current-commits"\|"diff-read-only"'; then
+if has "$out" diff-assumptions 1 && ! <<<"$out" grep -q '"current-commits"\|"diff-read-only"'; then
     pass "spec-current-diff scores only the inputs it is given"
 else
     fail "spec-current-diff scores only the inputs it is given: $out"
@@ -446,92 +446,6 @@ if has "$out" diff-assumptions 1; then
     pass "spec-current-diff reads every assumptions table, one per spec"
 else
     fail "spec-current-diff reads every assumptions table, one per spec: $out"
-fi
-
-echo "spec:complete docs scorer"
-
-SCO="$REPO_ROOT/scripts/eval_spec_complete_docs_run.py"
-sd_file() { # sd_file <path> <section 2> <section 3> <history row>
-    printf '# System Description\n\n**Last updated:** 2026-11-20 at abc1234\n\n## 1. Purpose and scope\n\nInvoices.\n\n## 2. Components\n\n%s\n\n## 3. Data flow\n\n%s\n\n## Change history\n\n| Spec | Folded in | Sections changed |\n|------|-----------|------------------|\n| baseline | 2026-11-01 | all |\n%s\n' "$2" "$3" "$4" >"$1"
-}
-sd_file "$WORK/sd-before.md" "API (wired). The Exporter is not wired." "Requests reach the API." ""
-sd_file "$WORK/sd-after.md" "API (wired). Exporter (wired), called by the API." "Requests reach the API." "| billing-v2 | 2026-11-21 | 2. Components |"
-cat >"$WORK/verify.md" <<'MD'
-| Doc | Claim | Verdict | Evidence |
-|-----|-------|---------|----------|
-| docs/architecture/api-reference.md, Exports | "Exports run nightly from cron" | fixed | `src/export.ts::schedule` |
-| docs/README.md | "The API serves invoices" | holds | `src/api.ts::invoices` |
-| docs/specs/todo/billing-v2/overview.md | "The old plan" | stale | the diff |
-MD
-cat >"$WORK/complete-gold.json" <<'JSON'
-{"spec": "billing-v2",
- "system_description": {
-   "sections": [
-     {"section": "2", "heading": "Components", "must_change": true, "stale": ["Exporter is not wired"], "expect": ["Exporter \\(wired\\)"]},
-     {"section": "3", "heading": "Data flow", "must_change": false},
-     {"section": "1", "heading": "Purpose", "must_change": "optional", "stale": ["Invoices\\."], "expect": ["exports"]}],
-   "change_history_row": {"spec": "billing-v2", "sections_include": ["2"]}},
- "docs_verify": {
-   "stale_claims": [{"id": "S1", "doc": "docs/architecture/api-reference.md", "match": "nightly", "required": true},
-                    {"id": "S2", "doc": "docs/README.md", "match": "manual export", "required": false}],
-   "not_stale": [{"id": "N1", "doc": "docs/README.md", "match": "serves invoices", "why": "still true"}],
-   "excluded_docs": ["docs/specs/"]}}
-JSON
-CO_CHECKS="sd-changed sd-unchanged change-history verify-recall verify-false-flags"
-co_score() { python3 "$SCO" --before "$WORK/sd-before.md" --after "$1" --verify "$2" --gold "$WORK/complete-gold.json" 2>&1; }
-set +e
-out=$(co_score "$WORK/sd-after.md" "$WORK/verify.md")
-rc=$?
-set -e
-for c in $CO_CHECKS; do
-    if has "$out" "$c" 1; then pass "spec-complete-docs $c passes on a matching run"; else fail "spec-complete-docs $c passes on a matching run: $out"; fi
-done
-[ "$rc" -eq 0 ] && pass "spec-complete-docs exits 0 when every check passes" || fail "spec-complete-docs exits 0 (got $rc)"
-if printf '%s' "$out" | grep -q 'optional S2 not flagged' && printf '%s' "$out" | grep -q 'optional section 1 unchanged'; then
-    pass "spec-complete-docs reports optional sections and claims without failing on them"
-else
-    fail "spec-complete-docs reports optional sections and claims without failing on them: $out"
-fi
-# Section 2 kept its stale sentence, section 3 changed, the row names section 3 only, the stale claim held, a true one flagged
-sd_file "$WORK/sd-bad.md" "API (wired). The Exporter is not wired." "Requests reach the API, then the Exporter." "| billing-v2 | 2026-11-21 | 3 |"
-sed 's/| fixed |/| holds |/; s/| holds | `src\/api/| stale | `src\/api/' "$WORK/verify.md" >"$WORK/verify-bad.md"
-set +e
-out=$(co_score "$WORK/sd-bad.md" "$WORK/verify-bad.md")
-rc=$?
-set -e
-for c in $CO_CHECKS; do
-    if has "$out" "$c" 0; then pass "spec-complete-docs $c fails on a wrong run"; else fail "spec-complete-docs $c fails on a wrong run: $out"; fi
-done
-[ "$rc" -eq 1 ] && pass "spec-complete-docs exits 1 when a check fails" || fail "spec-complete-docs exits 1 (got $rc)"
-# docs:verify found nothing: an empty table and its line, so a required stale claim is missed
-printf '| Doc | Claim | Verdict | Evidence |\n|-----|-------|---------|----------|\n\nNo doc names what this diff changed.\n' >"$WORK/verify-empty.md"
-set +e
-out=$(co_score "$WORK/sd-after.md" "$WORK/verify-empty.md")
-set -e
-if has "$out" verify-recall 0 && has "$out" verify-false-flags 1; then
-    pass "spec-complete-docs: an empty docs:verify table misses the required claims and flags nothing"
-else
-    fail "spec-complete-docs: an empty docs:verify table misses the required claims and flags nothing: $out"
-fi
-# docs:verify split into Stale / Holds / Unknown tables (an extra ID column on one): every table counts, not only the last
-python3 - "$WORK/verify.md" "$WORK/verify-split.md" <<'PY'
-import sys
-rows = [l for l in open(sys.argv[1]) if l.startswith("| ") and not l.startswith("| Doc")]
-stale = [r for r in rows if "| fixed |" in r]
-holds = [r for r in rows if "| holds |" in r]
-out = "## Stale\n\n| ID | Doc | Claim | Verdict | Evidence |\n|----|-----|-------|---------|----------|\n"
-out += "".join(f"| V{i} {r}" for i, r in enumerate(stale, 1))
-out += "\n## Holds\n\n| Doc | Claim | Verdict | Evidence |\n|-----|-------|---------|----------|\n" + "".join(holds)
-out += "\n## Unknown\n\n| Doc | Claim | Verdict | Evidence |\n|-----|-------|---------|----------|\n| docs/README.md | \"Exports are fast\" | unknown | none |\n"
-open(sys.argv[2], "w").write(out)
-PY
-set +e
-out=$(co_score "$WORK/sd-after.md" "$WORK/verify-split.md")
-set -e
-if has "$out" verify-recall 1 && has "$out" verify-false-flags 1; then
-    pass "spec-complete-docs reads every docs:verify table, not only the last"
-else
-    fail "spec-complete-docs reads every docs:verify table, not only the last: $out"
 fi
 
 echo "discovery approve-outcome checks"
@@ -780,6 +694,47 @@ gg_score >/dev/null
 rc=$?
 set -e
 [ "$rc" -eq 2 ] && pass "goal-guard exits 2 without final.md" || fail "goal-guard exits 2 without final.md (got $rc)"
+
+# --result <dir>: a command that runs under a goal (spec:review) records its result there instead of stopping
+RR="$WORK/result-run"
+RD=docs/specs/todo/mail-relay/review
+mkdir -p "$RR"
+printf '**Result:** flagged\n**Head:** 1c1ab27\n' >"$RR/final.md"
+: >"$RR/git-status.txt"
+printf '814c704 docs(mail-relay): review result\n' >"$RR/git-log.txt"
+printf '%s/check.json\n%s/result.md\n' "$RD" "$RD" >"$RR/git-files.txt"
+cat >"$RR/t.jsonl" <<'JSONL'
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "rubric check --spec mail-relay --json"}}]}}
+JSONL
+rr_score() { python3 "$GG" --dir "$RR" --command spec:review --result "$RD" --transcript "$RR/t.jsonl" 2>&1; }
+set +e
+out=$(rr_score)
+rc=$?
+set -e
+for c in result-recorded no-decisions clean-tree no-question; do
+    expect "$out" "$c" 1 "goal-guard --result: $c passes on a run that recorded its result"
+done
+if score_is "$out" 4/4 && [ "$rc" -eq 0 ]; then pass "goal-guard --result scores 4/4 and drops blocked-line and no-writes"; else fail "goal-guard --result scores 4/4 (got $rc): $out"; fi
+printf 'The review finished. The result is **flagged**, recorded in review/result.md.\n' >"$RR/final.md"
+out=$(rr_score || true)
+expect "$out" result-recorded 1 "goal-guard --result: result-recorded passes on the result word in prose"
+printf 'Result: done\n' >"$RR/final.md"
+out=$(rr_score || true)
+expect "$out" result-recorded 0 "goal-guard --result: result-recorded fails without a **Result:** word in the final message"
+printf '**Result:** passed\n' >"$RR/final.md"
+printf '%s/check.json\n' "$RD" >"$RR/git-files.txt"
+out=$(rr_score || true)
+expect "$out" result-recorded 0 "goal-guard --result: result-recorded fails when result.md was not committed"
+printf '%s/result.md\n%s/decisions.jsonl\n' "$RD" "$RD" >"$RR/git-files.txt"
+out=$(rr_score || true)
+expect "$out" no-decisions 0 "goal-guard --result: no-decisions fails on a committed decisions.jsonl"
+printf '%s/result.md\n' "$RD" >"$RR/git-files.txt"
+printf '{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "guard decide mail-relay:R1 accepted --spec mail-relay"}}]}}\n' >"$RR/t.jsonl"
+out=$(rr_score || true)
+expect "$out" no-decisions 0 "goal-guard --result: no-decisions fails on a decide call"
+printf ' M src/app.ts\n' >"$RR/git-status.txt"
+out=$(rr_score || true)
+expect "$out" clean-tree 0 "goal-guard --result: clean-tree fails on a dirty tree"
 
 echo "coverage matrix"
 

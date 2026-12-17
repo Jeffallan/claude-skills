@@ -6,9 +6,6 @@ from the run, and checks recall of the gold conflicts, flags that match no gold 
 flag names the right spec. Gold unknowns and the files saved next to the report (git-files.txt, ground.index.json,
 COMMON-GROUND.md) add checks that are skipped when absent. The gold set lives in a private eval directory
 (evals/README.md).
-
-Usage: eval_common_ground_run.py (--eval <dir> --run <name> | --report <report.md> --gold <gold.json>)
-Exit codes: 0 = every check passed, 1 = a check failed, 2 = bad input
 """
 
 from __future__ import annotations
@@ -19,8 +16,8 @@ from pathlib import Path
 import re
 import sys
 
+from eval_common import cells, check, report, skip
 import eval_dir
-from eval_workflow_run import cells, check, report, skip
 
 
 def tables(text: str, need: set[str]) -> list[list[dict[str, str]]]:

@@ -6,7 +6,7 @@ related: [domain/features.md, architecture/api-reference.md, system-description.
 ---
 # User Flows
 
-The only navigation layer in the repository is the docs site: static pages, a sidebar and one contact dialog. The guard is a command line with no screens; the order its commands are run in is covered by [features.md](../domain/features.md) and [api-reference.md](../architecture/api-reference.md), and the journeys through the workflow commands are the subject of the owner's `docs/WORKFLOW_COMMANDS.md`.
+The only navigation layer in the repository is the docs site: static pages, a sidebar and one contact dialog. rubric is a command line with no screens; the order its commands are run in is covered by [features.md](../domain/features.md) and [api-reference.md](../architecture/api-reference.md), and the journeys through the workflow commands are the subject of the owner's `docs/WORKFLOW_COMMANDS.md`.
 
 **Sources of truth:** `site/astro.config.mjs` (the sidebar and the component overrides), `site/scripts/sync-content.mjs` (which pages exist), `site/src/components/cta-text.ts::ctaFor` (where the call to action appears).
 

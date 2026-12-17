@@ -1,0 +1,10 @@
+rules:
+  - id: domain-imports-web
+    message: the domain layer may not import the web layer
+    languages: [python]
+    severity: ERROR
+    paths:
+      include: [src/domain/]
+    pattern-either:
+      - pattern: import src.web
+      - pattern: from src.web import $X

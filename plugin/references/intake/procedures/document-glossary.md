@@ -9,6 +9,8 @@ ground every entry in the code that defines or uses it. Never invent a term or a
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/intake/rules.md` and `${CLAUDE_PLUGIN_ROOT}/references/intake/findings.md` before the first phase. They set the output layout, the findings tracker, the checkpoint, the accuracy audit and the goal-run behavior.
 
+Also read `${CLAUDE_PLUGIN_ROOT}/references/intake/observations.md`. Following "Observations first" in `rules.md`, write `docs/intake-observations/domain__glossary.json` (the slug of the default output path) before any prose, and never judge whether a behavior is a defect.
+
 ## When to use
 
 Run once during intake, after `intake:document-codebase`. Re-run when the domain vocabulary changes (new features,
@@ -43,8 +45,7 @@ Identify terms that are overloaded (one word, multiple meanings), aliased (a UI 
 name), or easily confused (two distinct enums with overlapping value names). Plan to disambiguate these explicitly
 rather than collapse them.
 
-**MANDATORY CHECKPOINT: confirm scope before writing.** Present the candidate term list, the sources used, and the
-output path. Do not write the document until the user confirms. In a goal run, follow the checkpoint rule in `references/intake/rules.md`.
+**Scope note.** Put the candidate term list, the sources used, and the output path in your report's `Checklist note:` as the item's scope, then write without stopping, attended or not.
 
 ### Phase 4: Write
 Write the document at the output path: terms sorted alphabetically, one row each, in the template below.
@@ -93,5 +94,5 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 
 ## Output
 
-A single document at the output path, plus a short summary: number of terms defined, the sources mined, and any
-overloaded or ambiguous terms surfaced for follow-up.
+A single document at the output path, plus a short summary: number of terms defined, the sources mined, the observation count and slug,
+and any overloaded or ambiguous terms surfaced for follow-up.

@@ -47,6 +47,17 @@ jobs:
         with:
           python-version: "3.11"
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      # rubric's tests run the real tools: gitleaks, semgrep, osv-scanner, diff-cover, lizard, jscpd, oasdiff,
+      # buf, graphql-inspector, pre-commit, lychee, markdownlint-cli2 and mmdc, each at the version pinned in
+      # scripts/install-rubric-tools.sh. mmdc renders through puppeteer's Chrome, whose sandbox needs unprivileged
+      # user namespaces, which Ubuntu 24.04's AppArmor default blocks on the runner
+      - name: Install the pinned analysis tools rubric's tests run
+        run: make rubric-tools
+      - name: Let Chrome's sandbox create user namespaces, so mmdc can render
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Check the guard archive, then run the guard, scripts and shell suites
         run: make test
 

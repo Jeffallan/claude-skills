@@ -1,6 +1,6 @@
 # ticket:complete
 
-Check a ticket's evidence, update the Completion Status table and commit the ticket.
+Rerun a ticket's tests and checks, update the Completion Status table and commit the ticket.
 
 ---
 
@@ -8,21 +8,20 @@ Check a ticket's evidence, update the Completion Status table and commit the tic
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `ticket-id` | string | no | Ticket ID; optional while a ticket marker exists, since the marker names the ticket in progress |
+| `ticket-id` | string | yes | Ticket ID from the spec's implementation plan |
 
 ## Outputs
 
-- One commit with the ticket's work, its Completion Status row and the evidence summary
+- One commit with the ticket's work and its Completion Status row, with a `Ticket: <id>` trailer
 
 ## How it runs
 
-0. **Finds the marker.** `guard marker status` names the ticket. When the marker was lost and no clear was logged, the evidence can't be trusted as it stands. A goal run blocks the ticket with `guard block <ticket> "marker lost"`, passing `--start <sha>` when the evidence has no open start. Attended, it runs the boundary checks with `--ticket <ticket>`, and only when they pass may you accept the ticket with `guard summary --ticket <ticket> --accept-lost-marker`.
-1. **Boundary checks.** `guard rerun` runs the work in a clean temporary worktree. `guard red-replay` puts only the new tests on the start commit and expects them to fail. `guard tamper-scan` flags deleted tests, added skips, changed snapshots and assertion-free tests. Attended, you can explain a flag, and the scan reruns with `--reason <ID>=<line>`; the rest get fixed.
-2. **Evidence summary.** `guard summary` prints the line for the Completion Status notes, or fails when RED or GREEN evidence is missing or an affected doc was neither updated nor checked. A RED or GREEN script outside the repo also counts as missing evidence: a reboot deletes it, and nothing can rerun it later.
-3. **One commit.** The work and the updated row go into the same commit, with a neutral `Ticket: <id>` trailer that no tracker integration acts on. Attended, it shows the message and the staged files and commits on your yes. The project's commit hooks always run; they are never skipped.
-4. **Clears the marker** after the commit.
+1. **Finds the ticket** in the spec's plan; a Done or Blocked row stops it.
+2. **Checks.** It reruns the ticket's tests and each of the project's `verify` commands, the ticket's one full-suite run, showing every exit code. In a goal run it runs the `verify` commands only, since the ticket's tests are part of that suite and `ticket:execute` just ran them; it reruns them too when no `verify` command covers them. It also checks that every script the RED and GREEN commands run is in the repo, never in `/tmp` or a scratchpad. Attended, a failed check is reported and the command stops, so you can fix it and rerun.
+3. **Updates the row.** The ticket is marked Done, and its notes are one line: the RED command with its exit code, the GREEN command with exit 0, and any approved deviation in ten words or fewer. Details go in the commit body, since every later ticket reads the table.
+4. **One commit.** The work and the updated row go into the same commit, with a neutral `Ticket: <id>` trailer that no tracker integration acts on. Attended, it shows the message and the staged files and commits on your yes. The project's commit hooks always run; they are never skipped.
 
-It never writes to the tracker. In a goal run a failed check blocks the ticket through `guard block` instead of stopping the run.
+It never writes to the tracker. In a goal run a failed check blocks the ticket through `rubric block` instead of stopping the run.
 
 ## Next Steps
 

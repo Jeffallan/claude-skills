@@ -41,7 +41,7 @@ A JSON file, kept with the fixture in a private eval directory (`../README.md`):
 
 Every gold entry (conflicts, holds, unknowns, either, optional) matches only report rows whose Spec is the entry's spec, so a row whose text happens to match another spec's regex is no match for it. A `conflicts` row that matches no entry of its own spec is a false flag; it also fails `right-spec` when it matches a gold conflict the run missed on that conflict's spec.
 
-The fixture's `docs/current-state.json` must be compiled by `spec:current` (`guard current-state`) before the run, so the check grounds itself on the state the gold set assumes.
+The fixture's `docs/current-state.json` must be compiled by `spec:current` (`rubric current-state`) before the run, so the check grounds itself on the state the gold set assumes.
 
 ## Running it
 

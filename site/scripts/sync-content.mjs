@@ -133,6 +133,7 @@ syncSite({
     '../GOAL_RUNS.md': `${BASE_PATH}/guides/goal-runs/`,
     LICENSE: `${GITHUB_BLOB}/LICENSE`,
     'docs/v0.5.0-plan.md': `${GITHUB_BLOB}/docs/v0.5.0-plan.md`,
+    'operations/configuration.md': `${GITHUB_BLOB}/docs/operations/configuration.md`,
   },
   llmsOrder: [
     { category: 'docs', name: 'Docs' },
