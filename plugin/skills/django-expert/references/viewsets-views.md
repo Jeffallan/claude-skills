@@ -50,7 +50,7 @@ class ProductViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 ```
 
-## Django 5.0 Async Views
+## Django 5.2+ Async Views
 
 ```python
 from django.http import JsonResponse

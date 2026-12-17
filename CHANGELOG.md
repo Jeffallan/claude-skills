@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-17
+
+### Fixed
+- graphql-architect: the migration-from-rest reference points to `federation.md`, the federation reference that exists, in place of a missing `federation-guide.md` (#555)
+- fastapi-expert, nestjs-expert: the links to legacy-modernizer's migration strategies and strangler fig references climb two folders, so they resolve from each skill's `references/` folder (#540)
+- django-expert: the baseline moves from Django 5.0, which is out of support, to the Django 5.2 LTS (#553)
+- laravel-specialist: the PHP baseline moves from 8.2 to 8.3, and the constraints add typed class constants (#554)
+- nextjs-developer: the baseline moves to Next.js 16: `proxy` in place of middleware, `revalidateTag` with a cache profile, `updateTag` for immediate refresh in Server Actions, and the `default.tsx` a parallel route now needs (#474)
+- javascript-pro: the baseline moves from ES2023 to ES2025, with iterator helpers marked as shipped in ES2025 and `Object.groupBy` in ES2024 (#498)
+- Agents: the `reviewer` and `verifier` descriptions name the callers v0.6.0 gives them. `spec:review` starts `reviewer` as its code grader and its two docs graders, each writing one judgment file, never a reviewer panel; only intake's judgment item J10 starts `verifier`
+- spark-engineer: the stream-stream join example parses each Kafka topic through a schema and aliases both watermarked streams, so its join condition runs as written (#557)
+- python-pro: the async iteration example runs as written: it imports `asyncio` and `Self` and drives the loop through `asyncio.run` (#552, closing #548)
+- prompt-engineer: the output template reports evaluation results and baseline numbers only from runs actually made or given, and lists an unrun prompt's test cases as `Not run yet` with no score (#539)
+- Repo: the Makefile and `scripts/test-makefile.sh` read the version with `python3`, so `make test` runs where only `python3` is installed (#551, closing #547)
+
+### Contributors
+- @MSedgeMC: Corrected the legacy-modernizer reference paths, moved nextjs-developer to Next.js 16 and javascript-pro to ES2025, and reported the Makefile and async-example problems (#540, #474, #498, #547, #548)
+- @dheerajc8073: Pointed graphql-architect's migration reference at the federation reference, and moved django-expert to Django 5.2 and laravel-specialist to PHP 8.3 (#555, #553, #554)
+- @Mugunth007: Made the python-pro async iteration example runnable and the Makefile call python3 (#552, #551)
+- @a9112288: Completed the spark-engineer stream-stream join example (#557)
+- @vigneshm1995personal: Made prompt-engineer report evaluation results only from real runs (#539)
+
 ## [0.6.0] - 2026-12-17
 
 ### Added
@@ -945,7 +967,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Monitoring: Prometheus, Grafana, ELK, DataDog
 - Security: OWASP Top 10, SAST tools
 
-[Unreleased]: https://github.com/jeffallan/claude-skills/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/jeffallan/claude-skills/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/jeffallan/claude-skills/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/jeffallan/claude-skills/compare/v0.5.4...v0.6.0
 [0.5.4]: https://github.com/jeffallan/claude-skills/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/jeffallan/claude-skills/compare/v0.5.2...v0.5.3

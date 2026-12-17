@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jeffallan/claude-skills"><img src="https://img.shields.io/badge/version-0.6.0-blue.svg?style=for-the-badge" alt="Version"/></a>
+  <a href="https://github.com/jeffallan/claude-skills"><img src="https://img.shields.io/badge/version-0.6.1-blue.svg?style=for-the-badge" alt="Version"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge" alt="License"/></a>
   <a href="https://github.com/jeffallan/claude-skills"><img src="https://img.shields.io/badge/Claude_Code-Plugin-purple.svg?style=for-the-badge" alt="Claude Code"/></a>
   <a href="https://github.com/jeffallan/claude-skills/stargazers"><img src="https://img.shields.io/github/stars/jeffallan/claude-skills?style=for-the-badge&color=yellow" alt="Stars"/></a>
@@ -30,6 +30,23 @@
 For all installation methods and first steps, see the [**Quick Start Guide**](QUICKSTART.md).
 
 **Full documentation:** [jeffallan.github.io/claude-skills](https://jeffallan.github.io/claude-skills)
+
+## What's New in v0.6.0
+
+v0.6.0 replaces the ticket guard with a review after the run, and splits intake into observing and judging.
+
+**Review after the run**
+- The ticket guard is removed: its hooks, the `ticket-guard` skill, the ticket marker, the RED and GREEN evidence and the rollup gate. `spec:review` judges finished work with `rubric check` and graders that score it against written anchors, and writes the result to `review/result.md`. See [Review and completion](docs/WORKFLOW_COMMANDS.md#review-and-completion).
+- The `guard` commands still answer for this release: a removed one prints a warning and exits 0, and a moved one runs its `rubric` equivalent. Change saved calls to `rubric` before the shim goes.
+
+**Planning**
+- `spec:create` checks what the drafted overview and its tickets assume about the current system before you approve it, and asks you about each conflict. A ticket that finds an assumption wrong records it in the spec's `assumptions.md`, or blocks and names it when its steps have to change.
+
+**Intake**
+- Doc writers record what the code does as observations, and an adjudicator judges each one as a defect, intended behaviour, debt or an open question. `rubric intake-check` checks each phase on committed HEAD, and `intake:tech-debt` writes a measured debt baseline.
+
+**Upgrading from v0.5.4**
+- A spec planned or started under v0.5.4 keeps working. Rerun `spec:review` on it before `spec:complete`, and rename `guard.testPatterns` to `rubric.testPatterns`. See [Upgrading mid-spec from v0.5.4](docs/GOAL_RUNS.md#upgrading-mid-spec-from-v054).
 
 ## What's New in v0.5.0
 
