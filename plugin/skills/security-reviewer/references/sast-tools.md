@@ -25,13 +25,11 @@ bandit -r . -f json -o bandit-report.json
 bandit -r . -ll  # Only high severity
 
 # Safety - Dependency check
+# The Safety CLI's PyPI package is `safety`. Never install `pyupio-safety`:
+# that name does not belong to Safety and is held by an unrelated account.
 pip install safety
 safety check
 safety check -r requirements.txt --json > safety-report.json
-
-# Pyup Safety
-pip install pyupio-safety
-pyupio-safety check
 ```
 
 ## Go
