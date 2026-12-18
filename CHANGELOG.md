@@ -30,11 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fine-tuning-expert: the hyperparameter search example passes `processing_class` to `Trainer` and tunes `warmup_steps`, a correction after #535. Transformers v5 rejects `tokenizer=` and skips a search key it has no field for
 - django-storages-s3: the "When to use which" table names Django 4.2 and later for the `STORAGES` dict, a correction after #536. Versions 4.2 to 5.1 matched neither row
 - wordpress-pro: the hooks reference no longer labels anonymous functions and typed callbacks as PHP 8.3 features, a correction after #536. Neither is new in 8.3
+- fastapi-expert: the transaction-handling example in the Django migration reference builds the model from `user.model_dump()`, the Pydantic v2 call, so the only bug it shows is the missing commit (#580)
 - chaos-engineer, fastapi-expert, ml-pipeline, rag-architect: the examples take the time from `datetime.now(timezone.utc)` in place of `datetime.utcnow()`, deprecated since Python 3.12. The SQLAlchemy `created_at` columns become `DateTime(timezone=True)`, and the recency boost treats a stored date without a timezone as UTC (#581)
 
 ### Contributors
 - @dheerajc8073: Moved the fastapi-expert example to Pydantic v2's `model_dump()` and replaced `datetime.utcnow()` across four skills (#580, #581)
-- fastapi-expert: the transaction-handling example in the Django migration reference builds the model from `user.model_dump()`, the Pydantic v2 call, so the only bug it shows is the missing commit (#580)
 
 ## [0.6.1] - 2026-12-17
 
