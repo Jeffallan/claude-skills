@@ -212,7 +212,13 @@ The same goes for the actions in the workflows the handbook delivers (`handbook-
 
 When releasing a new version, follow these steps.
 
-### 1. Update Version and Counts
+### 1. Update the Current State
+
+Before the version bump, run `spec:current` on the release branch. It folds the code changed since the last release into `docs/system-description.md` and compiles `docs/current-state.json`. Rerun the intake procedure (`intake <procedure>`) for each other doc that `rubric docs-drift` reports, and commit each doc on its own with its `Intake: intake:<procedure>` trailer. Go on only when `rubric docs-drift` reports no drift and `rubric current-state --check` prints `fresh`.
+
+The squash merge drops the commits the docs' `verified:` lines name, so `rubric docs-drift` reports drift on `main` after the merge until #572 is fixed.
+
+### 2. Update Version and Counts
 
 Version and counts are managed through `version.json`:
 
@@ -238,7 +244,7 @@ This computes the counts from the filesystem (skills, per-domain skills, referen
 
 `uvx skill-linter@0.5.1 stamp --check` reports stale files without writing (CI runs it).
 
-### 2. Update CHANGELOG.md
+### 3. Update CHANGELOG.md
 
 Add new version entry at the top following Keep a Changelog format:
 
@@ -260,7 +266,7 @@ Add version comparison link at bottom:
 [X.Y.Z]: https://github.com/jeffallan/claude-skills/compare/vPREVIOUS...vX.Y.Z
 ```
 
-### 3. Update Documentation for New/Modified Content
+### 4. Update Documentation for New/Modified Content
 
 **For new skills:**
 - Add to `SKILLS_GUIDE.md` in appropriate category
@@ -275,7 +281,7 @@ Add version comparison link at bottom:
 - Update any cross-references
 - Update SKILLS_GUIDE.md if triggers changed
 
-### 4. Generate Social Preview (conditional)
+### 5. Generate Social Preview (conditional)
 
 The social preview embeds skill, workflow, and reference counts but **not** the version. Only regenerate when at least one of `skillCount`, `workflowCount`, or `referenceFileCount` in `version.json` changed in this release — patch releases that only fix docs or a single skill normally do not need it.
 
@@ -293,7 +299,7 @@ The GitHub repository description carries the skill count as well, and `stamp` c
 gh repo edit --description "<N> Specialized Skills for Full-Stack Developers. Transform Claude Code into your expert pair programmer."
 ```
 
-### 5. Validate
+### 6. Validate
 
 **Critical:** Run validation before release to prevent broken skills from being published.
 
@@ -318,7 +324,7 @@ uvx skill-linter@0.5.1 rules                        # Every rule, its group and 
 
 **Exit codes:** 0 = no errors (warnings OK), 1 = errors found
 
-### 6. Final Verification
+### 7. Final Verification
 
 After running validation, manually verify:
 
@@ -327,7 +333,7 @@ After running validation, manually verify:
 grep -r "OLD_VERSION" --include="*.md" --include="*.json" --include="*.html"
 ```
 
-### 7. Plugin Folder
+### 8. Plugin Folder
 
 The plugin ships from the `plugin/` folder on `main`: `.claude-plugin/marketplace.json` at the repo root lists it with `"source": "./plugin"`, the layout `writing-with-agents` uses. Only what is inside `plugin/` ships (`.claude-plugin/plugin.json`, `skills/`, `agents/`, `commands/`, `references/`, `runtime/rubric.pyz`, `README.md`, `LICENSE`).
 
@@ -335,7 +341,7 @@ The plugin ships from the `plugin/` folder on `main`: `.claude-plugin/marketplac
 - A file the plugin needs at runtime must live under `plugin/`, or it will be missing from installs
 - `plugin/LICENSE` is a copy of the root `LICENSE`; change both together
 
-### 8. Announce the Release
+### 9. Announce the Release
 
 After the tag and the GitHub release are published, and after the social posts are live (the announcement links to them):
 
