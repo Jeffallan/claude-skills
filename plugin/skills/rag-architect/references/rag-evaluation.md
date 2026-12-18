@@ -319,11 +319,18 @@ f_context_relevance = Feedback(
 )
 
 # Wrap your RAG chain
-from langchain.chains import RetrievalQA
+from langchain.chains import create_retrieval_chain
+from langchain.chains.combine_documents import create_stuff_documents_chain
+from langchain_core.prompts import ChatPromptTemplate
 
-rag_chain = RetrievalQA.from_chain_type(
-    llm=llm,
-    retriever=vector_store.as_retriever()
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "Answer the question using only the following context:\n\n{context}"),
+    ("human", "{input}"),
+])
+combine_docs_chain = create_stuff_documents_chain(llm, prompt)
+rag_chain = create_retrieval_chain(
+    retriever=vector_store.as_retriever(),
+    combine_docs_chain=combine_docs_chain,
 )
 
 tru_recorder = TruChain(
@@ -334,7 +341,7 @@ tru_recorder = TruChain(
 
 # Run with recording
 with tru_recorder as recording:
-    response = rag_chain.invoke({"query": "How do I configure authentication?"})
+    response = rag_chain.invoke({"input": "How do I configure authentication?"})
 
 # View results
 tru.run_dashboard()  # Opens web UI
