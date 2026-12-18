@@ -478,7 +478,7 @@ results = retriever.search(
 ### Temporal Filtering
 
 ```python
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 def search_recent_documents(
     query_embedding: list[float],
@@ -487,7 +487,7 @@ def search_recent_documents(
     top_k: int = 10
 ) -> list[SearchResult]:
     """Search documents updated within time window."""
-    cutoff_date = datetime.utcnow() - timedelta(days=days_back)
+    cutoff_date = datetime.now(timezone.utc) - timedelta(days=days_back)
 
     return vector_store.search(
         vector=query_embedding,
@@ -510,10 +510,12 @@ def search_with_recency_boost(
         top_k=top_k * 3
     )
 
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
 
     def compute_boosted_score(result):
         doc_date = datetime.fromisoformat(result.metadata["updated_at"])
+        if doc_date.tzinfo is None:
+            doc_date = doc_date.replace(tzinfo=timezone.utc)
         days_old = (now - doc_date).days
         recency_score = max(0, 1 - (days_old / 365))  # Decay over 1 year
         return result.score * (1 - recency_weight) + recency_score * recency_weight

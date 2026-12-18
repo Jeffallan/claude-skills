@@ -594,7 +594,7 @@ class ABTestAnalyzer:
 
 ```python
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Optional
 import logging
 import json
@@ -659,7 +659,7 @@ class ShadowDeployment:
 
                 comparison = PredictionComparison(
                     request_id=request_id,
-                    timestamp=datetime.utcnow(),
+                    timestamp=datetime.now(timezone.utc),
                     production_prediction=production_pred,
                     shadow_prediction=shadow_pred,
                     production_latency_ms=prod_latency,

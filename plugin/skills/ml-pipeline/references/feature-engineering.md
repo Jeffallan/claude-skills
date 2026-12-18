@@ -65,7 +65,7 @@ def save_pipeline(pipeline: ColumnTransformer, version: str, path: str) -> str:
     """Save pipeline with version metadata."""
     import hashlib
     import json
-    from datetime import datetime
+    from datetime import datetime, timezone
 
     artifact_path = f"{path}/feature_pipeline_v{version}.joblib"
     metadata_path = f"{path}/feature_pipeline_v{version}_metadata.json"
@@ -74,7 +74,7 @@ def save_pipeline(pipeline: ColumnTransformer, version: str, path: str) -> str:
 
     metadata = {
         "version": version,
-        "created_at": datetime.utcnow().isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
         "feature_names_in": list(pipeline.feature_names_in_),
         "n_features_out": pipeline.n_features_out_,
     }

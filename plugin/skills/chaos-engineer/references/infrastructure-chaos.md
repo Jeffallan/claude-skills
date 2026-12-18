@@ -281,7 +281,7 @@ with DNSChaos.block_domain('api.external-service.com', duration_seconds=120):
 ## Certificate Expiry Simulation
 
 ```python
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from cryptography import x509
 from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes, serialization
@@ -302,8 +302,8 @@ def create_expired_certificate(
     )
 
     # Certificate valid from 365 days ago to `expired_days_ago` ago
-    not_valid_before = datetime.utcnow() - timedelta(days=365)
-    not_valid_after = datetime.utcnow() - timedelta(days=expired_days_ago)
+    not_valid_before = datetime.now(timezone.utc) - timedelta(days=365)
+    not_valid_after = datetime.now(timezone.utc) - timedelta(days=expired_days_ago)
 
     subject = issuer = x509.Name([
         x509.NameAttribute(NameOID.COMMON_NAME, common_name)
