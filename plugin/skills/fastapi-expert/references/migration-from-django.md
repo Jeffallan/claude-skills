@@ -939,7 +939,7 @@ posts = user.posts  # Already loaded
 # Auto-commit not configured
 @router.post("/users")
 async def create_user(user: UserCreate, db: AsyncSession):
-    db_user = User(**user.dict())
+    db_user = User(**user.model_dump())
     db.add(db_user)
     # Missing commit - changes lost
     return db_user
