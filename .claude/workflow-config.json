@@ -8,9 +8,9 @@
     "type": "github"
   },
   "verify": [
-    "make guard-check",
+    "make rubric-check",
     "make validate",
-    "python3 plugin/runtime/rubric.pyz cached -- make guard-test",
+    "python3 plugin/runtime/rubric.pyz cached -- make rubric-test",
     "python3 plugin/runtime/rubric.pyz cached -- make scripts-test",
     "for s in scripts/test-*.sh; do [ \"$s\" = scripts/test-eval-intake.sh ] || [ \"$s\" = scripts/test-launch-command.sh ] || bash \"$s\" >/dev/null 2>&1 || { echo \"FAILED $s\"; exit 1; }; done"
   ],
@@ -26,8 +26,8 @@
       "scripts/tests/*",
       "scripts/test-*.sh"
     ],
-    "test": "PYTEST_ADDOPTS=--junitxml=junit.xml make -k guard-test scripts-test",
-    "testNamed": "PYTEST_ADDOPTS=\"--junitxml=junit.xml -k '{names}'\" make -k guard-test scripts-test",
+    "test": "PYTEST_ADDOPTS=--junitxml=junit.xml make -k rubric-test scripts-test",
+    "testNamed": "PYTEST_ADDOPTS=\"--junitxml=junit.xml -k '{names}'\" make -k rubric-test scripts-test",
     "junit": "*/junit.xml",
     "coverageCommand": "(cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml",
     "coverageReport": "coverage.xml"

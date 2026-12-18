@@ -21,7 +21,7 @@ import pytest
 PLAN_FILE = "docs/specs/todo/demo/implementation-plan.md"
 SPEC = "docs/specs/todo/demo"
 REPO = Path(__file__).resolve().parents[2]
-# A moved command may print a one-line moved note on stderr once guard forwards it (gr-4); it is not output.
+# The note the guard shim printed when it forwarded a moved command; the shim is gone, so none is printed now.
 MOVED_NOTE = re.compile(r"^moved to rubric\b.*\n?", re.MULTILINE)
 
 
@@ -37,9 +37,8 @@ def _run(main, args, capsys):
 
 def _tools():
     from rubric.__main__ import main as rubric
-    from ticket_guard.__main__ import main as guard
 
-    return guard, rubric
+    return None, rubric
 
 
 def _as_rubric(text: str) -> str:
@@ -299,8 +298,8 @@ def test_metrics_exits_three_when_no_tool_ran(git_repo, capsys, tmp_path, monkey
 # AC4 ----------------------------------------------------------------------------
 
 
-def test_decide_writes_the_same_store_records(git_repo, capsys, monkeypatch):
-    guard, rubric = _tools()
+def test_decide_writes_the_store_records(git_repo, capsys, monkeypatch):
+    _, rubric = _tools()
     _block_t2(git_repo)
     _feedback(git_repo, 1, "Rename x")
     _feedback(git_repo, 2, "Rename y")
@@ -318,19 +317,12 @@ def test_decide_writes_the_same_store_records(git_repo, capsys, monkeypatch):
         ["decide", "P1", "answered", "--spec", "demo", "--round", "2"],
     )
     monkeypatch.setenv("CLAUDE_SESSION_ID", "E1")
-    for name, tool in (("guard", guard), ("rubric", rubric)):
-        for args in calls:
-            code, _, err = _run(tool, args, capsys)
-            note = "moved to rubric decide\n" if name == "guard" else ""
-            assert (name, code, err) == (name, 0, note), args
-    by_guard, by_rubric = _records(git_repo)[:2], _records(git_repo)[2:]
+    for args in calls:
+        code, _, err = _run(rubric, args, capsys)
+        assert (code, err) == (0, ""), args
+    by_rubric = _records(git_repo)
     assert len(by_rubric) == 2
-
-    def without_time(rec):
-        assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", rec["at"])
-        return {k: v for k, v in rec.items() if k != "at"}
-
-    assert [without_time(r) for r in by_rubric] == [without_time(r) for r in by_guard]
+    assert all(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", rec["at"]) for rec in by_rubric)
     ticket, feedback = by_rubric
     assert {k: ticket[k] for k in ("row", "status", "spec", "kind", "session_id", "session_source")} == {
         "row": "T2",

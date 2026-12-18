@@ -62,3 +62,16 @@ def test_render_puts_the_gate_column_after_live_ticket_and_before_pr():
     row |= {"ticket": None, "pr": None, "next": "spec:complete s", "gate": "passed"}
     header = specstatus.render([row], 0, live_column=True, gate_column=True).splitlines()[0]
     assert "| Live ticket | Gate | PR |" in header
+
+
+LEFT_OUT = "\n## Left out of red\n\n| Ticket | Test | Ruling |\n|---|---|---|\n| T1 | test_a | owner |\n| T2 | test_b | owner |\n"
+
+
+def test_rows_of_a_table_after_the_blocked_section_are_not_counted(git_repo):
+    row = _rows(git_repo, {"review/result.md": _result("passed") + LEFT_OUT})["demo2"]
+    assert row["gate"] == "passed"
+
+
+def test_only_the_blocked_sections_own_rows_are_counted(git_repo):
+    row = _rows(git_repo, {"review/result.md": _result("failed", blocked=1) + LEFT_OUT})["demo2"]
+    assert row["gate"] == "blocked 1"

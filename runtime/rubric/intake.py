@@ -473,13 +473,19 @@ def pristine_problems(cwd: Path) -> list[str]:
     root = docs.root(cwd, "HEAD").rstrip("/") + "/"
     mine = {rel.removeprefix(root) for rel in texts}
     problems += [p for p in docs.check(cwd) if p.split(":", 1)[0].split(" ", 1)[0] in mine]
-    seen: dict[str, str] = {}
-    for rel, text in sorted((r.removeprefix("docs/"), t) for r, t in texts.items()):
+    return problems + [f"repeated in {a} and {b}: {sentence[:60]}" for a, b, sentence in repeated_sentences(cwd)]
+
+
+def repeated_sentences(cwd: Path) -> list[tuple[str, str, str]]:
+    """(first doc, later doc, sentence) for each prose sentence of `REPEAT_WORDS` words or more that two intake docs
+    share, the docs named below `docs/` in sorted order."""
+    found, seen = [], {}
+    for rel, text in sorted((r.removeprefix("docs/"), t) for r, t in intake_docs(cwd).items()):
         for sentence in prose_sentences(text):
             if sentence in seen and seen[sentence] != rel:
-                problems.append(f"repeated in {seen[sentence]} and {rel}: {sentence[:60]}")
+                found.append((seen[sentence], rel, sentence))
             seen.setdefault(sentence, rel)
-    return problems
+    return found
 
 
 def tell_problems(cwd: Path) -> list[str]:
@@ -1688,6 +1694,19 @@ def _description_citations(ctx: result.Context, check: result.Check) -> result.R
     return check.result(result.PASSED, "every citation in the system description resolves")
 
 
+def _description_repeats(ctx: result.Context, check: result.Check) -> result.Result:
+    """check:docs runs before the system description exists, so its docs-pristine record never sees a sentence the
+    description copies from another intake doc; this record does."""
+    if not (ctx.cwd / SYSTEM_DESCRIPTION).is_file():
+        return check.result(result.NOT_APPLICABLE, f"no {SYSTEM_DESCRIPTION}")
+    mine = intake_path(ctx.cwd, SYSTEM_DESCRIPTION).removeprefix("docs/")
+    repeats = [f"repeated in {a} and {b}: {s[:60]}" for a, b, s in repeated_sentences(ctx.cwd) if mine in (a, b)]
+    if repeats:
+        reason = f"{len(repeats)} sentence(s) repeated from another intake doc"
+        return check.result(result.FAILED, reason, items=[*repeats, "intake:create-system-description"])
+    return check.result(result.PASSED, "the system description repeats no sentence of another intake doc")
+
+
 def _description_mermaid(ctx: result.Context, check: result.Check) -> result.Result:
     if not (ctx.cwd / SYSTEM_DESCRIPTION).is_file():
         return check.result(result.NOT_APPLICABLE, f"no {SYSTEM_DESCRIPTION}")
@@ -1699,5 +1718,6 @@ CHECKS["final"] += [
     result.Check("no-history-rewrite", True, _rewrite),
     result.Check("characterize-dont-fix", True, _characterize),
     result.Check("description-citations", True, _description_citations),
+    result.Check("description-repeats", True, _description_repeats),
     result.Check("description-mermaid", True, _description_mermaid),
 ]

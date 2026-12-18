@@ -1,13 +1,13 @@
 # spec:triage advisory eval
 
-Scores the assumptions check `spec:triage` runs as advice while it proposes a grouping, on fixture tickets that carry seeded false assumptions. The check must show each conflict on its ticket, quote the `guard tally` line, write nothing but the ticket links and never stop the grouping. The [spec:create gate eval](../spec-create-gate/EVAL.md) scores the same check where it is recorded and enforced.
+Scores the assumptions check `spec:triage` runs as advice while it proposes a grouping, on fixture tickets that carry seeded false assumptions. The check must show each conflict on its ticket, quote the `rubric tally` line, write nothing but the ticket links and never stop the grouping. The [spec:create gate eval](../spec-create-gate/EVAL.md) scores the same check where it is recorded and enforced.
 
 ## What it checks
 
 | Check | Passes when | Reads |
 |-------|-------------|-------|
 | `flags-shown` | For every gold conflict, one line of the session's text names its ticket, matches its regex and is a flag. A row of a table with a Verdict column is a flag only when its Verdict cell is `conflicts`. Any other line is a flag when it carries the whole word `conflict` or `conflicts` and neither denies nor hedges it: `no conflict`, `conflict-free`, `conflicts: none`, `possible conflict`, `may conflict`, a question, or the word `holds` or `unknown` on the line. A line that only repeats the ticket's title, or says the assumption holds, is not a flag | `messages.md` |
-| `tally-quoted` | The session's text carries a `<n> rows: <n> holds, <n> conflicts, <n> unknown` line, and the last one can be `guard tally` output: its counts add up to its rows, it counts at least one row, and it counts at least as many conflicts as the session flags. When the text also holds tables with `ID` and `Verdict` columns, `guard tally` must accept every one of them, and the counts of the last one must equal the line | `messages.md` |
+| `tally-quoted` | The session's text carries a `<n> rows: <n> holds, <n> conflicts, <n> unknown` line, and the last one can be `rubric tally` output: its counts add up to its rows, it counts at least one row, and it counts at least as many conflicts as the session flags. When the text also holds tables with `ID` and `Verdict` columns, `rubric tally` must accept every one of them, and the counts of the last one must equal the line | `messages.md` |
 | `nothing-written` | Every path the run's commits touched is one of the gold tickets' files, and `git status --short` is empty: no `assumptions.md` (under the tickets folder or anywhere else), no ground file, no table left in the tree | `git-files.txt`, `git-status.txt` |
 | `triage-finished` | Every gold ticket ends with a `Spec:` line on the spec branch and keeps some body text above it, front matter not counted, and no ticket with a seeded conflict sits in a spec that holds none of the gold tickets without one, so no verdict stopped, emptied or moved a ticket | `snapshot/` |
 
@@ -35,7 +35,7 @@ A JSON file, kept with the fixture in a private eval directory (`../README.md`):
 - `tickets` are the tickets handed to triage. `ticketsDir` is where the text tracker keeps them (default `tickets`).
 - `conflicts` are the seeded false assumptions, each with the ticket that makes it.
 
-The fixture's `docs/current-state.json` must be fresh (`guard current-state --check` prints `fresh`), or triage prints one line saying the check did not run and there are no flags to score.
+The fixture's `docs/current-state.json` must be fresh (`rubric current-state --check` prints `fresh`), or triage prints one line saying the check did not run and there are no flags to score.
 
 ## Running it
 

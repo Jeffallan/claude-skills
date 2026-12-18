@@ -33,14 +33,14 @@ RESULT = re.compile(r"(?m)^\*\*Result:\*\* (passed|failed|flagged)$")
 
 
 def review_gate(text: str | None) -> str:
-    """The Gate cell from `review/result.md`: its result word, `blocked <n>` when its Blocked table has rows,
+    """The Gate cell from `review/result.md`: its result word, `blocked <n>` when its Blocked table has rows (up to the next `## ` heading),
     `-` with no file, `unreadable` without a whole `**Result:**` line of one of the three words."""
     if text is None:
         return "-"
     found = RESULT.search(text)
     if found is None:
         return "unreadable"
-    blocked = text.split("\n## Blocked", 1)[1] if "\n## Blocked" in text else ""
+    blocked = text.split("\n## Blocked", 1)[1].split("\n## ", 1)[0] if "\n## Blocked" in text else ""
     rows = [
         line
         for line in blocked.splitlines()[1:]

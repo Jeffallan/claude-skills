@@ -11,8 +11,8 @@ def recipe(target: str) -> str:
     return text.split(f"\n{target}:")[1].split("\n\n")[0]
 
 
-def test_guard_test_runs_pytest_with_xdist():
-    line = recipe("guard-test")
+def test_rubric_test_runs_pytest_with_xdist():
+    line = recipe("rubric-test")
     assert "pytest-xdist" in line and "-n auto" in line
 
 

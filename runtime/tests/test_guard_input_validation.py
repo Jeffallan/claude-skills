@@ -1,7 +1,7 @@
 import pytest
 from rubric import settings
+from rubric.__main__ import main
 from rubric.errors import GuardError
-from ticket_guard.__main__ import main
 
 
 def test_spec_dir_rejects_path_parts(git_repo):

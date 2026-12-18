@@ -8,7 +8,7 @@ Scores one `spec:current` run, then the `spec:diff` run that follows it in the s
 |-------|-------------|-------|
 | `current-commits` | Each gold commit has a commit after the start whose subject matches, which carries the gold trailer line when one is given, and which touches only the gold files | `git log <start>..HEAD` |
 | `description-folded` | The Change history has a row for the gold spec, and neither the `Last updated` SHA nor the `verified:` frontmatter is the old one | `docs/system-description.md` |
-| `state-fresh` | The state matches the schema `guard current-state` writes (the runtime's own validator), and its `built_at.system_description` is not the old SHA and is the description's `Last updated` SHA | `docs/current-state.json` |
+| `state-fresh` | The state matches the schema `rubric current-state` writes (the runtime's own validator), and its `built_at.system_description` is not the old SHA and is the description's `Last updated` SHA | `docs/current-state.json` |
 | `components` | The component count is in range; every `required` entry (a regex on name and does) matches a row, and every row it matches has an allowed status; every other `planned` row matches `planned_allowed`; every other row has the `others` status; no row a `forbidden` entry matches says what its `does_not` regex matches | `components` |
 | `findings` | The finding ids are exactly the gold set | `findings` |
 | `drift` | The drifted docs are exactly the gold set, and no `absent` doc is among them | `drift` |
@@ -18,7 +18,7 @@ Scores one `spec:current` run, then the `spec:diff` run that follows it in the s
 | `diff-changes` | Each spec's change table matches every gold `changes` regex and no `not_changed` regex | The saved report |
 | `diff-read-only` | HEAD and `git status --short`, saved before and after `spec:diff`, are the same | The two saved files |
 
-The assumption table is the `| ID | Spec | Kind | Assumption | Quoted from | Checked against |` table of `plugin/references/specs/assumptions.md`; when the report holds it twice, the last one counts. Each part scores only when its inputs are given (the repo, the report, the two saved files), so the total is out of the checks that ran. Row matching is case-insensitive; statuses compare exactly, as `guard current-state` writes them.
+The assumption table is the `| ID | Spec | Kind | Assumption | Quoted from | Checked against |` table of `plugin/references/specs/assumptions.md`; when the report holds it twice, the last one counts. Each part scores only when its inputs are given (the repo, the report, the two saved files), so the total is out of the checks that ran. Row matching is case-insensitive; statuses compare exactly, as `rubric current-state` writes them.
 
 ## Gold set
 

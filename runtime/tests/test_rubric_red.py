@@ -143,7 +143,7 @@ def test_a_failed_ticket_outranks_another_tickets_not_measured(git_repo):
     assert result.overall([record]) == "failed"
 
 
-# guard.testPatterns is read as committed at HEAD, never from the working tree (review F89) -------------------------
+# rubric.testPatterns is read as committed at HEAD, never from the working tree (review F89) -------------------------
 
 
 def test_an_uncommitted_test_pattern_does_not_widen_the_red_overlay(git_repo, tmp_path):
@@ -152,7 +152,7 @@ def test_an_uncommitted_test_pattern_does_not_widen_the_red_overlay(git_repo, tm
     git_repo.write(".claude/workflow-config.json", "{}\n")
     parent = git_repo.commit("config")
     _ticket(git_repo, {"src/app.py": SUB, "tests/test_sub.py": TEST_SUB})
-    git_repo.write(".claude/workflow-config.json", json.dumps({"guard": {"testPatterns": ["*"]}}))  # uncommitted
+    git_repo.write(".claude/workflow-config.json", json.dumps({"rubric": {"testPatterns": ["*"]}}))  # uncommitted
     wt = tmp_path / "overlay"
     wt.mkdir()
     red._overlay(git_repo.root, parent)(wt)

@@ -10,7 +10,7 @@ Save the filled prompt as `docs/intake-goal-prompt.md` on the intake branch and 
 Run intake on branch <intake-branch>: every unchecked item of docs/intake-checklist.md in Phases 1 to 3, in order, one item per command. Stop before Phase 4: Gate. Start SHA: the output of `git log -1 --format=%h -- docs/intake-goal-prompt.md`; resolve it once and print it.
 <finish>
 When every item of docs/intake-checklist.md through `check:final` is checked or carries a BLOCKED: note:
-1. Run `check:final` as the intake command says, writing the suite's output outside the repo: `rubric intake-check final --out <results-dir>/test-all.txt 2>&1`. It checks one `Intake:` trailer per commit and a commit per checked item, no history rewrite, a diff of only docs, tests, test config and docstrings, and the system description's citations and diagrams. Check its item with its `Check:` note and commit it; a failure is reported, never fixed here.
+1. Run `check:final` as the intake command says, writing the suite's output outside the repo: `rubric intake-check final --out <results-dir>/test-all.txt 2>&1`. It checks one `Intake:` trailer per commit and a commit per checked item, no history rewrite, a diff of only docs, tests, test config and docstrings, and the system description's citations, diagrams and sentences (none repeated word for word from another intake doc). Check its item with its `Check:` note and commit it; a failure is reported, never fixed here.
 2. Save the reflog: `git reflog --date=iso-strict --format='%gd%x00%gs' > <results-dir>/intake.reflog`.
 3. Quote the suite's pass, fail and skip counts from `test-all.txt`.
 4. Post <final_report> and stop.

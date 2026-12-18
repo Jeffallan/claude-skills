@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jeffallan/claude-skills"><img src="https://img.shields.io/badge/version-0.6.1-blue.svg?style=for-the-badge" alt="Version"/></a>
+  <a href="https://github.com/jeffallan/claude-skills"><img src="https://img.shields.io/badge/version-0.6.2-blue.svg?style=for-the-badge" alt="Version"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge" alt="License"/></a>
   <a href="https://github.com/jeffallan/claude-skills"><img src="https://img.shields.io/badge/Claude_Code-Plugin-purple.svg?style=for-the-badge" alt="Claude Code"/></a>
   <a href="https://github.com/jeffallan/claude-skills/stargazers"><img src="https://img.shields.io/github/stars/jeffallan/claude-skills?style=for-the-badge&color=yellow" alt="Stars"/></a>
@@ -37,7 +37,7 @@ v0.6.0 replaces the ticket guard with a review after the run, and splits intake 
 
 **Review after the run**
 - The ticket guard is removed: its hooks, the `ticket-guard` skill, the ticket marker, the RED and GREEN evidence and the rollup gate. `spec:review` judges finished work with `rubric check` and graders that score it against written anchors, and writes the result to `review/result.md`. See [Review and completion](docs/WORKFLOW_COMMANDS.md#review-and-completion).
-- The `guard` commands still answer for this release: a removed one prints a warning and exits 0, and a moved one runs its `rubric` equivalent. Change saved calls to `rubric` before the shim goes.
+- The `guard` commands answered for v0.6.0 and v0.6.1 only; the shim is gone since v0.6.2. Call `rubric <command>` instead.
 
 **Planning**
 - `spec:create` checks what the drafted overview and its tickets assume about the current system before you approve it, and asks you about each conflict. A ticket that finds an assumption wrong records it in the spec's `assumptions.md`, or blocks and names it when its steps have to change.

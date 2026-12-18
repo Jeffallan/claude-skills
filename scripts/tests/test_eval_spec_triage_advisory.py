@@ -132,7 +132,7 @@ def test_a_tally_is_recomputed_from_the_table_the_session_printed(tmp_path):
     (tmp_path / "c").mkdir()
     twice = right + "| fine-notices:A2 | SS-12 | Fines are listed | holds |\n"
     assert details(scorer.score(run_dir(tmp_path / "c", messages=twice), GOLD)) == {
-        "tally-quoted": "guard tally refuses the table in the session's text: ['fine-notices:A2 appears 2 times']"
+        "tally-quoted": "rubric tally refuses the table in the session's text: ['fine-notices:A2 appears 2 times']"
     }
 
 
@@ -332,7 +332,7 @@ def test_every_id_table_in_the_text_is_tallied_and_the_line_is_the_last_tables(t
     right = MESSAGES.replace("4 rows: 3 holds", "2 rows: 1 holds") + TABLE
     pending = right + SECOND + "| fine-notices:A3 | SS-12 | Fines are capped | pending |\n"
     assert details(scorer.score(run_dir(tmp_path, messages=pending), GOLD)) == {
-        "tally-quoted": "guard tally refuses the table in the session's text: "
+        "tally-quoted": "rubric tally refuses the table in the session's text: "
         "[\"fine-notices:A3: verdict 'pending' is not one of holds, conflicts, unknown\"]"
     }
     (tmp_path / "b").mkdir()
@@ -344,7 +344,7 @@ def test_every_id_table_in_the_text_is_tallied_and_the_line_is_the_last_tables(t
     (tmp_path / "c").mkdir()
     first_bad = right.replace("| Fines are listed | holds |", "| Fines are listed | pending |") + SECOND
     assert details(scorer.score(run_dir(tmp_path / "c", messages=first_bad), GOLD)) == {
-        "tally-quoted": "guard tally refuses the table in the session's text: "
+        "tally-quoted": "rubric tally refuses the table in the session's text: "
         "[\"fine-notices:A2: verdict 'pending' is not one of holds, conflicts, unknown\"]"
     }
     (tmp_path / "d").mkdir()
@@ -352,7 +352,7 @@ def test_every_id_table_in_the_text_is_tallied_and_the_line_is_the_last_tables(t
     (tmp_path / "e").mkdir()
     at_the_end = right + SECOND + "| fine-notices:A2 | SS-12 | Fines are listed | holds |"
     assert details(scorer.score(run_dir(tmp_path / "e", messages=at_the_end), GOLD)) == {
-        "tally-quoted": "guard tally refuses the table in the session's text: ['fine-notices:A2 appears 2 times']"
+        "tally-quoted": "rubric tally refuses the table in the session's text: ['fine-notices:A2 appears 2 times']"
     }
 
 

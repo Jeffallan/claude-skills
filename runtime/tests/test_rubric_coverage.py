@@ -146,6 +146,26 @@ def test_an_overall_drop_fails_naming_both_rates_lcov(git_repo):
     assert "80.0%" in record.reason and "70.0%" in record.reason
 
 
+def test_deleting_covered_code_passes_though_the_rate_falls_lcov(git_repo):
+    """80% of 10 lines at the base, 75% of 8 at head: two covered lines went, and no line is newly uncovered."""
+    from rubric import coverage
+
+    base = _setup(git_repo, _lcov(8, 10), _lcov(6, 8), name="coverage.lcov")
+    record = coverage.overall_check(git_repo.root, base)
+    assert record.status == "passed", record.reason
+    assert "75.0%" in record.reason and "80.0%" in record.reason
+
+
+def test_deleting_covered_code_passes_though_the_rate_falls_cobertura(git_repo):
+    from rubric import coverage
+
+    def report(rate: float, valid: int, covered: int) -> str:
+        return _cobertura(rate).replace('lines-valid="4"', f'lines-valid="{valid}" lines-covered="{covered}"')
+
+    base = _setup(git_repo, report(0.8, 10, 8), report(0.75, 8, 6))
+    assert coverage.overall_check(git_repo.root, base).status == "passed"
+
+
 def test_overall_equal_or_higher_passes(git_repo):
     from rubric import coverage
 
