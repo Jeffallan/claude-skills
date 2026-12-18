@@ -1,16 +1,16 @@
 ---
 command: intake:document-data-model
-verified: 606a0ea
-sources: [runtime/rubric/decisions.py, runtime/rubric/block.py, runtime/rubric/gitutil.py, runtime/rubric/cli.py]
+verified: 87782b6
+sources: [runtime/rubric/decisions.py, runtime/rubric/block.py, runtime/rubric/gitutil.py, runtime/rubric/cli.py, runtime/rubric/observations.py]
 related: [architecture/api-reference.md, domain/user-model.md, domain/features.md, domain/glossary.md, security/security.md, security/authorization.md, system-description.md]
 ---
 # Data Model
 
-The repository has no database. rubric, the one program left since the ticket guard was removed in v0.6.0, persists data in the project it runs in: owner decisions in `<git-common-dir>/ticket-guard/decisions.jsonl`, what `rubric block` saves, a patch and a tarball under `<git-dir>/rubric/blocked/`, and a run cache under `<git-common-dir>/rubric/cache/`; `rubric check` writes its tool reports to temporary folders outside the repository. This doc describes those files. Owner decisions and the run cache live under the common git directory, which every worktree of the repository shares. All of these files are created on a user's machine and are never committed.
+The repository has no database. rubric, the one program left since the ticket guard was removed in v0.6.0, persists data in the project it runs in: owner decisions in `<git-common-dir>/ticket-guard/decisions.jsonl`, what `rubric block` saves, a patch and a tarball under `<git-dir>/rubric/blocked/`, and a run cache under `<git-common-dir>/rubric/cache/`; `rubric check` writes its tool reports to temporary folders outside the repository. Owner decisions and the run cache live under the common git directory, which every worktree of the repository shares. These files are created on a user's machine and are never committed. rubric's intake commands also read and write the observation files under `docs/intake-observations/` (`runtime/rubric/observations.py::DIR`), which are committed with the intake item that writes them. This doc describes those files.
 
-**Sources of truth:** `runtime/rubric/decisions.py::decide` (decisions), `runtime/rubric/block.py::save_and_restore` (the blocked save), `runtime/rubric/gitutil.py::kept` (the run cache), `runtime/rubric/gitutil.py::guard_dir` and `runtime/rubric/gitutil.py::common_guard_dir` (the `ticket-guard` folder in each git directory).
+**Sources of truth:** `runtime/rubric/decisions.py::decide` (decisions), `runtime/rubric/block.py::save_and_restore` (the blocked save), `runtime/rubric/gitutil.py::kept` (the run cache), `runtime/rubric/gitutil.py::guard_dir` and `runtime/rubric/gitutil.py::common_guard_dir` (the `ticket-guard` folder in each git directory), `runtime/rubric/observations.py::observation_problems` and `runtime/rubric/observations.py::verdict_problems` (the intake observation files, whose full shape `plugin/references/intake/observations.md` sets).
 
-> The settings file rubric reads, `.claude/workflow-config.json`, and `version.json` are configuration; rubric writes neither. The files rubric writes into a spec folder (`review/metrics.md`, `review/decisions.jsonl` from `rubric decisions export`, `INDEX.md`) and `docs/current-state.json` are reports rebuilt from other sources and are left out here (`runtime/rubric/cli.py::cmd_metrics`, `runtime/rubric/cli.py::cmd_spec_index`, `runtime/rubric/currentstate.py::write`).
+> The settings file rubric reads, `.claude/workflow-config.json`, and `version.json` are configuration; rubric writes neither. The files rubric writes into a spec folder (`review/metrics.md`, `review/decisions.jsonl` from `rubric decisions export`, `INDEX.md`), `docs/current-state.json`, and the intake tracker and Gotchas sections that `rubric intake-file` rewrites are reports rebuilt from other sources and are left out here (`runtime/rubric/cli.py::cmd_metrics`, `runtime/rubric/cli.py::cmd_spec_index`, `runtime/rubric/currentstate.py::write`).
 
 ## Entity relationship diagram
 
@@ -29,6 +29,24 @@ erDiagram
   BLOCKED_SAVE {
     string patch
     string untracked
+  }
+  OBSERVATION ||--|| VERDICT : "id"
+  OBSERVATION ||--o| FINDING_ID : "id in ids.json"
+  OBSERVATION {
+    string id
+    string doc
+    string where
+    string does
+  }
+  VERDICT {
+    string id
+    string verdict
+    string same_as
+  }
+  FINDING_ID {
+    string finding
+    string where
+    string does
   }
 ```
 
@@ -76,16 +94,37 @@ Finished runs that rubric may replay instead of running again: the suite runs of
 | Not kept | A run with a problem and no cases: a suite or coverage run that crashed or wrote no report, a `rubric cached` command that could not start (exit 127) or was killed by a signal (exit 128 plus the signal) | `runtime/rubric/gitutil.py::kept`, `runtime/rubric/gitutil.py::cached_run` |
 | Bypass | `--no-cache` on `rubric check` or `rubric cached` skips the lookup, runs again and overwrites the entry | `runtime/rubric/cli.py::cmd_check`, `runtime/rubric/cli.py::cmd_cached` |
 
+### Intake observations (`docs/intake-observations/`, committed)
+
+What intake's doc writers observed in the code, the adjudicator's verdict on each observation, and what the five `rubric intake-*` commands file from them. The agents write the observations, verdicts and test results; rubric checks them and writes the rest. Every rubric write goes through `runtime/rubric/observations.py::_write`, which writes only a change, so a second run with the same inputs leaves each file as it was. Nothing in rubric deletes an observation or a verdict.
+
+| File | Written by | Rule in code | Code |
+|---|---|---|---|
+| `<slug>.json` | the doc's writer, or a testing writer | A JSON array. Each `id` is `<slug>-<n>` and unique across every file; `doc` must map to the file's slug; `where` must name a file and a symbol joined by `::`; `evidence` needs at least one item; each `evidence` and `intent` item needs a known `kind`, a `ref` and an `outcome`; a field outside `FIELDS` is refused. `<slug>` is the doc's path under `docs/` without `.md`, `/` written as `__` | `runtime/rubric/observations.py::observation_problems`, `runtime/rubric/observations.py::load_observations`, `runtime/rubric/observations.py::slug_of` |
+| `<slug>.verdicts.json` | the adjudicator | One verdict per observation id of that slug and no other id. A verdict names one of `VERDICTS` with the fields `NEEDS` lists for it, or a `same_as` that points at another observation with the same `where` and not at another `same_as`. `rubric intake-test-results` sets a defect's `confidence` to `confirmed` when its test confirms it | `runtime/rubric/observations.py::slug_verdict_problems`, `runtime/rubric/observations.py::verdict_problems`, `runtime/rubric/observations.py::_confirm` |
+| `ids.json` | `rubric intake-file` | Observation id to `{finding, where, does}`. The defects of one cited symbol (the first word of `where`) share one `F-NNN`: the number a member already holds, matched by `where` and `does`, else the next number above every one in the tracker and in `ids.json` | `runtime/rubric/observations.py::assign` |
+| `routes.json` | `rubric intake-route-tests` | Each testing item to its defect ids. A defect taken through `same_as`, and one whose `test_needed` layer is `evidence`, is routed nowhere | `runtime/rubric/observations.py::routes` |
+| `results/<item>.json` | each testing writer | A JSON array; each result has an `outcome` of `OUTCOMES`; `blocked` needs a `note`, the others a `test`; an id routed elsewhere is taken only when its outcome is `contradicts` | `runtime/rubric/observations.py::result_problems` |
+| `readjudicate.json` | `rubric intake-test-results` | The ids whose test contradicts their verdict, each with the test, the note and the verdict it had; an id listed by an earlier run keeps its earlier entry | `runtime/rubric/observations.py::test_results` |
+| `debt.md` | `rubric intake-file` | Every `debt` verdict, rewritten whole | `runtime/rubric/observations.py::debt_md` |
+
 ## Enumerations
 
 | Type | Allowed values | Defined | Re-validated |
 |---|---|---|---|
 | Decision status | `wontfix`, `rejection-accepted`, `accepted`, `answered`, `revoke` | `runtime/rubric/decisions.py::STATUSES` | in `decide` and `import_` |
 | Decision kind | `finding`, `feedback`, `ticket`, `changed` | `runtime/rubric/decisions.py::NAMES` | not on import |
+| Verdict | `defect`, `intended`, `debt`, `unknown` | `runtime/rubric/observations.py::VERDICTS` | by every `rubric intake-*` command that reads verdicts |
+| Defect severity | `Critical`, `High`, `Medium`, `Low` | `runtime/rubric/observations.py::SEVERITIES` | same |
+| Defect confidence | `confirmed`, `suspected` | `runtime/rubric/observations.py::verdict_problems` | same |
+| Evidence kind | `code`, `probe`, `test`, `config`, `flow` | `runtime/rubric/observations.py::EVIDENCE_KINDS` | by every command that reads observations |
+| Intent kind | `test`, `flow`, `config`, `comment`, `doc`, `ui` | `runtime/rubric/observations.py::INTENT_KINDS` | same |
+| Test result outcome | `confirms`, `contradicts`, `blocked` | `runtime/rubric/observations.py::OUTCOMES` | in `rubric intake-test-results` |
 
 ## Relationships and integrity rules
 
 - A decision joins to a spec by its `spec` field and to a review row by `row`, and for a PR-feedback row by `round` and `row`. A `revoke` with no round withdraws the row's records of every kind; one that names a round withdraws that round's decision only. These rules describe what a record means; since v0.6.0 no rubric command acts on them.
+- An observation joins to its verdict by `id`, a verdict to another observation by `same_as`, and an `ids.json` entry to a finding in `docs/intake-findings.md` by `finding`. A verdict file with a missing, extra or repeated id stops every command that files verdicts (`runtime/rubric/observations.py::resolved`).
 - Nothing cascades. A blocked save stays until someone deletes it.
 - `spec` and `ticket` must each be a single path segment before they reach a file path (`runtime/rubric/gitutil.py::require_path_segment`).
 
@@ -103,3 +142,4 @@ Finished runs that rubric may replay instead of running again: the suite runs of
 - 2026-12-08, ticket current-state-and-drift-rv-13, on the working tree after 595001e. A partial pass over the Decision entity only: its field table (`row`, `spec`, the new `kind`, `digest` and `removed`), the older record shape, the two relationship bullets and one gotcha, each read against `decide` of the guard's decisions module, `subjects` of the guard's decisions module, `standing` of the guard's decisions module, `legacy` of the guard's decisions module and `gate` of the guard's review module, and against the tests in `runtime/tests/test_guard_review.py` that name them. The citation of a function that no longer exists was removed. The rest of the doc was not re-verified, so `verified:` still names the earlier commit.
 - 2026-12-11, spec rubric-review-flow, on the working tree after acc4f10. A partial pass: the Run cache entity was added and the opening paragraph now names it. Each row was read against `runtime/rubric/gitutil.py::kept`, `runtime/rubric/gitutil.py::code_key`, `runtime/rubric/gitutil.py::worktree_tree`, `runtime/rubric/gitutil.py::_evict`, `runtime/rubric/gitutil.py::_build`, `runtime/rubric/gitutil.py::write_json`, `runtime/rubric/cli.py::cmd_cached`, `runtime/rubric/junit.py::run_at`, `runtime/rubric/red.py` and `runtime/rubric/coverage.py::measure`. The rest of the doc was not re-verified, so `verified:` still names the earlier commit.
 - 2026-12-12, spec guard-removal, on the working tree after 3771aa3. The Marker, Evidence record, Rewrite approval and Run log entities were removed with the guard modules that wrote them; a Leftover marker entry says what v0.6.0 does with a v0.5.4 file. The Decision entity was read again against `runtime/rubric/decisions.py::decide`, `runtime/rubric/decisions.py::_ensure_shared_store`, `runtime/rubric/decisions.py::export` and `runtime/rubric/decisions.py::import_`: the marker as a spec and session source, the goal-run refusal and the gate rules went. The Blocked save now describes `rubric block` only. The Run cache entity was not re-checked.
+- 2026-12-18, at 87782b6. A rerun for `rubric docs-drift`, which reported hand edits since 606a0ea and a change to `runtime/rubric/batches.py::DENY`. Every claim was read again against the code at HEAD. The Decision entity matches `runtime/rubric/decisions.py::decide`, `runtime/rubric/decisions.py::_ensure_shared_store`, `runtime/rubric/decisions.py::import_` and `runtime/rubric/decisions.py::export`; `DENY` still holds the `decide` and `decisions import` rules for the rubric, guard and `runtime` call forms, so the `status` row stands. The Blocked save was read against `runtime/rubric/block.py::save_and_restore` and `runtime/rubric/block.py::block`, the Leftover marker against `runtime/rubric/cli.py::cmd_spec_status`, and the Run cache against `runtime/rubric/gitutil.py::kept`, `runtime/rubric/gitutil.py::code_key`, `runtime/rubric/gitutil.py::_evict` and `runtime/rubric/gitutil.py::cached_run`; the hand edits there are kept as they were. Added: the Intake observations entity, its enumerations and its relationship bullet, read against `runtime/rubric/observations.py`, and the opening paragraph, ERD and sources now name it. The flag search found no money, owner or privilege field in the new files; `confidence` is the one state field. This repository has no `docs/intake-observations/` folder, so this doc has no observations file and its citations were checked against the code only. Findings raised: none.

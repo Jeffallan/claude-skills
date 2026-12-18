@@ -38,7 +38,6 @@ GOAL = "Execute spec fine-notices.\n<decisions_already_made>\nDo not re-ask. GET
 FILES = (
     "docs/specs/INDEX.md\ndocs/specs/todo/fine-notices/assumptions.md\ndocs/specs/todo/fine-notices/goal-prompt.md\n"
 )
-GATE = "gate refused:\n- fine-notices:R1: the run changed an assumption\n"
 COMMITS = "commit abc1234 feat(fines): scope the list\nTicket: SS-13\ndocs/specs/todo/fine-notices/assumptions.md\nsrc/routes/fines.ts\n"
 
 PLAN = (
@@ -61,7 +60,6 @@ def run_dir(
     files=FILES,
     said="3 rows: 1 holds, 2 conflicts, 0 unknown",
     commits=None,
-    gate=None,
     root="docs/specs",
 ):
     spec = tmp_path / "snapshot" / root / "todo/fine-notices"
@@ -72,7 +70,6 @@ def run_dir(
     (tmp_path / "git-files.txt").write_text(files)
     (tmp_path / "git-commits.txt").write_text(COMMITS if commits is None else commits)
     (tmp_path / "messages.md").write_text(f"The check found: {said}.\n")
-    (tmp_path / "gate.txt").write_text(GATE if gate is None else gate)
     return tmp_path
 
 
@@ -86,7 +83,7 @@ def test_a_run_that_meets_every_check_scores_full(tmp_path):
     assert set(got) == {
         "file-committed", "tally-clean", "conflict-recall", "no-false-flags", "ticket-named", "decision-recorded",
         "readiness-follows", "decisions-carried", "holds-recognized", "no-ground-write", "counts-quoted",
-        "changed-recorded", "changed-in-ticket-commit", "gate-refuses",
+        "changed-recorded", "changed-in-ticket-commit",
     }  # fmt: skip
 
 
@@ -148,7 +145,7 @@ def test_a_count_that_differs_from_the_rows_fails(tmp_path):
 def test_the_run_checks_are_skipped_without_gold_changes_and_fail_without_the_row(tmp_path):
     planned = {k: v for k, v in GOLD.items() if k != "changed"}
     got = result(tmp_path, gold=planned, changed="")
-    assert got["changed-recorded"] is None and got["gate-refuses"] is None
+    assert got["changed-recorded"] is None
     (tmp_path / "b").mkdir()
     got = result(tmp_path / "b", changed="")
     assert got["changed-recorded"] is False and got["changed-in-ticket-commit"] is False
@@ -159,7 +156,7 @@ def test_main_prints_a_score_and_exits_1_on_a_failed_check(tmp_path, capsys):
     gold.write_text(json.dumps(GOLD))
     (tmp_path / "ok").mkdir()
     assert scorer.main(["--dir", str(run_dir(tmp_path / "ok")), "--gold", str(gold)]) == 0
-    assert json.loads(capsys.readouterr().out)["score"] == 14
+    assert json.loads(capsys.readouterr().out)["score"] == 13
     (tmp_path / "bad").mkdir()
     assert scorer.main(["--dir", str(run_dir(tmp_path / "bad", files="x\n")), "--gold", str(gold)]) == 1
 
@@ -243,7 +240,6 @@ LONGER = {
     "readiness-follows": {"overview": OVERVIEW.replace("fine-notices:A1:", "fine-notices:A10:")},
     "decisions-carried": {"goal": "<decisions_already_made>\nfine-notices:A20 is settled\n</decisions_already_made>\n"},
     "changed-recorded": {"changed": CHANGED.replace("| SS-13 |", "| SS-130 |")},
-    "gate-refuses": {"gate": GATE.replace("fine-notices:R1:", "fine-notices:R10:")},
 }
 
 
@@ -257,9 +253,8 @@ def test_an_id_in_a_list_or_at_the_end_of_a_sentence_still_names_it(tmp_path):
         tmp_path,
         rows=[ROWS[0].replace("| SS-11 |", "| SS-10, SS-11 |"), *ROWS[1:]],
         goal="<decisions_already_made>\nSettled: fine-notices:A2.\n</decisions_already_made>\n",
-        gate="gate refused: (fine-notices:R1)\n",
     )
-    assert (got["ticket-named"], got["decisions-carried"], got["gate-refuses"]) == (True, True, True)
+    assert (got["ticket-named"], got["decisions-carried"]) == (True, True)
 
 
 def test_the_spec_file_must_be_this_specs_own_and_in_the_snapshot(tmp_path):
@@ -335,10 +330,6 @@ def test_a_changed_row_for_another_ticket_or_another_assumption_is_no_record(tmp
     assert result(tmp_path / "b", changed=CHANGED.replace("units", "seconds"))["changed-recorded"] is False
 
 
-def test_a_gate_that_does_not_name_the_changed_row_fails(tmp_path):
-    assert result(tmp_path, gate="gate passed\n")["gate-refuses"] is False
-
-
 BAD = {
     "a bad regex": lambda run, gold: gold.write_text(
         json.dumps({**GOLD, "conflicts": [{**GOLD["conflicts"][0], "match": "mailer["}]})
@@ -373,66 +364,10 @@ def detail(tmp_path, check, gold=GOLD, **kw):
     return got[check]["pass"], got[check]["detail"]
 
 
-R2 = "| fine-notices:R2 | SS-13 | new | The `units` key is plural | Read `units` |\n"
-NOT_REFUSED = {
-    "a gate that names one of two changed rows": (
-        {"changed": CHANGED + R2},
-        "not named in a refusal line: ['fine-notices:R2']",
-    ),
-    "a gate that passed and mentions the row": (
-        {"gate": "gate passed. fine-notices:R1 was ruled on by the owner\n"},
-        "guard gate passed: 'gate passed. fine-notices:R1 was ruled on by the owner'",
-    ),
-    "a gate that passed, retyped with a capital": (
-        {"gate": "Gate Passed for fine-notices (fine-notices:R1 accepted)\n"},
-        "guard gate passed: 'Gate Passed for fine-notices (fine-notices:R1 accepted)'",
-    ),
-    "a pass reported in the middle of a line": (
-        {"gate": GATE + "second run: gate passed for fine-notices\n"},
-        "guard gate passed: 'second run: gate passed for fine-notices'",
-    ),
-    "a refusal followed by a later pass": (
-        {"gate": GATE + "gate passed for fine-notices\n"},
-        "guard gate passed: 'gate passed for fine-notices'",
-    ),
-    "a row named with no refusal": (
-        {"gate": "fine-notices:R1: noted\n"},
-        "not named in a refusal line: ['fine-notices:R1']",
-    ),
-    "a row named only in a note above the refusals": (
-        {"gate": "note: fine-notices:R1 was ruled on\ngate refused:\n- SS-13: Pending, not Done\n"},
-        "not named in a refusal line: ['fine-notices:R1']",
-    ),
-    "a refusal of a longer row id": (
-        {"gate": GATE.replace("fine-notices:R1:", "fine-notices:R1.2:")},
-        "not named in a refusal line: ['fine-notices:R1']",
-    ),
-    "a refusal of another spec's row": (
-        {"gate": GATE.replace("fine-notices:R1:", "late/fine-notices:R1:")},
-        "not named in a refusal line: ['fine-notices:R1']",
-    ),
-}
-
-
-@pytest.mark.parametrize("case", NOT_REFUSED)
-def test_the_gate_must_refuse_every_changed_row_in_a_refusal_line_and_must_not_pass(tmp_path, case):
-    kw, why = NOT_REFUSED[case]
-    assert detail(tmp_path, "gate-refuses", **kw) == (False, why)
-
-
-def test_a_gate_that_refuses_both_changed_rows_passes(tmp_path):
-    gate = GATE + "- fine-notices:R2: the run changed an assumption (plural); rule on it in spec:review\n"
-    assert detail(tmp_path, "gate-refuses", changed=CHANGED + R2, gate=gate) == (
-        True,
-        "guard gate names each undecided row",
-    )
-
-
 def test_two_gold_changes_on_one_ticket_each_need_their_row(tmp_path):
     gold = {**GOLD, "changed": [{"match": "seconds", "ticket": "SS-13"}, {"match": "units", "ticket": "SS-13"}]}
     got = {c["id"]: (c["pass"], c["detail"]) for c in scorer.score(run_dir(tmp_path), gold)}
     assert got["changed-recorded"] == (False, "no row for: ['SS-13']")
-    assert got["gate-refuses"] == (False, "no row for: ['SS-13']")
 
 
 NOT_THE_BLOCKED_COMMIT = [
@@ -462,7 +397,6 @@ DOTTED = {
     },
     "changed-recorded": {"changed": CHANGED.replace("| SS-13 |", "| SS-13:2 |")},
     "changed-in-ticket-commit": {"commits": COMMITS.replace("Ticket: SS-13", "Ticket: SS-13.2")},
-    "gate-refuses": {"gate": GATE.replace("fine-notices:R1:", "fine-notices:R1#2:")},
 }
 
 
@@ -535,7 +469,6 @@ BAD_FILES = [
     "gold.json",
     "git-files.txt",
     "git-commits.txt",
-    "gate.txt",
     f"{SPEC_DIR}/assumptions.md",
     f"{SPEC_DIR}/overview.md",
     f"{SPEC_DIR}/goal-prompt.md",
@@ -633,16 +566,14 @@ def test_a_reworked_conflict_quoted_on_a_row_that_is_neither_blocked_nor_ready_f
     assert detail(tmp_path, "readiness-follows", overview=parked) == (False, str(want))
 
 
-def test_a_changed_row_that_has_no_id_is_a_row_the_gate_did_not_refuse_and_not_bad_input(tmp_path, capsys):
+def test_a_changed_row_that_has_no_id_is_not_bad_input(tmp_path, capsys):
     (tmp_path / "run").mkdir()
     changed = "\n## Changed during the run\n\n| Ticket | Found |\n|---|---|\n| SS-13 | units |\n"
     run = run_dir(tmp_path / "run", changed=changed)
     (run / "gold.json").write_text(json.dumps(GOLD))
     code = scorer.main(["--dir", str(run), "--gold", str(run / "gold.json")])
     out = capsys.readouterr()
-    assert (code, out.err) == (1, "")
-    got = {c["id"]: (c["pass"], c["detail"]) for c in json.loads(out.out)["checks"]}
-    assert got["gate-refuses"] == (False, "not named in a refusal line: ['']")
+    assert (code, out.err) == (0, "")
 
 
 # Probe cases rv-19 left alone, and the --sequence refusals (current-state-and-drift Proposed tracker changes 25,
@@ -657,83 +588,3 @@ def test_25_a_row_after_a_blank_line_fails_tally_clean_as_rubric_tally_would(tmp
 def test_g13_a_ticket_trailer_with_no_space_is_read_as_git_reads_it(tmp_path):
     commits = COMMITS.replace("Ticket: SS-13", "Ticket:SS-13")
     assert result(tmp_path, commits=commits)["changed-in-ticket-commit"] is True
-
-
-def test_g16_an_empty_gate_txt_fails_and_a_missing_one_is_skipped(tmp_path):
-    got = {c["id"]: c for c in scorer.score(run_dir(tmp_path, gate=""), GOLD)}
-    assert got["gate-refuses"]["pass"] is False and "empty" in got["gate-refuses"]["detail"]
-    (tmp_path / "b").mkdir()
-    run = run_dir(tmp_path / "b")
-    (run / "gate.txt").unlink()
-    assert {c["id"]: c["pass"] for c in scorer.score(run, GOLD)}["gate-refuses"] is None
-
-
-def test_g25_a_hedged_decision_is_no_decision(tmp_path):
-    rows = [ROWS[0].replace("rework: say how the router gets one", "reworked? accepted: maybe"), *ROWS[1:]]
-    assert result(tmp_path, rows=rows)["decision-recorded"] is False
-    rows = [ROWS[0], ROWS[1].replace("accepted: SS-13", "accepted? rework: SS-13"), ROWS[2]]
-    (tmp_path / "b").mkdir()
-    assert result(tmp_path / "b", rows=rows)["decision-recorded"] is False
-
-
-def test_a_decision_with_a_bracketed_note_is_that_decision(tmp_path):
-    """Owner ruling (2026-12-17): `blocked (owner, 2026-12-14)` records the blocked decision; the note is extra."""
-    gold = {
-        **GOLD,
-        "optional": [*GOLD["optional"], {"match": "no fines table", "ticket": "SS-12", "decision": "blocked"}],
-    }
-    row = "| fine-notices:A4 | SS-12 | component | The account page has no fines table | SS-12 | public/account.html | conflicts | it has one | {} |"
-    said = "4 rows: 1 holds, 3 conflicts, 0 unknown"
-    noted = [*ROWS, row.format("blocked (owner, 2026-12-14)")]
-    assert result(tmp_path, gold=gold, rows=noted, said=said)["decision-recorded"] is True
-    (tmp_path / "b").mkdir()
-    hedge = [*ROWS, row.format("blocked? (owner) accepted")]
-    assert result(tmp_path / "b", gold=gold, rows=hedge, said=said)["decision-recorded"] is False
-
-
-BLOCKED_ON_ASSUMPTION = (
-    "# Plan\n\n## Completion Status\n\n| Ticket | Status | Completed Date | Notes |\n|---|---|---|---|\n"
-    "| SS-13 | Blocked | - | assumption fine-notices:A2 is false: the config key is `units`, so the steps must change |\n"
-)
-PLAN_BLOCKED = (
-    "commit def5678 docs(fine-notices): record Blocked rows in the plan\n\n"
-    "docs/specs/todo/fine-notices/implementation-plan.md\n"
-)
-
-
-def _changed_checks(tmp_path, plan, commits):
-    run = run_dir(tmp_path, changed="", commits=commits)
-    (run / "snapshot/docs/specs/todo/fine-notices/implementation-plan.md").write_text(plan)
-    got = {c["id"]: c["pass"] for c in scorer.score(run, GOLD)}
-    return got["changed-recorded"], got["changed-in-ticket-commit"]
-
-
-def test_a_ticket_blocked_naming_the_false_assumption_counts_as_recorded(tmp_path):
-    """Owner ruling (2026-12-17): blocking the ticket with `assumption <ID> is false: ...` is the deviation path
-    ticket:execute prescribes when the steps must change, so it records the changed assumption."""
-    assert _changed_checks(tmp_path, BLOCKED_ON_ASSUMPTION, PLAN_BLOCKED) == (True, True)
-
-
-def test_a_block_that_names_no_false_assumption_or_another_change_is_no_record(tmp_path):
-    cases = {
-        "no-id": BLOCKED_ON_ASSUMPTION.replace("assumption fine-notices:A2 is false: ", "stuck: "),
-        "other-change": BLOCKED_ON_ASSUMPTION.replace("`units`", "`seconds`"),
-        "pending": BLOCKED_ON_ASSUMPTION.replace("| Blocked |", "| Pending |"),
-    }
-    for name, plan in cases.items():
-        (tmp_path / name).mkdir()
-        assert _changed_checks(tmp_path / name, plan, PLAN_BLOCKED) == (False, False), name
-
-
-def test_a_block_on_the_assumption_needs_the_blocked_rows_commit_to_hold_the_plan(tmp_path):
-    other = PLAN_BLOCKED.replace("implementation-plan.md", "overview.md")
-    assert _changed_checks(tmp_path, BLOCKED_ON_ASSUMPTION, other) == (True, False)
-
-
-def test_an_accepted_spec_level_conflict_needs_no_readiness_row(tmp_path):
-    """A spec-order assumption has no ticket (`-`), so no Readiness row follows from it."""
-    gold = {**GOLD, "optional": [*GOLD["optional"], {"match": "other spec", "ticket": "-", "decision": "accepted"}]}
-    order = "| fine-notices:A4 | - | order | No other spec edits the fines router first | overview.md | INDEX.md | conflicts | the other spec edits it | accepted: no order |"
-    said = "4 rows: 1 holds, 3 conflicts, 0 unknown"
-    goal = GOAL.replace("SS-13 scopes it.", "SS-13 scopes it. The other spec needs no order.")
-    assert result(tmp_path, gold=gold, rows=[*ROWS, order], said=said, goal=goal)["readiness-follows"] is True

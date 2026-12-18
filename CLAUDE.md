@@ -306,7 +306,7 @@ This runs [skill-linter](https://pypi.org/project/skill-linter/), configured in 
 - `skill-linter release` checks the shipped plugin tree (manifest, commands map, marketplace entry), then runs every other rule: frontmatter, names and descriptions, sections and references, Markdown syntax (unclosed fences, table separators, comments and column counts), commands, the changelog and stamped counts
 - `skill-linter stamp --check` fails when a stamped count or version is stale
 
-CI also runs `make test` (in `.github/workflows/validate.yml`): `make guard-check` fails when `plugin/runtime/guard.pyz` was not rebuilt after a change under `runtime/`, then the guard's and the scripts' pytest suites and the shell suites run.
+CI also runs `make test` (in `.github/workflows/validate.yml`): `make rubric-check` fails when `plugin/runtime/rubric.pyz` was not rebuilt after a change under `runtime/`, then the runtime's and the scripts' pytest suites and the shell suites run.
 
 **Options:**
 ```bash
@@ -329,7 +329,7 @@ grep -r "OLD_VERSION" --include="*.md" --include="*.json" --include="*.html"
 
 ### 7. Plugin Folder
 
-The plugin ships from the `plugin/` folder on `main`: `.claude-plugin/marketplace.json` at the repo root lists it with `"source": "./plugin"`, the layout `writing-with-agents` uses. Only what is inside `plugin/` ships (`.claude-plugin/plugin.json`, `skills/`, `agents/`, `commands/`, `references/`, `hooks/`, `runtime/guard.pyz`, `README.md`, `LICENSE`).
+The plugin ships from the `plugin/` folder on `main`: `.claude-plugin/marketplace.json` at the repo root lists it with `"source": "./plugin"`, the layout `writing-with-agents` uses. Only what is inside `plugin/` ships (`.claude-plugin/plugin.json`, `skills/`, `agents/`, `commands/`, `references/`, `runtime/rubric.pyz`, `README.md`, `LICENSE`).
 
 - Marketplace users get whatever `main` holds when they update, so merge to `main` only at release
 - A file the plugin needs at runtime must live under `plugin/`, or it will be missing from installs
@@ -378,7 +378,7 @@ Open issues are here: https://github.com/Jeffallan/claude-skills/issues
 
 ## Codebase Docs
 
-The docs for this repository's own code (the guard runtime, the scripts and the site) are indexed in [docs/README.md](docs/README.md). Known problems and open questions are in [docs/intake-findings.md](docs/intake-findings.md).
+The docs for this repository's own code (the rubric runtime, the scripts and the site) are indexed in [docs/README.md](docs/README.md). Known problems and open questions are in [docs/intake-findings.md](docs/intake-findings.md).
 
 ---
 

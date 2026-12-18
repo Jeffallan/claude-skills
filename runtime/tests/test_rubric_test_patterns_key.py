@@ -1,5 +1,5 @@
-"""gr-11: the RED gate reads `rubric.testPatterns` (and `guard.testPatterns` with a warning); rubric ignores a leftover
-guard marker."""
+"""gr-11: the RED gate reads `rubric.testPatterns`, and no longer a leftover `guard.testPatterns`; rubric ignores a
+leftover guard marker."""
 
 from __future__ import annotations
 
@@ -45,11 +45,10 @@ def test_rubric_test_patterns_is_read(git_repo, tmp_path, capsys):
     assert "warning" not in capsys.readouterr().err
 
 
-def test_guard_test_patterns_still_read_with_a_warning(git_repo, tmp_path, capsys):
-    assert _overlaid(git_repo, tmp_path, {"guard": {"testPatterns": ["checks/*"]}}) == ["checks/verify_sub.py"]
-    warnings = [line for line in capsys.readouterr().err.splitlines() if line.startswith("warning:")]
-    assert len(warnings) == 1
-    assert "rubric.testPatterns" in warnings[0] and "guard.testPatterns" in warnings[0]
+def test_a_leftover_guard_test_patterns_is_ignored(git_repo, tmp_path, capsys):
+    """The one release that read the old key is over: it no longer makes a file a test, and nothing warns."""
+    assert _overlaid(git_repo, tmp_path, {"guard": {"testPatterns": ["checks/*"]}}) == []
+    assert "guard.testPatterns" not in capsys.readouterr().err
 
 
 def test_block_ignores_a_leftover_marker(git_repo):

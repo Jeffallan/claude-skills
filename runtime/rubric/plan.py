@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from fnmatch import fnmatch
 from pathlib import Path
 import re
+import shlex
 
 from rubric import files, settings
 from rubric.errors import GuardError
@@ -31,6 +33,13 @@ DECORATION = "`*_~ \t.,;:!?()[]<>\"'-+#"
 FENCE = re.compile(r"[ \t]*(`{3,}|~{3,})(.*)")
 ANY_HEADING = re.compile(r"(#{1,6})\s")
 SEPARATOR_CELL = re.compile(r":?-+:?")
+CODE_SPAN = re.compile(r"`([^`]+)`")
+VERIFICATION_ROW = re.compile(r"\|\s*\*\*Verification\*\*\s*\|")
+MUST_BE_EMPTY = re.compile(r"\b(nothing|empty|no match(es)?)\b", re.IGNORECASE)
+EXCLUDE_PATHSPEC = re.compile(r":(?:!|\^|\(exclude[^)]*\))(.*)")
+GREP_VALUE_OPTIONS = frozenset(
+    {"-f", "-m", "-A", "-B", "-C", "--file", "--max-count", "--context", "--after-context", "--before-context"}
+)
 
 
 def cells(line: str) -> list[str]:
@@ -558,13 +567,165 @@ def check(cwd: Path, spec: str, skills_dir: Path | None = None) -> list[str]:
 
 
 def warnings(cwd: Path, spec: str) -> list[str]:
-    """Skill names of unsettled tickets that the guard cannot look up, because another plugin owns them."""
+    """Skill names of unsettled tickets that the guard cannot look up, because another plugin owns them, and greps
+    that can never pass (`grep_warnings`)."""
+    pending = _pending(cwd, spec)
     return [
         f"{ticket}: Skill names {name}, which is not a fullstack-dev-skills skill and was not checked"
-        for ticket, section in _pending(cwd, spec)
+        for ticket, section in pending
         for name in _skills(section or {})
         if not name.startswith(OWN_SKILLS)
-    ]
+    ] + grep_warnings(cwd, plan_path(cwd, spec), {ticket for ticket, _ in pending})
+
+
+def _commands(lines: list[str], where: str | None, pending: set[str]) -> list[tuple[str, str, str]]:
+    """(where, command, line) for each inline code span and fenced line: of a pending ticket's section, of the
+    Verification row, or of every line when `where` is given (the goal prompt)."""
+    found: list[tuple[str, str, str]] = []
+    current, in_tickets = where, False
+    for line, fence in zip(lines, fenced(lines), strict=True):
+        if where is None and not fence:
+            if line.startswith("## "):
+                in_tickets, current = line[3:].strip() == "Tickets", None
+                continue
+            if in_tickets and (heading := HEADING.match(line)):
+                current = heading[1] if heading[1] in pending else None
+                continue
+            if VERIFICATION_ROW.match(line):
+                found += [("Verification", span, line) for span in CODE_SPAN.findall(line)]
+                continue
+        if current:
+            spans = ([] if FENCE.match(line) else [line.strip()]) if fence else CODE_SPAN.findall(line)
+            found += [(current, span, line) for span in spans]
+    return found
+
+
+def _grep_calls(command: str) -> list[tuple[bool, bool, list[str]]]:
+    """Each `grep` or `git grep` in a shell command: whether `!` negates it, whether it is `git grep`, its arguments."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        tokens = list(lexer)
+    except ValueError:  # an unclosed quote: not a command this check can read
+        return []
+    found, segment = [], []
+    for token in [*tokens, ";"]:
+        if not set(token) <= set("();<>|&"):
+            segment.append(token)
+            continue
+        negated = segment[:1] == ["!"]
+        words = segment[negated:]
+        if words[:2] == ["git", "grep"]:
+            found.append((negated, True, words[2:]))
+        elif words[:1] == ["grep"]:
+            found.append((negated, False, words[1:]))
+        segment = []
+    return found
+
+
+def _grep_args(args: list[str]) -> tuple[list[str], list[str], str, bool, bool]:
+    """A grep's patterns, paths, dialect (`F` fixed, `E` extended or Perl, `G` basic), and whether it is case-blind
+    and recursive."""
+    patterns: list[str] = []
+    paths: list[str] = []
+    dialect = "G"
+    icase = recursive = only_paths = False
+    rest = iter(args)
+    for arg in rest:
+        if only_paths or not arg.startswith("-") or arg == "-":
+            paths.append(arg)
+        elif arg == "--":
+            only_paths = True
+        elif arg in ("-e", "--regexp") or arg.startswith("--regexp="):
+            patterns.append(arg.partition("=")[2] if "=" in arg else next(rest, ""))
+        elif arg in GREP_VALUE_OPTIONS:
+            next(rest, None)
+        elif arg.startswith("--"):
+            dialect = {"--fixed-strings": "F", "--extended-regexp": "E", "--perl-regexp": "E"}.get(arg, dialect)
+            icase |= arg == "--ignore-case"
+            recursive |= arg in ("--recursive", "--dereference-recursive")
+        else:
+            for index, flag in enumerate(arg[1:], 1):
+                if flag in "efmABC":  # takes a value, attached or next
+                    value = arg[index + 1 :] or next(rest, "")
+                    patterns += [value] if flag == "e" else []
+                    break
+                dialect = {"F": "F", "E": "E", "P": "E"}.get(flag, dialect)
+                icase |= flag == "i"
+                recursive |= flag in "rR"
+    if not patterns and paths:
+        patterns.append(paths.pop(0))
+    return patterns, paths, dialect, icase, recursive
+
+
+def _regex(pattern: str, dialect: str, icase: bool) -> re.Pattern[str]:
+    """A grep pattern as a Python regex. A basic one swaps the meaning of escaped and bare `( ) { } | + ?`."""
+    if dialect == "G":
+        out, rest = [], iter(pattern)
+        for char in rest:
+            if char == "\\":
+                after = next(rest, "")
+                out.append(after if after in "(){}|+?" else char + after)
+            else:
+                out.append("\\" + char if char in "(){}|+?" else char)
+        pattern = "".join(out)
+    flags = re.IGNORECASE if icase else 0
+    try:
+        return re.compile(re.escape(pattern) if dialect == "F" else pattern, flags)
+    except re.error:
+        return re.compile(re.escape(pattern), flags)
+
+
+def _covers(path: str, target: str) -> bool:
+    path = path.strip().removeprefix("./").rstrip("/")
+    return path in ("", ".", "*") or target == path or target.startswith(path + "/") or fnmatch(target, path)
+
+
+def _reaches(paths: list[str], whole_repo: bool, target: str) -> bool:
+    """Whether a grep over `paths`, run from the repo top, reads the folder `target`."""
+    excludes = [m[1] for p in paths if (m := EXCLUDE_PATHSPEC.match(p))]
+    includes = [p for p in paths if not EXCLUDE_PATHSPEC.match(p)]
+    if any(_covers(path, target) for path in excludes):
+        return False
+    return any(_covers(path, target) for path in includes) if includes else whole_repo
+
+
+def grep_warnings(cwd: Path, plan_file: Path, pending: set[str]) -> list[str]:
+    """A grep that must find nothing, in a pending ticket, the Verification row or the goal prompt, whose pattern a
+    file in the spec's own folder matches: the spec's docs quote it, so the check can never pass (#562).
+
+    shortcut: Python's re stands in for grep's regex dialects (`_regex`), and "must find nothing" is a `!` or a word such as
+    "nothing" on the line; good enough for a flag-only warning, upgrade if it is ever made to fail a plan.
+    """
+    folder = plan_file.parent
+    target = folder.relative_to(top(cwd)).as_posix()
+    prompt = folder / "goal-prompt.md"
+    checks = _commands(plan_file.read_text(encoding="utf-8").splitlines(), None, pending)
+    if prompt.is_file():
+        checks += _commands(prompt.read_text(encoding="utf-8").splitlines(), "goal-prompt", pending)
+    texts = {
+        path.relative_to(top(cwd)).as_posix(): path.read_text(encoding="utf-8", errors="replace")
+        for path in sorted(folder.rglob("*"))
+        if path.is_file()
+    }
+    root = settings.get(cwd, "specsRoot")
+    found: list[str] = []
+    for where, command, line in checks:
+        for negated, git_grep, args in _grep_calls(command):
+            if not (negated or MUST_BE_EMPTY.search(line)):
+                continue
+            patterns, paths, dialect, icase, recursive = _grep_args(args)
+            if not patterns or not _reaches(paths, git_grep or recursive, target):
+                continue
+            regexes = [_regex(pattern, dialect, icase) for pattern in patterns]
+            quoting = next((rel for rel, text in texts.items() if any(r.search(text) for r in regexes)), None)
+            warning = (
+                f"{where}: `{command}` must find nothing, and {quoting} in the spec's own folder matches it, so the "
+                f"check can never pass; scope it to the code paths (`-- src/`) or exclude the specs root (`':!{root}'`)"
+            )
+            if quoting and warning not in found:
+                found.append(warning)
+    return found
 
 
 def find_spec(cwd: Path, ticket: str) -> str:

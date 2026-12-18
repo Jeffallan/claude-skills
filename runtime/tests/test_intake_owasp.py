@@ -8,25 +8,13 @@ from __future__ import annotations
 
 import json
 
-from conftest import guard_cli
+from conftest import rubric_cli
 import pytest
-
-
-def _start(repo, ticket: str = "T1", mode: str = "goal"):
-    return guard_cli("marker", "start", "demo", ticket, "--mode", mode, cwd=repo.root)
-
 
 # --- A05 injection: the command a caller hands to `guard run` ---
 
 
 # --- A06 insecure design: the project's invariants attacked directly ---
-
-
-def _red(repo) -> None:
-    assert _start(repo).returncode == 0
-    repo.write("tests/test_app.py", "from src.app import add\n\n\ndef test_add():\n    assert add(1, 2) == 4\n")
-    red = guard_cli("run", "red", "--", "python3 -m pytest -q tests -p no:cacheprovider", cwd=repo.root)
-    assert red.returncode == 0, red.stdout + red.stderr
 
 
 # --- A08 integrity: data the guard reads back from the committed tree ---
@@ -41,7 +29,7 @@ def test_A08_import_refuses_a_file_holding_a_record_that_is_not_a_decision_and_a
     good = {"row": "F2", "status": "wontfix", "spec": "demo", "at": "2026-01-01T00:00:00+00:00"}
     lines = "".join(json.dumps(r) + "\n" for r in (good, record))
     git_repo.write("docs/specs/todo/demo/review/decisions.jsonl", lines)
-    result = guard_cli("decisions", "import", "demo", cwd=git_repo.root)
+    result = rubric_cli("decisions", "import", "demo", cwd=git_repo.root)
     assert result.returncode == 1
     assert "holds a record that is not an owner decision" in result.stderr
     assert not (git_repo.guard / "decisions.jsonl").exists()

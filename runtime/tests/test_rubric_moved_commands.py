@@ -22,9 +22,8 @@ def _run(main, args, capsys):
 
 def _tools():
     from rubric.__main__ import main as rubric
-    from ticket_guard.__main__ import main as guard
 
-    return guard, rubric
+    return None, rubric
 
 
 # spec-index -------------------------------------------------------------------

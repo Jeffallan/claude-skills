@@ -140,7 +140,6 @@ def git_repo(tmp_path, monkeypatch) -> GitRepo:
 # --- intake:testing-setup: safety guard and the integration layer's helper ---
 
 LOCAL_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
-PYZ = Path(__file__).resolve().parents[2] / "plugin" / "runtime" / "guard.pyz"
 
 
 def refuse_non_local(address: object) -> None:
@@ -171,16 +170,9 @@ def safety_guard():
     socket.socket.connect = real
 
 
-def guard_cli(*args: str, cwd: Path, stdin: str | None = None) -> subprocess.CompletedProcess[str]:
-    """Run the shipped archive the way the hooks and commands do: a separate process, `guard <args>`."""
-    import sys
-
-    return subprocess.run([sys.executable, str(PYZ), *args], cwd=cwd, input=stdin, capture_output=True, text=True)
-
-
 # --- rubric: the archive and the pinned real tools ---
 
-RUBRIC_PYZ = PYZ.parent / "rubric.pyz"
+RUBRIC_PYZ = Path(__file__).resolve().parents[2] / "plugin" / "runtime" / "rubric.pyz"
 
 
 def rubric_cli(*args: str, cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -196,7 +188,7 @@ NO_SEMGREP = ("--skip", "static-security", "--skip", "security-warnings")
 
 
 # The pinned analysis tools (scripts/install-rubric-tools.sh) come first on PATH, so a direct pytest run uses the pins
-# as `make guard-test` does. A test whose tool is missing fails; none is skipped.
+# as `make rubric-test` does. A test whose tool is missing fails; none is skipped.
 RUBRIC_TOOLS = Path(os.environ.get("RUBRIC_TOOLS") or Path.home() / ".cache" / "rubric-tools") / "bin"
 os.environ["PATH"] = f"{RUBRIC_TOOLS}{os.pathsep}{os.environ.get('PATH', '')}"
 

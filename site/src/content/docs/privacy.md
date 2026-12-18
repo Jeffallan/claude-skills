@@ -11,12 +11,12 @@ The plugin and documentation site are maintained by [@jeffallan](https://github.
 
 ## 1. The Plugin
 
-The plugin distributes markdown skill files and reference documents, slash command templates with their YAML definitions, agent definitions, hooks and a small local runtime (`runtime/guard.pyz`) that the workflow commands and hooks run. When you install the plugin in Claude Code, Claude Cowork, or another compatible host, the plugin:
+The plugin distributes markdown skill files and reference documents, slash command templates with their YAML definitions, agent definitions, and a small local runtime (`runtime/rubric.pyz`) that the workflow commands run. When you install the plugin in Claude Code, Claude Cowork, or another compatible host, the plugin:
 
-- Does not collect or transmit any personal information. The runtime keeps its working state in your repository: under `.git/ticket-guard/` (the active ticket, run evidence with command output and file paths, owner decisions and the Claude session id that made them), and in review files under your spec folder, which you may commit.
-- Sends nothing to this project or anyone else. The runtime runs locally through [uv](https://docs.astral.sh/uv/), which may download a Python interpreter the first time if a suitable one isn't installed. A few runtime commands start other tools that use the network under your own credentials: `guard spec-status` (used by `/spec:status`, `/spec:diff` and `/common-ground`) asks the GitHub CLI for pull request status when your code host is GitHub, and `guard run-batches`, which you start yourself, runs headless Claude sessions. The workflow commands may also ask Claude to run tools such as `gh`, `git push`, `npx` or `uvx`, which your host asks you to approve.
+- Does not collect or transmit any personal information. The runtime keeps its working state in your repository: under `.git/ticket-guard/` (owner decisions and the Claude session id that made them), under `.git/rubric/` (cached check runs with test results, and the saved work of a blocked ticket), and in review files under your spec folder, which you may commit.
+- Sends nothing to this project or anyone else. The runtime runs locally through [uv](https://docs.astral.sh/uv/), which may download a Python interpreter the first time if a suitable one isn't installed. A few runtime commands start other tools that use the network under your own credentials: `rubric spec-status` (used by `/spec:status`, `/spec:diff` and `/common-ground`) asks the GitHub CLI for pull request status when your code host is GitHub, and `rubric run-batches`, which you start yourself, runs headless Claude sessions. The workflow commands may also ask Claude to run tools such as `gh`, `git push`, `npx` or `uvx`, which your host asks you to approve.
 - Does not include telemetry, analytics, or usage tracking of any kind.
-- Runs on your machine. Skills, commands and agents run inside your Claude host; hooks and the runtime run as local processes the host starts.
+- Runs on your machine. Skills, commands and agents run inside your Claude host; the runtime runs as a local process the commands start.
 
 Any data your Claude host sends to Anthropic during a session (prompts, tool results, etc.) is governed by Anthropic's privacy policy, not this one. The plugin itself adds no data collection.
 

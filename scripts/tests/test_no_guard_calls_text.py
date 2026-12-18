@@ -59,3 +59,11 @@ def test_spec_create_has_no_proved_step() -> None:
 def test_spec_complete_has_no_rollup_path() -> None:
     hits = offending(COMPLETE, r"`review/rollup\.md`|\bNo rollup\b|rollup path|\bguard gate\b")
     assert not hits, "spec:complete keeps its rollup path:\n" + "\n".join(hits)
+
+
+def test_the_guard_shim_is_gone() -> None:
+    """The `guard` shims ended in the release after v0.6.0: no archive, no source, no build or check target."""
+    assert not (PLUGIN / "runtime/guard.pyz").exists()
+    assert not (ROOT / "runtime/ticket_guard").exists()
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    assert "guard.pyz" not in makefile and "ticket_guard" not in makefile and "guard-check" not in makefile

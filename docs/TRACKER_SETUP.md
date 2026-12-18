@@ -41,7 +41,7 @@ Every workflow command reads `.claude/workflow-config.json` first. Only the bloc
 | `rubric.test` | The command that runs your suite and writes JUnit XML, for `spec:review`'s checks. Without it the suite and red checks are not measured, so a review is `flagged`, never `passed`. Set `rubric.junit` to where it writes the JUnit report; without it the suite and removed-test checks are not measured, so a review is `flagged` | None |
 | `rubric.coverageCommand` | The suite run with coverage, for the coverage checks | None |
 | `rubric.testNamed` | The suite command with `{names}` where a pytest `-k` expression goes, so the red check runs only the named tests | `rubric.test` |
-| `rubric.testPatterns` | Glob patterns for test files, if your project doesn't follow the usual names. A list of non-empty strings, read as committed; any other value leaves the RED check not measured. A leftover `guard.testPatterns` is still read, with a warning, for this release | Common conventions |
+| `rubric.testPatterns` | Glob patterns for test files, if your project doesn't follow the usual names. A list of non-empty strings, read as committed; any other value leaves the RED check not measured. A leftover `guard.testPatterns` is ignored | Common conventions |
 
 The `rubric.*` keys have more settings (the JUnit report path, coverage thresholds, lint commands); [Configuration](operations/configuration.md) lists them all.
 
@@ -62,7 +62,7 @@ The file never holds credentials. Tokens stay with the tool that uses them: `gh 
 
 When an attended command finds no config, it offers to write one. The wizard:
 
-1. Checks that [uv](https://docs.astral.sh/uv/) is installed. It runs the plugin's bundled tools, the guard and `rubric`, and fetches a suitable Python when your machine lacks one.
+1. Checks that [uv](https://docs.astral.sh/uv/) is installed. It runs the plugin's bundled tool, `rubric`, and fetches a suitable Python when your machine lacks one.
 2. Looks for clues in the repo: a config on another branch, a tickets folder, a ticket CLI or ticket skill the repo itself carries, a GitHub remote, issue keys such as `ABC-123` in recent commits or branch names, and your test and lint commands.
 3. Asks one question at a time, with the detected answer marked as recommended. Only a repo clue earns a tracker that mark. Issue keys could be Jira or Linear, so both are offered and neither is recommended. A Jira, Atlassian or Linear MCP server connected to the session is listed as available, never recommended on its own: it belongs to your account, not to this repo, and picking it would create real tickets there. Skills loaded from your own settings or another plugin count no more than a connected server.
 4. Shows the file and writes it when you approve.
