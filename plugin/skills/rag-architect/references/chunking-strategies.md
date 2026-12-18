@@ -802,7 +802,7 @@ chunks_with_embeddings = late_chunker.chunk_and_embed(
 
 ```python
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 import hashlib
 
 @dataclass
@@ -831,7 +831,7 @@ def enrich_chunk(
         "content_hash": hashlib.md5(text.encode()).hexdigest()[:12],
 
         # Temporal
-        "indexed_at": datetime.utcnow().isoformat(),
+        "indexed_at": datetime.now(timezone.utc).isoformat(),
 
         # Position context
         "position": "start" if chunk_index == 0 else (
