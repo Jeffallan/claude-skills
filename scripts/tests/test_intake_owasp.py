@@ -71,13 +71,12 @@ def _third_party_imports(paths: list[Path]) -> set[str]:
                 found.update(alias.name.split(".")[0] for alias in node.names)
             elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
                 found.add(node.module.split(".")[0])
-    local = {"ticket_guard", "rubric", "__future__"} | {path.stem for path in (ROOT / "scripts").glob("*.py")}
+    local = {"rubric", "__future__"} | {path.stem for path in (ROOT / "scripts").glob("*.py")}
     return found - set(sys.stdlib_module_names) - local
 
 
-def test_A03_the_shipped_guard_imports_the_standard_library_only() -> None:
-    for package in ("ticket_guard", "rubric"):
-        assert _third_party_imports(list((ROOT / "runtime" / package).glob("*.py"))) == set(), package
+def test_A03_the_shipped_runtime_imports_the_standard_library_only() -> None:
+    assert _third_party_imports(list((ROOT / "runtime" / "rubric").glob("*.py"))) == set()
 
 
 def test_A03_the_scripts_import_the_standard_library_only() -> None:

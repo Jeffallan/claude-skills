@@ -7,11 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-18
+
+### Added
+- Rubric: `rubric plan-check` warns about a `grep` or `git grep` that must find nothing when a file in the spec's own folder matches its pattern, since the spec's docs quote it and the check could never pass. It reads pending ticket sections, the plan's Verification row and the goal prompt, names the command and one matching file, and suggests scoping the command to the code paths or excluding the specs root. The warning never changes the exit code (closing #562)
+- Rubric: `rubric launch` and `rubric run-batches` refuse to start a goal run when `uv` is not on PATH, with a line that gives the install page, and `spec:create` checks for `uv` before anything else. The run calls rubric through `uv run` and used to stall at its first call (closing #563)
+
+### Changed
+- Docs: the privacy page lists the state the runtime keeps under `.git/ticket-guard/` and `.git/rubric/` and no longer mentions hooks or ticket evidence, which v0.6.0 removed; the README and roadmap no longer say the `guard` shim answers, and the plugin README says the commands start rubric alone
+
+### Removed
+- Guard: the `guard` shim is gone, as the v0.6.0 notes said. The plugin no longer ships `runtime/guard.pyz`; call `rubric <command>` for a command that moved, and drop calls to a removed one. A hook entry left in your settings that runs `guard hook` now fails to start, so remove it. The goal deny rules still cover the `guard` call forms, because an older plugin version's `guard.pyz` writes the same decision store
+- Config: rubric no longer reads a leftover `guard.testPatterns`; rename it to `rubric.testPatterns`, or the default test convention applies
+- Repo: `make guard`, `make guard-check` and `make guard-test` become `make rubric`, `make rubric-check` and `make rubric-test`, and `scripts/build-guard.py` becomes `scripts/build-rubric.py`
+- Evals: the spec:create gate eval drops its `gate-refuses` check and no longer reads `gate.txt`. `guard gate` went in v0.6.0 with nothing in its place; the owner's rulings in `spec:review` are the whole check
+
 ### Fixed
+- Intake: `check:final` gains the gating `description-repeats` record, which fails a sentence of twelve words or more that the system description repeats word for word from another intake doc and sends the item back to `intake:create-system-description`. `check:docs` runs before the description exists, so its `docs-pristine` record never saw it. The intake scorer moves to `CHECKS_VERSION` 26
+- Rubric: the Gate column of `rubric spec-status` counts only the rows under `review/result.md`'s `## Blocked` heading. The rows of a later table, such as `## Left out of red`, were counted as blocked gates
+- Rubric: the `overall-coverage` check no longer fails a branch that only deletes covered code. A lower rate at head fails only when the head report also counts more uncovered lines than the base report; a report without line counts keeps the old rule
 - kotlin-specialist: the multiplatform build script uses kotlinx-coroutines 1.11.0, kotlinx-serialization-json 1.13.0 and Ktor 3.6.2, and declares the content-negotiation, JSON and logging artifacts its client example installs, a correction after #536. The `applyIf` example no longer reads a value inside its own initializer
 - fine-tuning-expert: the hyperparameter search example passes `processing_class` to `Trainer` and tunes `warmup_steps`, a correction after #535. Transformers v5 rejects `tokenizer=` and skips a search key it has no field for
 - django-storages-s3: the "When to use which" table names Django 4.2 and later for the `STORAGES` dict, a correction after #536. Versions 4.2 to 5.1 matched neither row
 - wordpress-pro: the hooks reference no longer labels anonymous functions and typed callbacks as PHP 8.3 features, a correction after #536. Neither is new in 8.3
+- fastapi-expert: the transaction-handling example in the Django migration reference builds the model from `user.model_dump()`, the Pydantic v2 call, so the only bug it shows is the missing commit (#580)
+- chaos-engineer, fastapi-expert, ml-pipeline, rag-architect: the examples take the time from `datetime.now(timezone.utc)` in place of `datetime.utcnow()`, deprecated since Python 3.12. The SQLAlchemy `created_at` columns become `DateTime(timezone=True)`, and the recency boost treats a stored date without a timezone as UTC (#581)
+
+### Contributors
+- @dheerajc8073: Moved the fastapi-expert example to Pydantic v2's `model_dump()` and replaced `datetime.utcnow()` across four skills (#580, #581)
 
 ## [0.6.1] - 2026-12-17
 
@@ -973,7 +996,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Monitoring: Prometheus, Grafana, ELK, DataDog
 - Security: OWASP Top 10, SAST tools
 
-[Unreleased]: https://github.com/jeffallan/claude-skills/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/jeffallan/claude-skills/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/jeffallan/claude-skills/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/jeffallan/claude-skills/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/jeffallan/claude-skills/compare/v0.5.4...v0.6.0
 [0.5.4]: https://github.com/jeffallan/claude-skills/compare/v0.5.3...v0.5.4

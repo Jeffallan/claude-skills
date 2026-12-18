@@ -1,10 +1,10 @@
-"""rv-22: `guard run-batches` starts one fresh `claude -p` process per batch, never /compact or --resume."""
+"""rv-22: `rubric run-batches` starts one fresh `claude -p` process per batch, never /compact or --resume."""
 
 from tests.test_guard_batches import calls, fake_claude, goal_prompt, statuses
 
 
 def _run(git_repo, tmp_path, monkeypatch, *args):
-    from ticket_guard.__main__ import main
+    from rubric.__main__ import main
 
     goal_prompt(git_repo)
     claude, log = fake_claude(tmp_path, monkeypatch)

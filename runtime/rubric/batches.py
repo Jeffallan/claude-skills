@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 from typing import Any
@@ -78,12 +79,13 @@ DENY = (
         )
     ),
     "Bash(gh release:*)",
+    # an older plugin version's guard.pyz, still on disk in the plugin cache, writes the same decision store
     "Bash(*guard.pyz* decide *)",
     "Bash(*ticket_guard* decide *)",
     "Bash(*runtime* decide *)",
     # the shell function `rubric` the commands define, and `python -m rubric`, which the runtime rules miss
     "Bash(*rubric decide *)",
-    "Bash(*guard decide *)",  # a guard() shell function never contains guard.pyz; it forwards during the shim release
+    "Bash(*guard decide *)",  # a guard() shell function never contains guard.pyz
     "Bash(*guard.pyz* decisions import*)",
     "Bash(*ticket_guard* decisions import*)",
     "Bash(*runtime* decisions import*)",
@@ -237,7 +239,13 @@ def report(plan_file: Path) -> str:
 
 
 def _spec_files(cwd: Path, spec: str, command: str) -> tuple[Path, str]:
-    """The spec's plan file and its goal prompt's path from the repository root."""
+    """The spec's plan file and its goal prompt's path from the repository root. Refuses when uv is not on PATH: the
+    goal run calls rubric through `uv run`, so it would stop at its first rubric call (#563)."""
+    if shutil.which("uv") is None:
+        raise GuardError(
+            "uv is not on PATH, and the goal run calls rubric through `uv run`; "
+            "install it (https://docs.astral.sh/uv/getting-started/installation/) and run this again"
+        )
     spec_dir = settings.spec_dir(cwd, spec)
     plan_file, goal_file = (
         spec_dir / "implementation-plan.md",

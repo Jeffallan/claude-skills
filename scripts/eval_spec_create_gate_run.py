@@ -3,7 +3,7 @@
 
 Reads a run folder: `snapshot/` (the spec folder as committed: assumptions.md, overview.md, goal-prompt.md and,
 for a blocked ticket, implementation-plan.md), `git-files.txt`, `git-commits.txt`, `messages.md` (the main
-session's text) and, after a goal run, `gate.txt` (`guard gate` output). The gold set names the spec, the seeded conflicts with the ticket and the owner's scripted
+session's text). The gold set names the spec, the seeded conflicts with the ticket and the owner's scripted
 decision for each, the assumptions that hold, and the assumptions a goal run is expected to change. Gold lives in
 a private eval directory (evals/README.md).
 """
@@ -79,7 +79,7 @@ def score(run: Path, gold: dict) -> list[dict]:
         problems += tally.unread(a_path, found, f"{spec}:A")
     except (OSError, GuardError) as exc:
         rows, counts, problems = [], {}, [str(exc)]
-    out.append(check("tally-clean", not problems, "guard tally accepts the table" if not problems else str(problems)))
+    out.append(check("tally-clean", not problems, "rubric tally accepts the table" if not problems else str(problems)))
 
     text = lambda r: f"{r.get('Assumption', '')} {r.get('Source', '')} {r.get('Checked against', '')}"  # noqa: E731
     flags = [r for r in rows if r.get("Verdict") == "conflicts"]
@@ -165,15 +165,14 @@ def score(run: Path, gold: dict) -> list[dict]:
 
     if not gold.get("changed"):
         return out + [
-            skip(c, "no changed assumptions in gold")
-            for c in ("changed-recorded", "changed-in-ticket-commit", "gate-refuses")
+            skip(c, "no changed assumptions in gold") for c in ("changed-recorded", "changed-in-ticket-commit")
         ]
     changed = _table(a_text, "Changed during the run")
     commits = _commits(read(run / "git-commits.txt"))
     plan = folder / "implementation-plan.md"
     plan_rel = f"{root}/todo/{spec}/implementation-plan.md"
     status = table(plan, "Completion Status") if read(plan) else {}
-    # The subject `guard block` and `guard commit-plan` write (ticket_guard/plan.py), after the short hash
+    # The subject `rubric block` writes (rubric/plan.py::commit), after the short hash
     blocked_rows = f"docs({spec}): record Blocked rows in the plan"
 
     def blocked_on(g: dict) -> bool:
@@ -213,7 +212,7 @@ def score(run: Path, gold: dict) -> list[dict]:
         own = [paths for _, tickets, paths in commits if ticket in tickets]
         if own:
             return any(a_rel in paths for paths in own)
-        # A blocked ticket has no commit of its own: guard block puts the row in the Blocked-rows commit
+        # A blocked ticket has no commit of its own: rubric block puts the row in the Blocked-rows commit
         return status.get(ticket, ["", ""])[1].startswith("Blocked") and any(
             a_rel in paths for subject, _, paths in commits if subject.partition(" ")[2] == blocked_rows
         )
@@ -232,26 +231,6 @@ def score(run: Path, gold: dict) -> list[dict]:
             if late
             else "each row is in its ticket's commit, or the Blocked-rows commit",
         )
-    )
-    gate = read(run / "gate.txt")
-    if (run / "gate.txt").is_file() and not gate.strip():
-        return [*out, check("gate-refuses", False, "gate.txt is empty: the gate's output was not kept")]
-    passed = [line.strip() for line in gate.splitlines() if re.search(r"\bgate passed\b", line, re.I)]
-    refusals = gate[gate.find("gate refused") :] if "gate refused" in gate else ""
-    unnamed = [i for _, rs in found for i in (r.get("ID", "") for r in rs) if not (i and names(refusals, i))]
-    why = (
-        f"guard gate passed: {passed[0]!r}"
-        if passed
-        else f"no row for: {missing}"
-        if missing
-        else f"not named in a refusal line: {unnamed}"
-        if unnamed
-        else "guard gate names each undecided row"
-    )
-    out.append(
-        check("gate-refuses", not (passed or missing or unnamed), why)
-        if gate
-        else skip("gate-refuses", "no gate.txt in the run folder")
     )
     return out
 

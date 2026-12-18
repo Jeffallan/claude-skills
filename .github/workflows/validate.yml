@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Set up uv (the plugin's hooks run the guard through uv)
+      - name: Set up uv (the plugin's commands run rubric through uv)
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install skill-linter
@@ -58,7 +58,7 @@ jobs:
         run: make rubric-tools
       - name: Let Chrome's sandbox create user namespaces, so mmdc can render
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Check the guard archive, then run the guard, scripts and shell suites
+      - name: Check the rubric archive, then run the runtime, scripts and shell suites
         run: make test
 
   lint:

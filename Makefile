@@ -1,4 +1,4 @@
-.PHONY: dev-link dev-unlink guard guard-check guard-test rubric-tools scripts-test validate test evidence eval-intake eval-baseline eval-discovery eval-common-ground eval-goal-guard eval-spec-current-diff eval-spec-create-gate eval-spec-triage-advisory eval-judgment site-dev site-build lint format lint-fix
+.PHONY: dev-link dev-unlink rubric rubric-check rubric-test rubric-tools scripts-test validate test evidence eval-intake eval-baseline eval-discovery eval-common-ground eval-goal-guard eval-spec-current-diff eval-spec-create-gate eval-spec-triage-advisory eval-judgment site-dev site-build lint format lint-fix
 
 PLUGIN_NAME := fullstack-dev-skills
 VERSION := $(shell python3 -c "import json; print(json.load(open('version.json'))['version'])")
@@ -41,17 +41,11 @@ dev-unlink:
 	@echo "Restored cache from backup."
 	@echo "Restart Claude Code to load the released version."
 
-# the guard imports the shared core from rubric, so its archive holds both packages
-GUARD_BUILD := --package ticket_guard --package rubric
-RUBRIC_BUILD := --entry rubric/__main__.py --package rubric
+rubric:
+	python3 scripts/build-rubric.py runtime plugin/runtime/rubric.pyz
 
-guard:
-	python3 scripts/build-guard.py runtime plugin/runtime/guard.pyz $(GUARD_BUILD)
-	python3 scripts/build-guard.py runtime plugin/runtime/rubric.pyz $(RUBRIC_BUILD)
-
-guard-check:
-	python3 scripts/build-guard.py runtime plugin/runtime/guard.pyz $(GUARD_BUILD) --check
-	python3 scripts/build-guard.py runtime plugin/runtime/rubric.pyz $(RUBRIC_BUILD) --check
+rubric-check:
+	python3 scripts/build-rubric.py runtime plugin/runtime/rubric.pyz --check
 
 # rubric's tests run the real analysis tools at the versions rubric pins, installed by this one script
 RUBRIC_TOOLS ?= $(HOME)/.cache/rubric-tools
@@ -59,7 +53,7 @@ RUBRIC_TOOLS ?= $(HOME)/.cache/rubric-tools
 rubric-tools:
 	bash scripts/install-rubric-tools.sh "$(RUBRIC_TOOLS)"
 
-guard-test: rubric-tools
+rubric-test: rubric-tools
 	cd runtime && PATH="$(RUBRIC_TOOLS)/bin:$$PATH" PYTHONPATH=. uv run --no-project --with pytest --with pytest-xdist==3.9.0 python -m pytest tests -q -p no:cacheprovider -n auto --dist=worksteal
 
 scripts-test:
@@ -69,7 +63,7 @@ validate:
 	uvx skill-linter@0.5.1 release
 	uvx skill-linter@0.5.1 stamp --check
 
-test: guard-check guard-test scripts-test
+test: rubric-check rubric-test scripts-test
 	bash scripts/test-makefile.sh
 	bash scripts/test-plugin-tree.sh
 	bash scripts/test-review-wiring.sh

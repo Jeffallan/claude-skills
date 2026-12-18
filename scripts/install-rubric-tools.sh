@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install the analysis tools rubric's tests run, at the versions rubric pins, into one folder.
 # Usage: scripts/install-rubric-tools.sh [DIR]   (default: $RUBRIC_TOOLS, else ~/.cache/rubric-tools)
-# Prints nothing on success; put DIR/bin first on PATH (make guard-test does). Safe to rerun: a tool whose
+# Prints nothing on success; put DIR/bin first on PATH (make rubric-test does). Safe to rerun: a tool whose
 # pinned version is already in DIR is skipped. Needs curl, tar, sha256sum or shasum, uv and npm.
 set -euo pipefail
 

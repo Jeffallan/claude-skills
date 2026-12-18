@@ -45,7 +45,7 @@ def test_an_uncommitted_docs_root_does_not_hide_a_committed_docs_problem_from_th
     import json
 
     from rubric import checks, result
-    from ticket_guard.__main__ import main as guard
+    from rubric.__main__ import main as rubric
 
     git_repo.write(".claude/workflow-config.json", "{}\n")
     git_repo.write("docs/a.md", "---\nrelated: [missing.md]\n---\n# A\n")
@@ -56,7 +56,7 @@ def test_an_uncommitted_docs_root_does_not_hide_a_committed_docs_problem_from_th
     assert record.status == "failed", (record.reason, record.items)
     assert record.items == ["a.md: related doc missing.md does not exist"]
     capsys.readouterr()
-    assert _run(guard, ["docs-check"]) == 0, "the guard's own docs-check still reads the working tree's config"
+    assert _run(rubric, ["docs-check"]) == 0, "`rubric docs-check` still reads the working tree's config"
 
 
 def test_an_uncommitted_specs_root_does_not_hide_a_committed_docs_problem_from_the_gate(git_repo):

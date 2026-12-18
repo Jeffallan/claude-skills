@@ -2,7 +2,7 @@
 
 ## Current Status
 
-**Version:** v<!-- VERSION -->0.6.1<!-- /VERSION --> (Released October 2026)
+**Version:** v<!-- VERSION -->0.6.2<!-- /VERSION --> (Released December 2026)
 
 - **<!-- SKILL_COUNT -->71<!-- /SKILL_COUNT --> Skills** across 12 domains
 - **<!-- REFERENCE_COUNT -->395<!-- /REFERENCE_COUNT --> Reference Files** with progressive disclosure architecture
@@ -56,9 +56,9 @@ Introduced 9 project workflow commands spanning discovery, planning, execution, 
 - [#122](https://github.com/Jeffallan/claude-skills/issues/122): Feature Forge runs inside `discovery:create` and `spec:create`
 
 ### Goal runs and review
-- Unattended goal runs with launch-scoped denies, test-first tickets with recorded RED and GREEN evidence, and the plugin's guard hooks
+- Unattended goal runs with launch-scoped denies, test-first tickets with recorded RED and GREEN evidence, and the plugin's guard hooks (the guard was replaced by `rubric` in v0.6.0)
 - `spec:review` with blind per-finding verifiers, a rollup and a gate
-- The workflow runtime ships inside the plugin (`runtime/guard.pyz`) and runs through `uv`
+- The workflow runtime ships inside the plugin (`runtime/guard.pyz`, `runtime/rubric.pyz` since v0.6.0) and runs through `uv`
 
 ---
 
@@ -201,4 +201,4 @@ Community input on the roadmap's direction is welcome in any of these ways:
 
 ---
 
-*This roadmap may change with community feedback, technical constraints and new priorities. Last updated: October 2026 (v0.6.1)*
+*This roadmap may change with community feedback, technical constraints and new priorities. Last updated: December 2026 (v0.6.2)*

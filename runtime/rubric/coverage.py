@@ -60,6 +60,22 @@ def rate(path: Path) -> float:
     return 100.0 * hit / found if found else 100.0
 
 
+def uncovered(saved: bytes, covered: float) -> float | None:
+    """Lines the report counts as not covered: Cobertura's lines-valid less lines-covered (lines-valid at the rate
+    when lines-covered is missing), or lcov's LF less LH. None when the report gives no line count."""
+    text = saved.replace(TREE, b"").decode("utf-8", errors="replace")  # the run's folder, swapped out when saved
+    if text.lstrip().startswith("<"):
+        root = ET.fromstring(text)
+        valid = root.get("lines-valid")
+        if valid is None:
+            return None
+        hit = root.get("lines-covered")
+        return float(valid) - (float(hit) if hit is not None else float(valid) * covered / 100)
+    found = sum(int(n) for n in re.findall(r"(?m)^LF:(\d+)", text))
+    hit = sum(int(n) for n in re.findall(r"(?m)^LH:(\d+)", text))
+    return float(found - hit)
+
+
 _diffs: dict[tuple[str, ...], Measure] = {}
 
 
@@ -280,7 +296,8 @@ def changed_lines_check(cwd: Path, base: str) -> Result:
 
 
 def overall_check(cwd: Path, base: str) -> Result:
-    """Gating: overall line coverage at head is not lower than at `base`."""
+    """Gating: overall line coverage at head is not lower than at `base`, unless head also has no more uncovered
+    lines than the base. Deleting covered code lowers the rate without leaving any line less tested, so it passes."""
     head = measure(cwd, "HEAD", config=base)  # both runs under the base's coverage.py settings
     if head is None:
         return overall.result(NOT_MEASURED, NO_COMMAND)
@@ -293,10 +310,17 @@ def overall_check(cwd: Path, base: str) -> Result:
             return overall.result(NOT_MEASURED, f"at {where}: {run.problem}", run.command)
     assert head.rate is not None and was.rate is not None
     command = f"{head.command} at {was.sha[:12]} and {head.sha[:12]}"
+    rates = f"{head.rate:.1f}% at head, {was.rate:.1f}% at the base"
     if head.rate < was.rate:
+        missed, was_missed = uncovered(head.saved, head.rate), uncovered(was.saved, was.rate)
+        if missed is not None and was_missed is not None and missed <= was_missed:
+            reason = (
+                f"{rates}; the rate fell with no more uncovered lines ({missed:g} at head, {was_missed:g} at the base)"
+            )
+            return overall.result(PASSED, reason, command, 0)
         reason = f"overall coverage fell from {was.rate:.1f}% at the base to {head.rate:.1f}% at head"
         return overall.result(FAILED, reason, command, 1)
-    return overall.result(PASSED, f"{head.rate:.1f}% at head, {was.rate:.1f}% at the base", command, 0)
+    return overall.result(PASSED, rates, command, 0)
 
 
 changed = Check("changed-line-coverage", True, lambda ctx, c: changed_lines_check(ctx.cwd, ctx.base))

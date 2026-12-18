@@ -293,7 +293,7 @@ from airflow.operators.python import PythonOperator, BranchPythonOperator
 from airflow.operators.empty import EmptyOperator
 from airflow.providers.amazon.aws.operators.s3 import S3CreateObjectOperator
 from airflow.utils.trigger_rule import TriggerRule
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import json
 
 default_args = {
@@ -432,7 +432,7 @@ def deploy_model(**context):
     return {
         "model_path": deploy_path,
         "metrics": metrics,
-        "deployed_at": datetime.utcnow().isoformat(),
+        "deployed_at": datetime.now(timezone.utc).isoformat(),
     }
 
 with DAG(
@@ -636,7 +636,7 @@ def evaluate_model(model, test_df: pd.DataFrame) -> dict:
 def deploy_model(model, metrics: dict, threshold: float) -> bool:
     """Deploy model if metrics pass threshold."""
     import joblib
-    from datetime import datetime
+    from datetime import datetime, timezone
 
     logger = get_run_logger()
 
@@ -647,7 +647,7 @@ def deploy_model(model, metrics: dict, threshold: float) -> bool:
         return False
 
     # Save model
-    model_path = f"/models/model_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.joblib"
+    model_path = f"/models/model_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.joblib"
     joblib.dump(model, model_path)
     logger.info(f"Model deployed to {model_path}")
 

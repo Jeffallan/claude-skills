@@ -537,7 +537,7 @@ wandb.agent(sweep_id, function=sweep_train, count=50)
 
 ```python
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from dataclasses import dataclass, field, asdict
 from typing import Optional
@@ -553,7 +553,7 @@ class Experiment:
     metrics: dict = field(default_factory=dict)
     artifacts: list = field(default_factory=list)
     tags: dict = field(default_factory=dict)
-    start_time: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    start_time: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     end_time: Optional[str] = None
     status: str = "running"
 
@@ -603,7 +603,7 @@ class SimpleTracker:
             self.current_experiment.metrics[key].append({
                 "value": value,
                 "step": step,
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             })
 
         self._save_experiment()
@@ -638,7 +638,7 @@ class SimpleTracker:
             return
 
         self.current_experiment.status = status
-        self.current_experiment.end_time = datetime.utcnow().isoformat()
+        self.current_experiment.end_time = datetime.now(timezone.utc).isoformat()
         self._save_experiment()
         self.current_experiment = None
 

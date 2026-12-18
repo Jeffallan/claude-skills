@@ -58,14 +58,11 @@ assert_exists "$OUT/references/adapters/operations.md" "ships references/adapter
 assert_exists "$OUT/references/specs/launch.md" "ships references/specs/"
 assert_exists "$OUT/references/review/verifier.md" "ships references/review/"
 
-# The ticket guard's companion skill and its hooks went with the guard (v0.6.0); guard.pyz ships as a shim
+# The ticket guard's companion skill and its hooks went with the guard (v0.6.0), and its guard.pyz shim after it
 assert_not_exists "$OUT/skills/ticket-guard" "ships no ticket-guard skill"
 assert_not_exists "$OUT/hooks" "ships no hooks"
-
-# The guard ships as one runnable file, without its source tree or tests
-assert_exists "$OUT/runtime/guard.pyz" "ships the bundled guard"
-assert_not_exists "$OUT/runtime/tests" "excludes the guard tests"
-assert_not_exists "$OUT/runtime/ticket_guard" "excludes the guard source tree"
+assert_not_exists "$OUT/runtime/guard.pyz" "ships no guard shim"
+assert_not_exists "$OUT/runtime/tests" "excludes the runtime tests"
 
 # rubric ships the same way: one runnable file, no source tree
 assert_exists "$OUT/runtime/rubric.pyz" "ships the bundled rubric"

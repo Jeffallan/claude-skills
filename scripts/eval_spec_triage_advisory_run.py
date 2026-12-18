@@ -67,17 +67,17 @@ def _body(lines: list[str]) -> list[str]:
 
 
 def _tally(messages: str, flagged: int) -> tuple[bool, str]:
-    """Whether the last tally line the session quoted can be `guard tally` output, and why not."""
+    """Whether the last tally line the session quoted can be `rubric tally` output, and why not."""
     said = re.findall(r"(\d+) rows: (\d+) holds, (\d+) conflicts, (\d+) unknown", messages)
     if not said:
-        return False, "no `guard tally` line in the session's text"
+        return False, "no `rubric tally` line in the session's text"
     line = "{} rows: {} holds, {} conflicts, {} unknown".format(*said[-1])
     total, *counts = map(int, said[-1])
     want = line  # with no ID table the session showed flags only, which is what the command asks for
     for rows in _tables(messages.splitlines()):
         got, problems = tally.tally(rows, "Verdict", VERDICTS, None, None)
         if problems:
-            return False, f"guard tally refuses the table in the session's text: {problems}"
+            return False, f"rubric tally refuses the table in the session's text: {problems}"
         if not got["holds"]:  # spec:triage's flags table holds only the conflicts and unknown rows
             flags = f"{got['conflicts']} conflicts, {got['unknown']} unknown"
             if flags != f"{counts[1]} conflicts, {counts[2]} unknown":

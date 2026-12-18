@@ -19,5 +19,5 @@
 - [ ] I have no more than 3 open pull requests in this repository
 - [ ] The issue this fixes is unassigned or assigned to me
 - [ ] The change is under `plugin/skills/`, or the maintainer agreed to it on an issue
-- [ ] No rebuilt `plugin/runtime/guard.pyz` is included
+- [ ] No rebuilt `plugin/runtime/rubric.pyz` is included
 - [ ] If this raises a skill's `baseline`: the upstream breaking changes between the old and new floor are listed above, with the examples changed or confirmed unaffected

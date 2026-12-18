@@ -117,11 +117,11 @@ def test_only_the_first_baseline_line_of_a_skill_is_read(tmp_path: Path) -> None
     assert skill_baselines.read_baselines(tmp_path) == [{"source": "demo", "product": "A", "version": "1"}]
 
 
-# --- build-guard ---
+# --- build-rubric ---
 
 
-def _build_guard() -> Any:
-    spec = importlib.util.spec_from_file_location("build_guard", ROOT / "scripts" / "build-guard.py")
+def _build_rubric() -> Any:
+    spec = importlib.util.spec_from_file_location("build_rubric", ROOT / "scripts" / "build-rubric.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -130,27 +130,27 @@ def _build_guard() -> Any:
 
 def _runtime_copy(tmp_path: Path) -> Path:
     src = tmp_path / "runtime"
-    (src / "ticket_guard" / "__pycache__").mkdir(parents=True)
-    (src / "__main__.py").write_text("print('hi')\n", encoding="utf-8")
-    (src / "ticket_guard" / "a.py").write_text("A = 1\n", encoding="utf-8")
-    (src / "ticket_guard" / "__pycache__" / "a.py").write_text("stale\n", encoding="utf-8")
+    (src / "rubric" / "__pycache__").mkdir(parents=True)
+    (src / "rubric" / "__main__.py").write_text("print('hi')\n", encoding="utf-8")
+    (src / "rubric" / "a.py").write_text("A = 1\n", encoding="utf-8")
+    (src / "rubric" / "__pycache__" / "a.py").write_text("stale\n", encoding="utf-8")
     return src
 
 
-def test_guard_archive_is_reproducible_and_leaves_out_caches(tmp_path: Path) -> None:
-    build_guard = _build_guard()
+def test_rubric_archive_is_reproducible_and_leaves_out_caches(tmp_path: Path) -> None:
+    build_rubric = _build_rubric()
     src = _runtime_copy(tmp_path)
-    first = build_guard.build(src)
-    assert first == build_guard.build(src)
+    first = build_rubric.build(src)
+    assert first == build_rubric.build(src)
     assert first.startswith(b"#!/usr/bin/env python3\n")
     assert b"__pycache__" not in first
 
 
-def test_guard_check_passes_on_a_fresh_archive_and_fails_after_any_source_change(tmp_path: Path) -> None:
-    build_guard = _build_guard()
-    src, out = _runtime_copy(tmp_path), tmp_path / "out" / "guard.pyz"
-    assert build_guard.main([str(src), str(out), "--check"]) == 1  # no archive yet
-    assert build_guard.main([str(src), str(out)]) == 0
-    assert build_guard.main([str(src), str(out), "--check"]) == 0
-    (src / "ticket_guard" / "a.py").write_text("A = 1  # a comment is a change too\n", encoding="utf-8")
-    assert build_guard.main([str(src), str(out), "--check"]) == 1
+def test_rubric_check_passes_on_a_fresh_archive_and_fails_after_any_source_change(tmp_path: Path) -> None:
+    build_rubric = _build_rubric()
+    src, out = _runtime_copy(tmp_path), tmp_path / "out" / "rubric.pyz"
+    assert build_rubric.main([str(src), str(out), "--check"]) == 1  # no archive yet
+    assert build_rubric.main([str(src), str(out)]) == 0
+    assert build_rubric.main([str(src), str(out), "--check"]) == 0
+    (src / "rubric" / "a.py").write_text("A = 1  # a comment is a change too\n", encoding="utf-8")
+    assert build_rubric.main([str(src), str(out), "--check"]) == 1

@@ -4,10 +4,9 @@
 contents, not archive bytes: the compressed bytes depend on the machine's zlib.
 
 `--entry` names the file, relative to the runtime dir, stored as the archive's __main__.py (default
-__main__.py); `--package` names a package folder to bundle and repeats (default ticket_guard and rubric, which
-ticket_guard imports).
+rubric/__main__.py); `--package` names a package folder to bundle and repeats (default rubric).
 
-Usage: python3 scripts/build-guard.py <runtime dir> <output .pyz> [--entry FILE] [--package NAME]... [--check]
+Usage: python3 scripts/build-rubric.py <runtime dir> <output .pyz> [--entry FILE] [--package NAME]... [--check]
 """
 
 import argparse
@@ -17,18 +16,18 @@ import sys
 import zipfile
 
 SHEBANG = b"#!/usr/bin/env python3\n"
-# guard.pyz: ticket_guard imports the shared core from rubric, so a guard built without it cannot start
-DEFAULT_PACKAGES = ("ticket_guard", "rubric")
+DEFAULT_ENTRY = "rubric/__main__.py"
+DEFAULT_PACKAGES = ("rubric",)
 
 
-def sources(src: Path, entry: str = "__main__.py", packages: tuple[str, ...] = DEFAULT_PACKAGES) -> dict[str, bytes]:
+def sources(src: Path, entry: str = DEFAULT_ENTRY, packages: tuple[str, ...] = DEFAULT_PACKAGES) -> dict[str, bytes]:
     files = sorted(p for pkg in packages for p in (src / pkg).rglob("*.py") if "__pycache__" not in p.parts)
     return {"__main__.py": (src / entry).read_bytes()} | {
         path.relative_to(src).as_posix(): path.read_bytes() for path in files
     }
 
 
-def build(src: Path, entry: str = "__main__.py", packages: tuple[str, ...] = DEFAULT_PACKAGES) -> bytes:
+def build(src: Path, entry: str = DEFAULT_ENTRY, packages: tuple[str, ...] = DEFAULT_PACKAGES) -> bytes:
     buf = io.BytesIO()
     buf.write(SHEBANG)
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -40,7 +39,7 @@ def build(src: Path, entry: str = "__main__.py", packages: tuple[str, ...] = DEF
     return buf.getvalue()
 
 
-def current(src: Path, out: Path, entry: str = "__main__.py", packages: tuple[str, ...] = DEFAULT_PACKAGES) -> bool:
+def current(src: Path, out: Path, entry: str = DEFAULT_ENTRY, packages: tuple[str, ...] = DEFAULT_PACKAGES) -> bool:
     """Whether the archive at `out` starts with the shebang and holds exactly the source files."""
     if not out.is_file():
         return False
@@ -54,10 +53,10 @@ def current(src: Path, out: Path, entry: str = "__main__.py", packages: tuple[st
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="build-guard.py")
+    parser = argparse.ArgumentParser(prog="build-rubric.py")
     parser.add_argument("src", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--entry", default="__main__.py")
+    parser.add_argument("--entry", default=DEFAULT_ENTRY)
     parser.add_argument("--package", action="append", dest="packages")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
@@ -66,7 +65,7 @@ def main(argv: list[str]) -> int:
         if current(src, out, entry, packages):
             print(f"{out} is current")
             return 0
-        print(f"{out} is stale: run `make guard` and commit it", file=sys.stderr)
+        print(f"{out} is stale: run `make rubric` and commit it", file=sys.stderr)
         return 1
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(build(src, entry, packages))

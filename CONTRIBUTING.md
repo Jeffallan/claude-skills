@@ -83,7 +83,7 @@ To propose a change in this lane:
 1. Open an issue that describes the problem. For a bug, give the steps to reproduce it, what you expected, what happened, your Claude Code version, and any error messages or logs.
 2. Wait for the maintainer. Do not send code first.
 
-Never include a rebuilt `plugin/runtime/rubric.pyz` or `plugin/runtime/guard.pyz` in a pull request. Those archives are built only from reviewed source in this repository.
+Never include a rebuilt `plugin/runtime/rubric.pyz` in a pull request. That archive is built only from reviewed source in this repository.
 
 ### Suggesting new skills
 

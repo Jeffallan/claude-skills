@@ -6,7 +6,7 @@ A goal run works through a spec's tickets on its own: one ticket at a time, a fa
 
 ## Launching
 
-`spec:create` prints two commands for the spec's `goal-prompt.md`. Pick one per run. To print either again later, run `rubric launch <spec-name>` for the whole spec or `rubric launch <spec-name> --batch` for the next batch.
+`spec:create` prints two commands for the spec's `goal-prompt.md`. Pick one per run. To print either again later, run `rubric launch <spec-name>` for the whole spec or `rubric launch <spec-name> --batch` for the next batch. Both `rubric launch` and `rubric run-batches` refuse, with the install page, when `uv` is not on your PATH: the run calls rubric through `uv run`, and without it would stop at its first call.
 
 - **Whole spec:** one session works every ticket, across as many compactions as it needs.
 - **Next batch:** the next few tickets that are neither Done nor Blocked (`goal.batchSize`, default 3), then it stops. A check in the goal prompt marked as needing a ticket outside the batch counts as skipped, and the run's final message names it as skipped. Run `/compact` and launch the next batch in the same session, or start a fresh one; the run picks up from the plan and `git log` either way.
@@ -24,7 +24,7 @@ Every launch command passes `--disallowedTools` for each write the run must not 
 - PR writes (`gh pr create`, `merge`, `comment`, `review`, `edit`, `close`, `reopen`, `ready`) and issue writes (`gh issue create`, `edit`, `close`, `comment`, `reopen`, `delete`, `transfer`)
 - `gh api` with a method flag, fields or `--input`, attached or not, which covers every way it sends a write, including GraphQL mutations. GraphQL reads are denied too; a goal run reads through `gh issue` and `gh pr`
 - every `gh project` write (reads such as `item-list` and `view` stay allowed) and `gh release`
-- `rubric decide` and `rubric decisions import` (and their old `guard` forms), because only you record owner decisions. This deny is what stops a goal run from recording one. Record your decisions from a separate attended session
+- `rubric decide` and `rubric decisions import` (and the `guard` forms an older plugin version still answers), because only you record owner decisions. This deny is what stops a goal run from recording one. Record your decisions from a separate attended session
 - `git rebase`, `git reset` and `git commit --amend`, since a run never rewrites history
 - `ScheduleWakeup`, `CronCreate` and `RemoteTrigger`, so nothing starts work after the run ends
 - the tracker MCP write tools you list in `goal.deny`
@@ -81,11 +81,11 @@ Owner decisions sit in `ticket-guard/decisions.jsonl` in the repository's common
 
 A spec planned or started under v0.5.4 keeps working after the update, with these differences:
 
-1. **A saved goal prompt or script that calls `guard`.** The `guard` command still answers for one release. A removed command (`marker`, `run`, `rerun`, `red-replay`, `tamper-scan`, `summary`, `rollup`, `docs-affected`, `docs-checked`, `docs-waivers`, `test-files`, `commit-plan`, `allow-rewrite`) prints `warning: the ticket guard was removed in v0.6.0: guard <command> does nothing now; the rubric review checks the work after the run` and exits 0, so the run carries on. A command that moved (`tally`, `plan-check`, `metrics`, `launch`, `run-batches`, `decide`, `decisions`, `docs-check`, `docs-drift`, `current-state`, `spec-status`, `spec-index`, `block`) prints `moved to rubric <command>` on stderr and runs `rubric <command>` with the same arguments and exit code. Change the saved calls to `rubric` before the shim goes in a later release.
-2. **The gate.** `gate`, given to `guard`, prints the same warning, adds `run spec:review to judge the spec`, and exits 1, so a script that waits on the gate stops. Run `spec:review`, then `spec:complete`.
+1. **A saved goal prompt or script that calls `guard`.** The plugin no longer ships `guard`: its one-release shim ended after v0.6.0. Call `rubric <command>` for a command that moved (`tally`, `plan-check`, `metrics`, `launch`, `run-batches`, `decide`, `decisions`, `docs-check`, `docs-drift`, `current-state`, `spec-status`, `spec-index`, `block`), with the same arguments. Drop a call to a removed command (`marker`, `run`, `rerun`, `red-replay`, `tamper-scan`, `summary`, `rollup`, `docs-affected`, `docs-checked`, `docs-waivers`, `test-files`, `commit-plan`, `allow-rewrite`).
+2. **The gate.** The review gate is gone with nothing in its place: a script that waited on it must run `spec:review`, then `spec:complete`.
 3. **The old marker.** `spec:status` prints a warning when `.git/ticket-guard/marker.json` is still there, with the `rm` command that deletes it. Nothing reads the file, so deleting it is safe; leaving it changes nothing either.
-4. **Settings.** Rename `guard.testPatterns` to `rubric.testPatterns` in `.claude/workflow-config.json` and commit it. Until you do, rubric reads the old key and prints a warning. `guard.markerWarnHours`, `guard.greenFailLimit` and `guard.verifyWarnSeconds` are ignored, and you can delete them.
-5. **Hook entries.** The plugin no longer ships hooks. A hook line you copied that runs `guard` with `hook` into your own settings prints nothing and exits 0; remove it when convenient.
+4. **Settings.** Rename `guard.testPatterns` to `rubric.testPatterns` in `.claude/workflow-config.json` and commit it. rubric no longer reads the old key, so until you rename it the default test convention applies. `guard.markerWarnHours`, `guard.greenFailLimit` and `guard.verifyWarnSeconds` are ignored, and you can delete them.
+5. **Hook entries.** The plugin no longer ships hooks or `guard.pyz`. Remove any hook line you copied into your own settings that runs `guard` with `hook`; it now fails to start.
 
 ## Checking a run
 
