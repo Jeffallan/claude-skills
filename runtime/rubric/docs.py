@@ -6,6 +6,7 @@ from fnmatch import fnmatch
 from pathlib import Path
 import re
 import subprocess
+import sys
 from typing import Any
 
 from rubric import files, settings
@@ -147,6 +148,13 @@ def _is_commit(cwd: Path, rev: str) -> bool:
     )
 
 
+def _on_branch(cwd: Path, rev: str) -> bool:
+    return (
+        subprocess.run(["git", "merge-base", "--is-ancestor", rev, "HEAD"], cwd=cwd, capture_output=True).returncode
+        == 0
+    )
+
+
 def _no_audit_commit(verified: object) -> str:
     return (
         f"audit commit {verified} is missing from this clone: fetch it (git fetch --unshallow), "
@@ -249,9 +257,6 @@ def _name(doc: str) -> str:
     return re.sub(r"[^\w./-]", lambda m: "".join(f"%{b:02X}" for b in m[0].encode("utf-8", "surrogateescape")), doc)
 
 
-# The start of a docs part: `docs:` where the notes start or after a `;`
-
-
 def drift(cwd: Path, all_rows: bool = False) -> list[dict[str, Any]]:
     """Docs with a `verified:` commit that code changed since, outside the commits that also updated the doc.
 
@@ -260,6 +265,9 @@ def drift(cwd: Path, all_rows: bool = False) -> list[dict[str, Any]]:
 
     A commit that changes the doc counts as its update (the ticket workflow edits code and docs together); one
     without an `Intake:` or `Ticket:` trailer is a hand edit, reported so a rerun keeps it.
+
+    When `verified:` is not an ancestor of HEAD (its audit branch was squash-merged), the code reasons come from
+    the audited tree against HEAD, the commit that lands the audited copy is no hand edit, and a warning is printed.
     """
     prefix = root(cwd).rstrip("/") + "/"
     rows = []
@@ -281,17 +289,43 @@ def drift(cwd: Path, all_rows: bool = False) -> list[dict[str, Any]]:
             continue
         reasons: list[str] = []
         notes: list[str] = []
+        on_branch, landed = _on_branch(cwd, str(verified)), False
+        if not on_branch:
+            print(
+                f"warning: {doc}: audit commit {verified} is not on this branch; comparing its tree with HEAD",
+                file=sys.stderr,
+            )
+            reasons, notes = _code_reasons(
+                text,
+                {
+                    f
+                    for f in git_paths(cwd, "diff", "--name-only", "--no-renames", str(verified), "HEAD")
+                    if not f.startswith(prefix)
+                },
+                lambda path, rev=str(verified): _diff_text(
+                    git(cwd, "diff", "-U0", "--no-renames", rev, "HEAD", "--", path)
+                ),
+                lambda path: bool(git(cwd, "ls-tree", "--name-only", "HEAD", "--", path).strip()),
+                match=_defines,
+            )
         # The commit that added the doc (a squash merge of its audit branch) is not a hand edit.
         added = git(cwd, "log", "-1", "--diff-filter=A", "--format=%H", "--", prefix + doc)
         for sha in git(cwd, "rev-list", "--reverse", "--no-merges", f"{verified}..HEAD").split():
             files = set(git_paths(cwd, "show", "--name-only", "--format=", "--no-renames", sha))
             if prefix + doc in files:
+                if not on_branch and not landed:
+                    copy = frontmatter(git(cwd, "show", f"{sha}:{prefix}{doc}", check=False))
+                    if copy.get("verified") == verified:  # the commit that lands the audited copy
+                        landed = True
+                        continue
                 # A line match, not git's trailer parser: Claude Code's Co-Authored-By paragraph, added after
                 # a blank line, makes git stop reading an earlier Ticket: line as a trailer.
                 body = git(cwd, "log", "-1", "--format=%B", sha)
                 marked = re.search(r"^(Intake|Ticket): \S", body, re.M)
                 if not marked and sha != added and "edited outside the workflow since its audit" not in reasons:
                     reasons.append("edited outside the workflow since its audit")
+                continue
+            if not on_branch:  # the tree diff above already holds this commit's code
                 continue
             code = {f for f in files if not f.startswith(prefix)}
 
