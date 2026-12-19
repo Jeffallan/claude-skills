@@ -43,7 +43,7 @@ Conventions settled at planning, binding on every ticket:
 | #587 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_guard_block.py -q -p no:cacheprovider -k planning_row_changed` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
 | #578 | Done | 2026-12-19 | RED `cd scripts && uv run --no-project --python 3.11 --with pytest python -m pytest tests/test_reopen_blocked_text.py -q -p no:cacheprovider` exit 1 (2 of 2 failed; controls: none); GREEN same command exit 0; none |
 | workflow-fixes-rv-1 | Done | 2026-12-19 | refactor: `make rubric-test` green before and after; plan.py::commit CCN 17 to 8; none |
-| workflow-fixes-rv-2 | Done | 2026-12-19 | RED (stand-in) `jq -e '.hooks.SessionStart[].hooks[].command | select(contains("rubric-tools"))' .claude/settings.json`: exit 5, no hooks; GREEN exit 0, prints the hook; none |
+| workflow-fixes-rv-2 | Done | 2026-12-19 | RED (stand-in) `jq -e '.hooks.SessionStart[].hooks[].command \| select(contains("rubric-tools"))' .claude/settings.json`: exit 5, no hooks; GREEN exit 0, prints the hook; none |
 
 `ticket:complete` updates a row and commits it with the ticket, so the table holds no SHAs; `git log --grep "Ticket: <ID>"` finds the commit. Notes are one line, in the form `ticket:complete` gives for the ticket's `Type:`. `rubric block` writes Blocked rows and commits each one on its own.
 
