@@ -59,6 +59,8 @@ jobs:
       - name: Let Chrome's sandbox create user namespaces, so mmdc can render
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Check the rubric archive, then run the runtime, scripts and shell suites
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: make test
 
   lint:

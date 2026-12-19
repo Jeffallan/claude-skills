@@ -173,6 +173,7 @@ def safety_guard():
 # --- rubric: the archive and the pinned real tools ---
 
 RUBRIC_PYZ = Path(__file__).resolve().parents[2] / "plugin" / "runtime" / "rubric.pyz"
+SCHEMAS = RUBRIC_PYZ.parent / "schemas"
 
 
 def rubric_cli(*args: str, cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:

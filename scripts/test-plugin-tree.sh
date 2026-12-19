@@ -48,6 +48,7 @@ assert_equal "$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))[
 
 # Shipped content
 assert_exists "$OUT/.claude-plugin/plugin.json" "ships plugin.json"
+assert_exists "$OUT/runtime/schemas/tickets.v1.json" "ships runtime/schemas/tickets.v1.json"
 assert_exists "$OUT/skills" "ships skills/"
 assert_exists "$OUT/commands" "ships commands/"
 assert_exists "$OUT/references/common-ground" "ships references/common-ground/"

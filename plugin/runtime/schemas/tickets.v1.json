@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jeffallan.github.io/claude-skills/schemas/tickets.v1.json",
+  "title": "rubric tickets --json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "tracker", "scope", "tickets", "groups"],
+  "properties": {
+    "schema": { "const": 1 },
+    "tracker": { "enum": ["github-issues", "github-projects", "text", "jira", "linear"] },
+    "scope": { "type": "string" },
+    "tickets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "spec", "group", "updated"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "spec": {
+            "oneOf": [{ "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }, { "type": "null" }]
+          },
+          "group": { "type": ["string", "null"] },
+          "updated": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" }
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "state"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "state": { "enum": ["open", "closed"] }
+        }
+      }
+    }
+  }
+}

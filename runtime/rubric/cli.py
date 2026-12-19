@@ -25,6 +25,7 @@ from rubric import (
     specindex,
     specstatus,
     tally,
+    tracker,
 )
 from rubric.errors import BadInput, GuardError, NotARepo
 from rubric.gitutil import branch, git, git_dir, guard_dir, top
@@ -85,6 +86,20 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     ic.set_defaults(func=cmd_intake_check)
     _add_observations(sub)
     _add_moved(sub)
+    _add_launcher(sub)
+
+
+def _add_launcher(sub: argparse._SubParsersAction) -> None:
+    """The commands outside callers read: their JSON is pinned by the schemas in plugin/runtime/schemas/."""
+    tk = sub.add_parser("tickets", help="print a snapshot of the tracker's open tickets and spec groups (reads only)")
+    tk.add_argument("--json", action="store_true", required=True, help="print tickets.v1 JSON (required)")
+    tk.set_defaults(func=cmd_tickets)
+
+
+def cmd_tickets(args) -> int:
+    snap = tracker.read(Path.cwd())
+    print(json.dumps(snap, indent=2, sort_keys=True))
+    return EXIT_PASSED
 
 
 def _add_observations(sub: argparse._SubParsersAction) -> None:
