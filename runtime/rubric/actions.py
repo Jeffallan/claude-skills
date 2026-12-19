@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from rubric import batches, currentstate, gitutil, plan, settings, specstatus, tracker
+from rubric import batches, docs, gitutil, plan, settings, specstatus, tracker
 from rubric.errors import BadInput, GuardError
 
 SPEC_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -62,7 +62,7 @@ def _goal_actions(
     cwd: Path, spec: str, branch: str | None, ref: str, args: list[str], warns: list[str]
 ) -> list[dict[str, Any]]:
     """The whole-spec and next-batch goal actions, from the plan and goal prompt as committed on `ref`."""
-    root = settings.get(cwd, "specsRoot")
+    root = settings.get(cwd, "specsRoot", "HEAD")
     folder = specstatus._folder(cwd, ref, root, spec)
     goal_rel = f"{folder}/goal-prompt.md"
     if folder is None or specstatus._show(cwd, ref, goal_rel) is None:
@@ -161,7 +161,7 @@ def _tracker_actions(
 ) -> list[dict[str, Any]]:
     """`<group>:create` for each open group with no plan yet, and one `triage` action listing the open tickets that
     belong to no active spec. Titles never reach an action."""
-    root = settings.get(cwd, "specsRoot")
+    root = settings.get(cwd, "specsRoot", "HEAD")
     completed, completed_ids, active_ids = _plan_ids(cwd, rows, main, root)
     out = _create_actions(cwd, snap["groups"], main, root, present, warns)
     if listed := _triage_tickets(snap["tickets"], completed, completed_ids, active_ids):
@@ -213,9 +213,12 @@ def build(cwd: Path, tickets: Path | None = None) -> dict[str, Any]:
     warns: list[str] = []
     main = specstatus.default_branch(cwd)
     refs = {"HEAD": _sha(cwd, "HEAD"), main: _sha(cwd, main)}
-    rows = specstatus.collect(cwd, include_completed=True, pr_lookup=lambda _branch: None, review_result=True)
+    rows = specstatus.collect(
+        cwd, include_completed=True, pr_lookup=lambda _branch: None, review_result=True, sha="HEAD"
+    )
     actions: list[dict[str, Any]] = []
-    if currentstate.check(cwd).split(maxsplit=1)[0] == "missing":
+    state = f"{docs.root(cwd, 'HEAD').rstrip('/')}/current-state.json"
+    if not gitutil.git(cwd, "ls-tree", "--full-tree", "HEAD", "--", state, check=False).strip():
         actions.append(_action("intake", None, None, [], COMMAND.format(command="intake")))
     actions += _spec_actions(cwd, rows, main, refs, warns)
     if snap is not None:

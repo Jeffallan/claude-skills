@@ -55,7 +55,7 @@ Each action:
 
 | Step | Mode | Listed when | Prompt |
 |------|------|-------------|--------|
-| `intake` | `attended` | `docs/current-state.json` was never compiled | `/fullstack-dev-skills:intake` |
+| `intake` | `attended` | `docs/current-state.json` is not committed at `HEAD` | `/fullstack-dev-skills:intake` |
 | `triage` | `attended` | With `--tickets`: open tickets that belong to no active spec | `/fullstack-dev-skills:spec:triage` |
 | `create` | `attended` | A spec has no plan yet, or with `--tickets`, an open tracker group has no spec | `/fullstack-dev-skills:spec:create <spec>` |
 | `goal` | `unattended` | A spec has tickets that are neither Done nor Blocked | The whole-spec `/goal` kickoff |
@@ -121,4 +121,4 @@ A missing one exits 2 and names it, never its value. GitHub trackers use your `g
 
 ## What `inputs` doesn't cover
 
-`inputs` names the commits and the snapshot the output depends on, but `next` also reads a few files from the working tree: `.claude/workflow-config.json` for `specsRoot` and the docs folder, and the docs folder for the current-state check that decides `intake`. Two runs with the same `inputs` and different uncommitted edits to those files can print different actions. The [API reference](architecture/api-reference.md) lists every rubric command.
+`inputs` names the commits and the snapshot the output depends on. `next` reads `specsRoot`, the docs folder and whether `current-state.json` exists as committed at `HEAD`, so uncommitted edits never change its actions. The [API reference](architecture/api-reference.md) lists every rubric command.
