@@ -13,14 +13,15 @@ Execute spec <spec-name> on branch spec/<spec-name>: <T1>, <T2>, <T3>, in that o
 <finish>
 When no ticket in this file is left Pending (a next-batch run: when no ticket outside its batch is Pending either; otherwise post <final_report> and stop):
 1. When `rubric block` said it could not commit, commit the staged plan as `docs(<spec-name>): record Blocked rows in the plan`.
-2. Run only the checks `rubric check` does not run, once each, and show each exit code: `<verification commands>`, the verify commands that are not the test suite. The last ticket already ran the full set, and `spec:review` reruns the suite through `rubric check` next. A command marked `(needs <ticket> Done)` whose ticket is Blocked is skipped, and the report says why. A failure is reported, never fixed here: the review takes it.
-3. Run spec:review <spec-name>. Under the goal it runs the checks and the code grader, one fix round when the code fails, the docs step once it passes, writes and commits `review/result.md`, and stops before the owner's call.
-4. Send one PushNotification, one line under 200 characters: `<spec-name>: <n> Done, <m> Blocked, review: <the result word in review/result.md>. Run spec:review to accept or refine.`
-5. Post <final_report> and stop.
+2. When `rubric current-state --check` prints `stale` (its first word), run `rubric current-state` and commit only `<docs root>/current-state.json` as `docs(system): compile current state`. `missing` and `fresh` skip this step. A failure is reported, never fixed here.
+3. Run only the checks `rubric check` does not run, once each, and show each exit code: `<verification commands>`, the verify commands that are not the test suite. The last ticket already ran the full set, and `spec:review` reruns the suite through `rubric check` next. A command marked `(needs <ticket> Done)` whose ticket is Blocked is skipped, and the report says why. A failure is reported, never fixed here: the review takes it.
+4. Run spec:review <spec-name>. Under the goal it runs the checks and the code grader, one fix round when the code fails, the docs step once it passes, writes and commits `review/result.md`, and stops before the owner's call.
+5. Send one PushNotification, one line under 200 characters: `<spec-name>: <n> Done, <m> Blocked, review: <the result word in review/result.md>. Run spec:review to accept or refine.`
+6. Post <final_report> and stop.
 </finish>
 <hard_rules>
 - Never push, merge, tag, open or comment on PRs, or write to the tracker or ticket files. `spec:complete` does these later, attended, on the owner's approval.
-- One commit per ticket, plus the Blocked-row and `review/` commits `<finish>` makes, nothing else from this run. Never rewrite history: no rebase, reset, amend or squash. A ticket you find wrong after its commit stays committed; report it under deviations and in the plan's Open questions.
+- One commit per ticket, plus the Blocked-row, current-state and `review/` commits `<finish>` makes, nothing else from this run. Never rewrite history: no rebase, reset, amend or squash. A ticket you find wrong after its commit stays committed; report it under deviations and in the plan's Open questions.
 - Never delete, skip or weaken a test to get a pass.
 - Never work new issues. Append each to the plan's Proposed tracker changes (title, plain example, files, duplicate check) and list it in the final report.
 - <limits specific to this run>
@@ -60,6 +61,7 @@ Reminder: one commit per ticket on spec/<spec-name>, no push, PR or tracker writ
 | Tickets and order | The plan's Execution Order, Ready tickets only, minus Done and Blocked rows on a rerun |
 | `<next ticket or step>` | The first ticket outside this run, or `spec:review triage` |
 | `<verification commands>` | `verify` in `.claude/workflow-config.json`, else the commands the overview's success criteria name, minus the test suite and coverage commands `rubric check` runs (`rubric.test`, `rubric.coverageCommand`). A command that needs a file or change a ticket in this run makes gets `(needs <ticket> Done)` after it |
+| `<docs root>` | The docs root `rubric current-state` writes to (`docs` by default) |
 | `<limits specific to this run>` | Files or folders the run must not touch, services it must not call |
 | Spec-wide stops | Conditions that make every remaining ticket pointless: the environment won't build, the sources contradict each other on something a ticket depends on |
 | `<decisions_already_made>` | Owner answers and approved deviations from the overview, one line each |
