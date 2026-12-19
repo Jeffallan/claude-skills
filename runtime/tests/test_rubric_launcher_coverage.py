@@ -337,3 +337,52 @@ def test_validate_refuses_what_the_schema_refuses(bad):
 
     assert validate(bad)
     assert not jsonschema.Draft202012Validator(json.loads((SCHEMAS / "tickets.v1.json").read_text())).is_valid(bad)
+
+
+# --- real failures of the tools rubric starts (launcher-interface-rv-5) ---
+
+
+def test_gh_failing_on_a_missing_repository_exits_1(git_repo, capsys):
+    config = {"tracker": "github-issues", "github": {"repo": "Jeffallan/no-such-repository-for-rubric-tests"}}
+    git_repo.write(".claude/workflow-config.json", json.dumps(config))
+    git_repo.commit("a repository that does not exist")
+    code, out, err = _main(capsys, "tickets", "--json")
+    assert (code, out) == (1, "") and "gh failed" in err
+
+
+def test_github_with_no_repository_name_exits_2(git_repo, capsys):
+    git_repo.write(".claude/workflow-config.json", json.dumps({"tracker": "github-projects"}))
+    git_repo.commit("no github.repo and no origin")
+    code, out, err = _main(capsys, "tickets", "--json")
+    assert (code, out) == (2, "") and "github.repo" in err
+
+
+def test_backlog_without_a_project_exits_1(git_repo, capsys, tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    config = {"tracker": "text", "text": {"instructions": "backlog --help", "ticketsDir": "backlog"}}
+    git_repo.write(".claude/workflow-config.json", json.dumps(config))
+    git_repo.commit("backlog never initialized")
+    code, out, err = _main(capsys, "tickets", "--json")
+    assert (code, out) == (1, "") and "backlog" in err
+
+
+def test_a_backlog_spec_label_groups_a_task_with_no_parent(git_repo, capsys, tmp_path, monkeypatch):
+    import os
+    import subprocess
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    repo = type(git_repo)(tmp_path / "repo")
+    backlog_fixture(repo, dict(os.environ))
+    subprocess.run(
+        ["backlog", "task", "create", "Loose", "-d", "No parent", "-l", "spec:alpha"],
+        cwd=repo.root,
+        check=True,
+        capture_output=True,
+    )
+    repo.git("add", "-A")
+    repo.commit("a labelled task")
+    monkeypatch.chdir(repo.root)
+    code, out, err = _main(capsys, "tickets", "--json")
+    assert code == 0, err
+    loose = next(t for t in json.loads(out)["tickets"] if t["title"] == "Loose")
+    assert (loose["group"], loose["spec"]) == ("alpha", "alpha")

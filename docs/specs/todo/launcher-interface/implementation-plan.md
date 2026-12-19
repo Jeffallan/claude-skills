@@ -36,7 +36,7 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 | launcher-interface-rv-2 | Done | 2026-12-19 | refactor: `bash scripts/check-launcher-guide.sh` 18 passed before and after; jscpd clone with test-eval-intake.sh 1 to 0; AC jscpd measured on scripts only |
 | launcher-interface-rv-3 | Blocked | - | question: gitleaks flags the fake LINEAR_API_KEY sentinel in runtime/tests/test_rubric_tickets_linear.py and its red/ copy; the check honours only the base's suppressions and scans every commit since it, so only a history rewrite (forbidden) or an owner change on main clears it |
 | launcher-interface-rv-4 | Done | 2026-12-19 | RED (stand-in) `diff-cover coverage.xml --compare-branch=f6524807 --fail-under=80`: below 80; GREEN 92% exit 0; Jira and Linear replies stay uncovered (no stubs) |
-| launcher-interface-rv-5 | Pending | - | - |
+| launcher-interface-rv-5 | Done | 2026-12-19 | RED (stand-in) `rubric check` overall-coverage: 93.5% base, 92.3% head; GREEN passed, 93.5% at head; none |
 
 `ticket:complete` updates a row and commits it with the ticket, so the table holds no SHAs; `git log --grep "Ticket: <ID>"` finds the commit. Notes are one line, in the form `ticket:complete` gives for the ticket's `Type:`: for a `test` ticket, the RED and GREEN commands with their exit codes, the RED count with its controls (RED tests that passed) named, and any deviation in ten words or fewer. `rubric block` writes Blocked rows and commits each one on its own.
 
