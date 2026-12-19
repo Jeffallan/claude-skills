@@ -36,3 +36,4 @@
 | ID | Ticket | Assumption | Found | Did |
 |----|--------|------------|-------|-----|
 | launcher-interface:R1 | #592 | launcher-interface:A16 | After #592, `plugin/commands/spec/triage.md` Step 2 proposes closing a landed open ticket of a completed spec and releases only the unlanded ones, and `plugin/references/adapters/operations.md` §Rules for every adapter names `spec:triage` as a closer with the owner's OK | Changed as the ticket's steps say; only `spec:complete` still reopens |
+| launcher-interface:R2 | #596 | new | #596 step 1 and `plugin/references/adapters/jira.md` give `jira.repoScope` as a component or a label, but `runtime/tests/test_rubric_tickets_jira.py::_configure` (the RED test) sets `"repoScope": {}` and expects the missing-variable path to exit 2 naming the variables | `runtime/rubric/tracker.py::_scope` accepts `{}` as no scope filter (scope `"<KEY>"`), as #597 step 1 allows for Linear; any other shape exits 2 naming `jira.repoScope` |

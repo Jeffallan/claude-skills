@@ -5,14 +5,19 @@ The snapshot holds no body and no time of the run, so two reads of an unchanged 
 
 from __future__ import annotations
 
+import base64
 from collections.abc import Callable
 from datetime import UTC, datetime
 import json
+import os
 from pathlib import Path
 import re
+import ssl
 import subprocess
 from typing import Any
+import urllib.error
 from urllib.parse import urlsplit
+import urllib.request
 
 from rubric import gitutil, settings
 from rubric.errors import BadInput, CorruptGuardFile, GuardError, NotARepo
@@ -247,6 +252,182 @@ def _backlog(cwd: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     return tickets, groups
 
 
+MAX_BODY = 10 * 1024 * 1024
+MAX_PAGES = 200
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse every redirect: a credential must never follow one to another origin."""
+
+    def redirect_request(self, *_: Any) -> None:
+        return None  # urllib then raises HTTPError with the 3xx code
+
+
+def _post_json(origin: str, path: str, payload: dict[str, Any], headers: dict[str, str], what: str) -> Any:
+    """POST JSON to `origin` + `path` over HTTPS and return the parsed reply. Any failure is a `GuardError` naming the
+    HTTP code or the exception's type and the endpoint path, never a header and never more than 200 characters of
+    the reply's `errorMessages`."""
+    request = urllib.request.Request(
+        origin + path,
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json", "Accept": "application/json", **headers},
+        method="POST",
+    )
+    opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    try:
+        with opener.open(request, timeout=30) as reply:
+            body = reply.read(MAX_BODY + 1)
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        try:
+            messages = json.loads(exc.read(MAX_BODY)).get("errorMessages") or []
+            detail = ": " + "; ".join(str(m) for m in messages)[:200] if messages else ""
+        except (OSError, ValueError, AttributeError):
+            pass
+        raise GuardError(f"{what} request to {path} failed: HTTP {exc.code}{detail}") from None
+    except (OSError, ValueError) as exc:  # URLError, timeouts and TLS errors are OSErrors
+        raise GuardError(f"{what} request to {path} failed: {type(exc).__name__}") from None
+    if len(body) > MAX_BODY:
+        raise GuardError(f"{what} reply from {path} is over {MAX_BODY} bytes")
+    try:
+        return json.loads(body)
+    except ValueError:
+        raise GuardError(f"{what} reply from {path} is not JSON") from None
+
+
+def _required(cwd: Path, *keys: str) -> list[Any]:
+    values = [settings.get(cwd, key) for key in keys]
+    missing = [key for key, value in zip(keys, values, strict=True) if value in (None, "")]
+    if missing:
+        raise BadInput(f"rubric tickets needs {', '.join(missing)} in .claude/workflow-config.json")
+    return values
+
+
+def _env(*names: str) -> list[str]:
+    """Credentials from the environment only; the error names the unset variables and never a value."""
+    values = [os.environ.get(name) or "" for name in names]
+    if unset := [name for name, value in zip(names, values, strict=True) if not value]:
+        raise BadInput(f"rubric tickets needs {', '.join(unset)} set in the environment")
+    return values
+
+
+def _scope(value: Any, key: str, kinds: tuple[str, ...]) -> tuple[str, str] | None:
+    """A repoScope: `{}` (no filter) or one `{"<kind>": "<value>"}` with a non-empty string."""
+    if value == {}:
+        return None
+    if isinstance(value, dict) and len(value) == 1:
+        kind, scope = next(iter(value.items()))
+        if kind in kinds and isinstance(scope, str) and scope:
+            return kind, scope
+    shapes = " or ".join(f'{{"{k}": "<value>"}}' for k in kinds)
+    raise BadInput(f"{key} must be {{}} or {shapes}")
+
+
+def jira_origin(site: Any) -> str:
+    """`jira.site` as an https origin; refused, without echoing it, when it has another scheme, userinfo, no host,
+    or a path, query or fragment. A port is allowed."""
+    refusal = BadInput("jira.site must be an https host such as example.atlassian.net, with no userinfo or path")
+    if not isinstance(site, str) or not site:
+        raise refusal
+    parts = urlsplit(site if "://" in site else f"https://{site}")
+    try:
+        parts.port  # noqa: B018 - a bad port raises here
+    except ValueError:
+        raise refusal from None
+    if parts.scheme != "https" or "@" in parts.netloc or not parts.hostname:
+        raise refusal
+    if parts.path not in ("", "/") or parts.query or parts.fragment:
+        raise refusal
+    return f"https://{parts.netloc}"
+
+
+def jql_quote(value: str) -> str:
+    """A JQL string literal: backslashes and double quotes escaped, always quoted."""
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def adf_text(node: Any) -> str:
+    """Plain text from an Atlassian Document Format description: one line per paragraph or hard break."""
+    out: list[str] = []
+
+    def walk(item: Any) -> None:
+        if isinstance(item, list):
+            for child in item:
+                walk(child)
+        elif isinstance(item, dict):
+            kind = item.get("type")
+            if kind == "text":
+                out.append(str(item.get("text", "")))
+            elif kind == "hardBreak":
+                out.append("\n")
+            walk(item.get("content") or [])
+            if kind in ("paragraph", "heading", "codeBlock", "listItem", "blockquote"):
+                out.append("\n")
+        elif isinstance(item, str):
+            out.append(item)
+
+    walk(node)
+    return "".join(out)
+
+
+def _jira_search(origin: str, auth: str, jql: str, fields: list[str]) -> list[dict[str, Any]]:
+    """Every issue a JQL search returns, paged by nextPageToken."""
+    issues: list[dict[str, Any]] = []
+    token = None
+    for _ in range(MAX_PAGES):
+        payload: dict[str, Any] = {"jql": jql, "fields": fields, "maxResults": 100}
+        if token:
+            payload["nextPageToken"] = token
+        page = _post_json(origin, "/rest/api/3/search/jql", payload, {"Authorization": f"Basic {auth}"}, "Jira")
+        if not isinstance(page, dict):
+            raise GuardError("Jira reply from /rest/api/3/search/jql is not an object")
+        issues += page.get("issues") or []
+        token = page.get("nextPageToken")
+        if page.get("isLast", not token) or not token:
+            return issues
+    raise GuardError(f"Jira returned more than {MAX_PAGES} pages; rubric tickets refuses a snapshot that large")
+
+
+def jira(cwd: Path, tracker: str) -> dict[str, Any]:
+    """Open non-Epic issues of `jira.project` in the repo's component or label; groups are the project's Epics."""
+    site, project, repo_scope = _required(cwd, "jira.site", "jira.project", "jira.repoScope")
+    origin = jira_origin(site)
+    if not isinstance(project, str):
+        raise BadInput("jira.project must be a project key such as KEY")
+    scope = _scope(repo_scope, "jira.repoScope", ("component", "label"))
+    email, token = _env("JIRA_EMAIL", "JIRA_API_TOKEN")
+    auth = base64.b64encode(f"{email}:{token}".encode()).decode()
+    where = f"project = {jql_quote(project)}"
+    epics = _jira_search(origin, auth, f"{where} AND issuetype = Epic", ["summary", "status"])
+    names = {e["key"]: e["fields"]["summary"] for e in epics}
+    groups = [
+        {
+            "id": e["key"],
+            "name": e["fields"]["summary"],
+            "state": "closed" if e["fields"]["status"]["statusCategory"]["key"] == "done" else "open",
+        }
+        for e in epics
+    ]
+    if scope:
+        where += f" AND {'labels' if scope[0] == 'label' else 'component'} = {jql_quote(scope[1])}"
+    jql = f"{where} AND statusCategory != Done AND issuetype not in (Epic, subTaskIssueTypes())"
+    tickets = []
+    for issue in _jira_search(origin, auth, jql, ["summary", "description", "updated", "parent"]):
+        fields = issue["fields"]
+        group = names.get((fields.get("parent") or {}).get("key"))
+        tickets.append(
+            {
+                "id": issue["key"],
+                "title": fields["summary"],
+                "spec": spec_of(adf_text(fields.get("description")), group),
+                "group": group,
+                "updated": utc(fields["updated"]),
+            }
+        )
+    label = f"{project} {scope[0]}={scope[1]}" if scope else project
+    return snapshot(tracker, label, tickets, groups)
+
+
 TEXT_READERS = ("tiki", "backlog")
 
 
@@ -275,6 +456,7 @@ READERS: dict[str, Callable[[Path, str], dict[str, Any]]] = {
     "github-issues": github,
     "github-projects": github,
     "text": text,
+    "jira": jira,
 }
 
 
