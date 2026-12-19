@@ -63,7 +63,7 @@ The file never holds credentials. Tokens stay with the tool that uses them: `gh 
 When an attended command finds no config, it offers to write one. The wizard:
 
 1. Checks that [uv](https://docs.astral.sh/uv/) is installed. It runs the plugin's bundled tool, `rubric`, and fetches a suitable Python when your machine lacks one.
-2. Looks for clues in the repo: a config on another branch, a tickets folder, a ticket CLI or ticket skill the repo itself carries, a GitHub remote, issue keys such as `ABC-123` in recent commits or branch names, your test and lint commands, and a plugin manifest the repo itself ships (`.claude-plugin/plugin.json`), for which it proposes `goal.extraArgs: ["--plugin-dir", "<folder>"]` so a goal run loads this branch's plugin rather than the installed release.
+2. Looks for clues in the repo: a config on another branch, a tickets folder, a ticket CLI or ticket skill the repo itself carries, a GitHub remote, issue keys such as `ABC-123` in recent commits or branch names, your test and lint commands, and a plugin manifest the repo itself ships (`.claude-plugin/plugin.json`), for which it proposes `goal.extraArgs: ["--plugin-dir", "<folder>"]` so a goal run loads this branch's plugin rather than the installed release. With that `--plugin-dir` proposal accepted, `rubric launch` prints a `warning:` line for `goal.extraArgs`, which is expected.
 3. Asks one question at a time, with the detected answer marked as recommended. Only a repo clue earns a tracker that mark. Issue keys could be Jira or Linear, so both are offered and neither is recommended. A Jira, Atlassian or Linear MCP server connected to the session is listed as available, never recommended on its own: it belongs to your account, not to this repo, and picking it would create real tickets there. Skills loaded from your own settings or another plugin count no more than a connected server.
 4. Shows the file and writes it when you approve.
 
@@ -86,7 +86,9 @@ A few rules hold everywhere:
 { "tracker": "github-issues", "github": { "repo": "owner/repo" } }
 ```
 
-A spec is a parent issue titled with the spec name and labelled `spec`, and its tickets are sub-issues. Milestones stay free for versions. A ticket that already has a parent is moved only if you approve it by name. Build order between specs uses GitHub's native "blocked by" links. New tickets can be assigned to you (`--assignee @me`) or labelled (`planned` unless you name another, created when missing), as you choose once per run; other trackers skip both. An issue has its repo's visibility. Everything goes through `gh`.
+A spec is a parent issue titled with the spec name and labelled `spec`, and its tickets are sub-issues. Milestones stay free for versions. A ticket that already has a parent is moved only if you approve it by name. Build order between specs uses GitHub's native "blocked by" links. An issue has its repo's visibility. Everything goes through `gh`.
+
+**Assign or label question.** `discovery:approve` (Step 2) and `spec:complete` (Step 7, before it files the plan's tracker changes) ask once per run whether to assign the new tickets to you (`--assignee @me`), label them (`planned` unless you name another, created when missing), both or neither. The answer holds for every ticket that run creates. Other trackers skip both and say so.
 
 ## GitHub Projects
 
