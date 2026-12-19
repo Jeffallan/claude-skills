@@ -1,7 +1,7 @@
 ---
 command: intake:document-authorization
 verified: 87782b6
-sources: [runtime/rubric/cli.py, runtime/rubric/batches.py, runtime/rubric/decisions.py, runtime/rubric/observations.py]
+sources: [runtime/rubric/cli.py, runtime/rubric/batches.py, runtime/rubric/decisions.py, runtime/rubric/observations.py, runtime/rubric/tracker.py, runtime/rubric/actions.py]
 related: [architecture/api-reference.md, domain/user-model.md, domain/features.md, security/security.md, architecture/data-model.md, system-description.md]
 ---
 # Authorization and Access Control
@@ -16,6 +16,7 @@ The authorization model is **tool rules on the goal session**. `rubric launch` p
 - `runtime/rubric/batches.py::DENY`: the fixed tool rules for every goal session.
 - `runtime/rubric/batches.py::_edit_denies`: the repo-relative edit rule on `text.ticketsDir` (the decision-store rule was dropped in launcher-interface, #593).
 - `runtime/rubric/batches.py::claude_args`: how those and `goal.deny` reach the `claude` process.
+- `runtime/rubric/tracker.py::read` and `runtime/rubric/actions.py::build`: the settings OP-051 and OP-052 read as committed at HEAD, which an uncommitted edit by a goal session cannot change.
 
 > Related: the [operation inventory](../architecture/api-reference.md#operations), the [blocking states](../domain/user-model.md#blocking-states), the [security mechanisms](./security.md) and the [data model](../architecture/data-model.md).
 
@@ -62,7 +63,7 @@ F-006 (owner decisions in a goal run) was fixed in the guard; since v0.6.0 its f
 
 ## Access matrix
 
-Rows: the 22 operations of the [inventory](../architecture/api-reference.md#operations). Cells: expected outcome, then status. `deny 1` means the command exits 1 with the refusal on stderr; `denied` means Claude Code refuses the tool call before rubric runs.
+Rows: the 24 operations of the [inventory](../architecture/api-reference.md#operations). Cells: expected outcome, then status. `deny 1` means the command exits 1 with the refusal on stderr; `denied` means Claude Code refuses the tool call before rubric runs.
 
 | Op | anonymous | goal session | Fields written | List scope |
 |----|-----------|--------------|----------------|------------|
@@ -88,12 +89,15 @@ Rows: the 22 operations of the [inventory](../architecture/api-reference.md#oper
 | OP-048 | allow [t] (`runtime/tests/test_rubric_observations.py::test_file_writes_the_tracker_ids_debt_and_gotchas`) | allow [n: no session check] | `docs/intake-findings.md` (Findings blocks, Summary rows, Open questions rows), `ids.json` and `debt.md` under `docs/intake-observations/`, and each intake doc's text between its Gotchas markers | every observation and verdict file |
 | OP-049 | allow [t] (`runtime/tests/test_rubric_observations.py::test_routes_send_each_defect_to_its_item`) | allow [n: no session check] | `docs/intake-observations/routes.json` | every observation and verdict file |
 | OP-050 | allow [t] (`runtime/tests/test_rubric_observations.py::test_a_confirming_result_confirms_and_names_the_test`) | allow [n: no session check] | the `Tests:` line of a finding in `docs/intake-findings.md`, a verdict's `confidence`, and `docs/intake-observations/readjudicate.json` | `routes.json` and each testing item's `results/<item>.json` |
+| OP-051 | allow [t] (`runtime/tests/test_rubric_tickets_config_at_head.py::test_jira_site_comes_from_head_not_the_working_tree`) | allow [n: no session check; no deny rule names it; reads the tracker keys as committed at HEAD, so a goal session's uncommitted config edit cannot redirect the credential (`runtime/tests/test_rubric_tickets_config_at_head.py::test_tracker_comes_from_head_not_the_working_tree`)] | none: prints the snapshot to stdout | the configured tracker's open tickets and groups in the repository's scope, with the tracker keys as committed at HEAD and the credentials from the caller's environment |
+| OP-052 | allow [t] (`runtime/tests/test_rubric_next_at_head.py::test_an_uncommitted_specs_root_leaves_next_unchanged`) | allow [n: no session check; no deny rule names it; prints actions and starts nothing; reads `specsRoot`, the docs root, `goal.*` and the current state as committed at HEAD (`runtime/tests/test_rubric_next_at_head.py::test_intake_follows_the_committed_current_state`)] | none: prints the action list to stdout | every spec's plan and goal prompt on its spec branch or the default branch, and the `--tickets` file when given |
 
 Row notes:
 
 - OP-007's `allow` cell holds for a call that names the spec and an id the spec holds on one row of one kind, or a PR-feedback id with `--round` when several rounds hold it; any other ruling is `deny 1`, whoever makes it (`runtime/rubric/decisions.py::decide`). A `revoke` needs only the spec and, for a PR-feedback id several rounds hold, the round.
 - The goal-session cells hold only for a session started with the deny rules. A goal prompt run in a session started by hand gets the anonymous column.
 - OP-046 to OP-050 refuse nobody and read no session: a goal session may run them, and OP-048 and OP-050 rewrite the tracker's finding blocks and the verdict files whoever calls them (`runtime/rubric/observations.py::file`, `runtime/rubric/observations.py::test_results`).
+- OP-051 and OP-052 refuse nobody and read no session. Neither writes a file; a goal session that edits `.claude/workflow-config.json` without committing changes neither one's output (`runtime/rubric/tracker.py`, `runtime/rubric/actions.py::build`).
 - OP-039 warns on stderr when this worktree's git directory still holds a v0.5.4 `marker.json` (`runtime/tests/test_rubric_marker_warning.py::test_spec_status_warns_about_a_leftover_marker`); the warning refuses nothing.
 
 ## Channels per protected object
@@ -151,3 +155,4 @@ Allow. An operation refuses only for a reason of its own (a missing input, an un
 - 2026-12-12, spec guard-removal, on the working tree after 3771aa3. The marker-based model went with the ticket guard: the attended, goal, claiming-session and other-session columns, the marker primitives, the EVENT rows and the frozen-test channels were removed, and the matrix was rebuilt with two columns over the 18 operations of the inventory. Each goal-session cell was read against `runtime/rubric/batches.py::DENY`, `runtime/rubric/batches.py::_edit_denies` and `runtime/rubric/batches.py::claude_args`; `runtime/rubric/` was searched for reads of a mode, a session or the marker and has none that refuses a caller. The `[t]` cells name the test that covers them. The OP-035 to OP-040, OP-043 and OP-044 cells were carried over from the earlier matrix.
 - 2026-12-18, on `release/v0.6.2-prep`. A partial pass for the removal of the `guard` shim: the OP-045 row and its source-of-truth line went with `runtime/ticket_guard/`, so the matrix has 17 rows, equal to the inventory. The OP-007 test citation follows the renamed `runtime/tests/test_rubric_moved_guard_commands.py::test_decide_writes_the_store_records`. Nothing else in the matrix was re-checked.
 - 2026-12-18, at 87782b6, a rerun of `intake:document-authorization` after `rubric docs-drift` listed the doc as edited outside the workflow (v0.6.0's release and the removal of the `guard` shim). A full pass: the model, the primitives, every matrix cell and every channel were read against `runtime/rubric/batches.py::DENY`, `runtime/rubric/batches.py::_edit_denies`, `runtime/rubric/batches.py::claude_args` and the handlers in `runtime/rubric/` at 87782b6, and the hand edits since 3c1d7c0 were kept where the code bears them out. The inventory now has 22 operations, so rows for OP-046 to OP-050, the intake observation commands, were added and the matrix has 22 rows. None of the five reads a session, a mode or a marker, and no deny rule names them (`runtime/rubric/cli.py::_add_observations`); each anonymous cell names the test in `runtime/tests/test_rubric_observations.py` that runs it. The deny-rules primitive gained `AskUserQuestion` and the `gh api` write rules, which `runtime/rubric/batches.py::DENY` holds and the row left out. No cell changed outcome. Observations: none recorded, since this repository has no `docs/intake-observations/` folder; the Gotchas section keeps its hand-written bullets and has no markers.
+- 2026-12-19, ticket launcher-interface-rv-8, on the working tree after 538962ca. A partial pass: rows for OP-051 `rubric tickets` and OP-052 `rubric next` were added after OP-050, so the matrix has 24 rows, equal to the inventory in `../architecture/api-reference.md`. Both handlers (`runtime/rubric/cli.py::cmd_tickets`, `runtime/rubric/cli.py::cmd_next`) only print JSON, read no session, mode or marker, and no rule in `runtime/rubric/batches.py::DENY` names them. Their HEAD reads were read against `runtime/rubric/tracker.py` and `runtime/rubric/actions.py::build` and cite the rv-6 and rv-7 tests. `tracker.py` and `actions.py` joined `sources:` and the source-of-truth list. Nothing else in the matrix was re-checked, so `verified:` still names the earlier commit.
