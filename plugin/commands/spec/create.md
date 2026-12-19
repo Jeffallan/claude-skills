@@ -6,7 +6,7 @@ argument-hint: "<spec-name>"
 
 # Spec Create
 
-Plan one spec that `spec:triage` grouped. Write `overview.md` first, with a Readiness table that checks every ticket against the code; it also checks what the spec assumes about the current system and records the result in `assumptions.md`. After the owner approves the overview, write `implementation-plan.md` and `goal-prompt.md`, commit them all on the spec branch, and print the two launch commands. Rerunning picks up at the plan when an approved `overview.md` already exists, so plans can be regenerated.
+Plan one spec that `spec:triage` grouped. Write `overview.md` first, with a Readiness table that checks every ticket against the code; it also checks what the spec assumes about the current system and records the result in `assumptions.md`. After the owner approves the overview, write `implementation-plan.md` and `goal-prompt.md`, commit them all on the spec branch, and print the two launch commands. Rerunning picks up at the plan when an approved `overview.md` already exists, so plans can be regenerated. A rerun is also how a Blocked ticket reopens: the regenerated plan sets its row back to Pending, keeps every Done row, adds a rerun Execution Order row and names its saved work under `<git-dir>/rubric/blocked/` (`git apply -3`) in the goal prompt's hard rules.
 
 ## Unattended guard
 
