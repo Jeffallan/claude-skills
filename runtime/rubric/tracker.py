@@ -153,3 +153,60 @@ def read(cwd: Path) -> dict[str, Any]:
     if reader is None:
         raise BadInput(f"rubric tickets has no reader for tracker {name!r}; supported: {', '.join(READERS)}")
     return reader(cwd, name)
+
+
+_TICKET_KEYS = {"id", "title", "spec", "group", "updated"}
+_GROUP_KEYS = {"id", "name", "state"}
+_SPEC_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+_UPDATED_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+_TRACKER_VALUES = ("github-issues", "github-projects", "text", "jira", "linear")
+
+
+def validate(data: Any) -> list[str]:
+    """Where `data` breaks plugin/runtime/schemas/tickets.v1.json; empty when it matches. Mirrors every constraint
+    the schema states, and nothing it can't: test_rubric_next_tickets.py holds the two to the same fixtures."""
+
+    def closed(obj: Any, keys: set[str], where: str) -> bool:
+        if not isinstance(obj, dict):
+            out.append(f"{where} is not an object")
+            return False
+        if set(obj) != keys:
+            out.append(f"{where} must have exactly the keys {', '.join(sorted(keys))}")
+            return False
+        return True
+
+    def text(value: Any, where: str, pattern: re.Pattern[str] | None = None, null: bool = False) -> None:
+        if value is None and null:
+            return
+        if not isinstance(value, str):
+            out.append(f"{where} is not a string" + (" or null" if null else ""))
+        elif pattern is not None and not pattern.search(value):
+            out.append(f"{where} does not match {pattern.pattern}")
+
+    out: list[str] = []
+    if not closed(data, {"schema", "tracker", "scope", "tickets", "groups"}, "the snapshot"):
+        return out
+    if data["schema"] != 1 or isinstance(data["schema"], bool):
+        out.append("schema is not 1")
+    if data["tracker"] not in _TRACKER_VALUES or not isinstance(data["tracker"], str):
+        out.append(f"tracker is not one of {', '.join(_TRACKER_VALUES)}")
+    text(data["scope"], "scope")
+    for key, keys in (("tickets", _TICKET_KEYS), ("groups", _GROUP_KEYS)):
+        if not isinstance(data[key], list):
+            out.append(f"{key} is not a list")
+            continue
+        for i, item in enumerate(data[key]):
+            where = f"{key}[{i}]"
+            if not closed(item, keys, where):
+                continue
+            text(item["id"], f"{where}.id")
+            if key == "tickets":
+                text(item["title"], f"{where}.title")
+                text(item["spec"], f"{where}.spec", _SPEC_PATTERN, null=True)
+                text(item["group"], f"{where}.group", null=True)
+                text(item["updated"], f"{where}.updated", _UPDATED_PATTERN)
+            else:
+                text(item["name"], f"{where}.name")
+                if item["state"] not in ("open", "closed") or not isinstance(item["state"], str):
+                    out.append(f"{where}.state is not open or closed")
+    return out

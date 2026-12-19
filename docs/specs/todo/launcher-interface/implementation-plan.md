@@ -27,7 +27,7 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 | #590 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_version.py -q -p no:cacheprovider` exit 1 (3 of 3 failed; controls: none); GREEN same command exit 0; ruff hook reordered the RED test imports |
 | #591 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_tickets_github.py -q -p no:cacheprovider` exit 1 (5 of 5 failed; controls: none); GREEN same command exit 0; REST GET listings replace GraphQL (`gh api -f` denied) |
 | #593 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_next.py tests/test_rubric_goal_write_denies.py -q -p no:cacheprovider -k "next or repo_relative"` exit 1 (9 of 9 failed, 7 deselected; controls: none); GREEN same command exit 0; RED fresh_state silenced; uv-launch test updated for cd |
-| #594 | Pending | - | - |
+| #594 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_next_tickets.py -q -p no:cacheprovider` exit 1 (5 of 5 failed; controls: none); GREEN same command exit 0; completed spec means its folder sits under completed/ |
 | #598 | Pending | - | - |
 | #596 | Pending | - | - |
 | #597 | Pending | - | - |

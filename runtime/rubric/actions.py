@@ -7,11 +7,13 @@ filled with names that passed a kebab-case or ticket-id check; tracker text neve
 
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 import re
 from typing import Any
 
-from rubric import batches, currentstate, gitutil, settings, specstatus, tracker
+from rubric import batches, currentstate, gitutil, plan, settings, specstatus, tracker
 from rubric.errors import BadInput, GuardError
 
 SPEC_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -26,7 +28,9 @@ STEP_OF = {
     "In review": ("review",),
     "Ready to complete": ("complete",),
 }
+MAX_SNAPSHOT = 10 * 1024 * 1024
 WHY = {
+    "triage": "the tracker has open tickets that belong to no active spec",
     "intake": "docs/current-state.json is missing: intake documents the codebase first",
     "create": "{spec} has no implementation plan yet",
     "goal": "{spec} has tickets that are neither Done nor Blocked: run the whole spec",
@@ -75,8 +79,79 @@ def _goal_actions(
     return out
 
 
-def build(cwd: Path) -> dict[str, Any]:
-    """The next.v1 document for the repo at `cwd`."""
+def _snapshot(path: Path) -> tuple[dict[str, Any], str]:
+    """A `rubric tickets --json` file and the sha256 of its bytes; refused (`BadInput`) when too big, not JSON, or
+    not a tickets.v1 snapshot."""
+    try:
+        if path.stat().st_size > MAX_SNAPSHOT:
+            raise BadInput(f"{path} is over {MAX_SNAPSHOT} bytes; a tickets snapshot is far smaller")
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise BadInput(f"cannot read the tickets snapshot {path}: {type(exc).__name__}") from None
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        raise BadInput(f"{path} is not JSON; pass the file `rubric tickets --json` wrote") from None
+    if problems := tracker.validate(data):
+        raise BadInput(f"{path} is not a tickets.v1 snapshot: {'; '.join(problems[:3])}")
+    return data, hashlib.sha256(raw).hexdigest()
+
+
+def _plan(cwd: Path, ref: str, root: str, spec: str) -> tuple[str | None, str | None]:
+    """(the spec's folder on `ref`, its implementation-plan.md text there)."""
+    folder = specstatus._folder(cwd, ref, root, spec)
+    return folder, specstatus._show(cwd, ref, f"{folder}/implementation-plan.md") if folder else None
+
+
+def _tracker_actions(
+    cwd: Path, snap: dict[str, Any], rows: list[dict[str, Any]], main: str, present: set[str], warns: list[str]
+) -> list[dict[str, Any]]:
+    """`<group>:create` for each open group with no plan yet, and one `triage` action listing the open tickets that
+    belong to no active spec. Titles never reach an action."""
+    root = settings.get(cwd, "specsRoot")
+    completed: set[str] = set()
+    completed_ids: set[str] = set()
+    active_ids: set[str] = set()
+    for row in rows:
+        folder, text = _plan(cwd, row["branch"] or main, root, row["spec"])
+        ids = set(plan.status_rows_text(text)) if text else set()
+        if folder and folder.split("/")[-2] == "completed":
+            completed.add(row["spec"])
+            completed_ids |= ids
+        else:
+            active_ids |= ids
+    out = []
+    for group in snap["groups"]:
+        name = group["name"]
+        if group["state"] != "open":
+            continue
+        if not SPEC_NAME.fullmatch(name):
+            warns.append(f"tracker group {name!r} is not a kebab-case spec name: no create action")
+            continue
+        branch = f"spec/{name}"
+        has_branch = bool(gitutil.git(cwd, "branch", "--list", branch).strip())
+        planned = any(_plan(cwd, ref, root, name)[1] for ref in ([branch] if has_branch else []) + [main])
+        if planned or f"{name}:create" in present:
+            continue
+        prompt = COMMAND.format(command=f"spec:create {name}")
+        out.append(_action("create", name, branch if has_branch else None, [], prompt))
+        present.add(f"{name}:create")
+    listed = []
+    for ticket in snap["tickets"]:
+        if ticket["id"] in completed_ids or {ticket["spec"], ticket["group"]} & completed:
+            listed.append({"id": ticket["id"], "reason": "open-in-completed-spec"})
+        elif ticket["id"] not in active_ids and ticket["group"] is None:
+            listed.append({"id": ticket["id"], "reason": "ungrouped"})
+    if listed:
+        triage = _action("triage", None, None, [], COMMAND.format(command="spec:triage"))
+        triage["tickets"] = sorted(listed, key=lambda t: tracker.natural_key(t["id"]))
+        out.append(triage)
+    return out
+
+
+def build(cwd: Path, tickets: Path | None = None) -> dict[str, Any]:
+    """The next.v1 document for the repo at `cwd`; `tickets` is a `rubric tickets --json` file to add tracker work."""
+    snap, digest = _snapshot(tickets) if tickets is not None else (None, None)
     warns: list[str] = []
     main = specstatus.default_branch(cwd)
     refs = {"HEAD": _sha(cwd, "HEAD"), main: _sha(cwd, main)}
@@ -102,6 +177,9 @@ def build(cwd: Path) -> dict[str, Any]:
             else:
                 prompt = COMMAND.format(command=f"spec:{step} {spec}")
                 actions.append(_action(step, spec, branch, [], prompt))
+    if snap is not None:
+        kept = [r for r in rows if not r["state"].startswith("Unbranched") and SPEC_NAME.fullmatch(r["spec"])]
+        actions += _tracker_actions(cwd, snap, kept, main, {a["id"] for a in actions}, warns)
     # repo-level actions first, then by spec name, then step order
     actions.sort(key=lambda a: (a["spec"] is not None, a["spec"] or "", STEPS.index(a["step"])))
     version: str | None = None
@@ -113,16 +191,16 @@ def build(cwd: Path) -> dict[str, Any]:
         "schema": 1,
         "rubric_version": version,
         "repo": tracker.github_repo(cwd),
-        "inputs": {"default_branch": main, "refs": {k: v for k, v in refs.items() if v}, "tickets": None},
+        "inputs": {"default_branch": main, "refs": {k: v for k, v in refs.items() if v}, "tickets": digest},
         "warnings": sorted(set(warns)),
         "actions": actions,
     }
 
 
-def run(cwd: Path) -> dict[str, Any]:
+def run(cwd: Path, tickets: Path | None = None) -> dict[str, Any]:
     """`build`, with every refusal as `BadInput` (exit 2): `next` has no network step to fail."""
     try:
-        return build(cwd)
+        return build(cwd, tickets)
     except BadInput:
         raise
     except GuardError as exc:
