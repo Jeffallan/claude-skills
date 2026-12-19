@@ -26,6 +26,7 @@ DENY = (
     "Bash(git rebase:*)",
     "Bash(git reset:*)",
     "Bash(git commit --amend:*)",
+    "Bash(git config:*)",  # it sets branch.<name>.specBase, the review base
     *(
         f"Bash(gh pr {verb}:*)"
         for verb in (

@@ -40,7 +40,10 @@ EXITS = {result.PASSED: EXIT_PASSED, result.FAILED: EXIT_FAILED, result.FLAGGED:
 
 def add_parser(sub: argparse._SubParsersAction) -> None:
     ck = sub.add_parser("check", help="run every check against the merge base; exit 0 passed, 1 failed, 3 flagged")
-    ck.add_argument("--base", help="the ref the delta checks compare against (default: the merge base)")
+    ck.add_argument(
+        "--base",
+        help="the ref the delta checks compare against (default: the merge base with the recorded specBase, else with origin/HEAD, main or master)",
+    )
     ck.add_argument("--json", action="store_true", help="print the overall result and every record as JSON")
     ck.add_argument("--spec", help="the spec whose plan the ticket checks read (default: from a spec/<name> branch)")
     ck.add_argument(
@@ -151,7 +154,9 @@ def _add_moved(sub: argparse._SubParsersAction) -> None:
     pc.set_defaults(func=cmd_plan_check)
     mt = sub.add_parser("metrics", help="write review/metrics.md for the spec diff")
     mt.add_argument("spec")
-    mt.add_argument("--base", help="default: merge base with origin/HEAD, main or master")
+    mt.add_argument(
+        "--base", help="default: merge base with the recorded specBase, else with origin/HEAD, main or master"
+    )
     mt.add_argument("--json", action="store_true", help="print each tool's outcome: ran, missing or no-files")
     mt.set_defaults(func=cmd_metrics)
     mt.epilog = "exit 3: code changed but no metric tool that reads it is installed"
@@ -458,6 +463,12 @@ def cmd_plan_check(args) -> int:
 
 
 def cmd_metrics(args) -> int:
+    if args.base is not None:
+        try:  # a --base that is not one commit is a bad invocation, as in cmd_check; the report keeps the ref's name
+            _base(top(Path.cwd()), args.base)
+        except GuardError as exc:
+            print(str(exc), file=sys.stderr)
+            return EXIT_USAGE
     path, results = metrics.report(Path.cwd(), args.spec, args.base, tool="rubric")
     ran = [n for n, s in results.items() if s == "ran"]
     missing = [n for n, s in results.items() if s == "missing"]
