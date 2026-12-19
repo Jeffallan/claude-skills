@@ -118,3 +118,27 @@ Fix six faults the workflow-fixes and launcher-interface runs found in rubric. E
 ## 9. Linked tickets
 
 Group #613 `rubric-fixes`: #604, #605, #606, #607, #609, #611.
+
+## Completion report
+
+**Completed:** 2026-12-19. All six tickets are Done, with one review fix ticket (rv-1), also Done. Nothing was Blocked.
+
+| Ticket | Commit | What happened |
+|--------|--------|---------------|
+| #604 | 11a7f062 | `human-voice-tells` reads fences with `plan.fenced`, so a nested fence no longer hides the prose after it |
+| #605 | 6db3e243 | `_tables` keeps escaped pipes in their cell and skips HTML-commented tables; `docs/current-state.json` recompiled in the same commit |
+| #607 | c426b596 | `docs-drift` accepts a `Review: <spec-name>` line, and the `spec:review` and `spec:complete` docs commits carry it |
+| #611 | f00005d0 | An unmatched `linear.team` exits 2 through `tracker.require_linear_team`, before the issues query |
+| #606 | 9001a7e3 | The default base follows the recorded `specBase` (local ref, then `origin/`), with a stderr note on fallback; `rubric metrics --base` is validated; goal runs are denied `git config` |
+| #609 | b86cde78 | `rubric.coverageExclude`, read at the merge base, leaves out changed files no suite measures; refused patterns are listed |
+| rv-1 | 9eb42f21 | Moved the left-out partition out of `coverage._changed_lines` (CCN 19 to 11) |
+
+**Deviations:** #605 recompiled `docs/current-state.json`, which went stale with the new table reader. #606's `cmd_metrics` keeps the ref name the caller passed after validating it.
+
+**Owner rulings:** two RED controls were left out of the `red` check: #604's `test_a_tell_inside_a_fence_is_not_reported` (four single-fence cases pass before the fix) and #609's `test_an_exclusion_added_on_the_branch_is_ignored`.
+
+**Docs gap fixed here:** the settings intro in `docs/operations/configuration.md` said every `rubric.*` key is read at HEAD; it now names `rubric.coverageExclude` as read at the merge base.
+
+**Debt paid:** `coverage._changed_lines` complexity (rv-1); `cmd_metrics` passed `--base` unchecked (#606).
+
+**Follow-ups:** `rubric check --base <ref>` lets a caller choose the commit whose suppressions and exclusions apply; `tell_problems` reads prose inside HTML comments and indented code blocks; `spec:review`'s docs check uses the default branch's merge base, not the recorded `specBase`. The owner can now add `rubric.coverageExclude` for `site/scripts/sync-content.mjs` on main.
