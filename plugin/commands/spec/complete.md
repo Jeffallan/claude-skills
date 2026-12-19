@@ -42,7 +42,7 @@ Everything the merge should carry goes in one commit before the PR opens, so CI 
 8. `rubric spec-index` and stage `INDEX.md`.
 9. `rubric decisions export <spec-name>` and stage `review/decisions.jsonl`, so every owner decision recorded for the spec goes in this commit.
 
-Commit `docs(<spec-name>): complete the spec`. When review feedback later sends the spec back (Step 5), the next run makes this commit again.
+Commit `docs(<spec-name>): complete the spec` with a `Review: <spec-name>` line in its body, since item 7 may edit docs; item 6's system description commit keeps its `Intake:` trailer. When review feedback later sends the spec back (Step 5), the next run makes this commit again.
 
 ## Step 3: PR
 

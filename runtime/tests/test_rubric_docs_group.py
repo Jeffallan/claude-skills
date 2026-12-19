@@ -176,6 +176,19 @@ def test_a_user_facing_name_no_doc_mentions_fails(git_repo):
     assert record.items == ["--dry-run: no doc mentions it"]
 
 
+def test_a_commented_names_table_is_skipped(git_repo):
+    git_repo.write(
+        "docs/specs/todo/demo/overview.md",
+        "# Demo\n\n## 4. Acceptance and flows\n\n<!-- An example:\n\n"
+        "| Name | Where the user meets it |\n|------|------|\n| `--example-flag` | rubric check |\n-->\n\n"
+        "| Name | Where the user meets it |\n|------|------|\n| `goal.allow` | the config |\n",
+    )
+    git_repo.write("docs/guide.md", "# Guide\n\nSet `goal.allow` in the config.\n")
+    git_repo.commit("docs: overview with a commented example and guide")
+    record = _user_names(git_repo, {"spec": "demo"})
+    assert (record.status, record.items) == ("passed", [])
+
+
 def test_probe_finds_a_tool_whose_help_exits_nonzero(tmp_path: Path):
     from rubric import result
 

@@ -1,6 +1,6 @@
 # Workflow rewrite (v0.5.0)
 
-**Status:** Draft, waiting for owner approval
+**Status:** Retired 2026-12-19. Shipped in v0.5.0 (released 2026-11-23) under the workflow of that time; the spec was never moved to `completed/` and had no review or tracker group under the current workflow. Moved here as a record.
 **Spec:** workflow-rewrite
 **Discovery:** none
 **After:** none

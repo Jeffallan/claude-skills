@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "built_at": {
-    "head": "8c6f0043d92d2f1cabb86a2c9b15e1af431a3176",
-    "system_description": "8c6f0043",
+    "head": "d242a79321e0b9d0677cacc517831c247bfb3ae2",
+    "system_description": "d242a793",
     "date": "2026-12-19"
   },
   "components": [
@@ -20,7 +20,7 @@
     },
     {
       "name": "rubric (`runtime/rubric/`, shipped as `plugin/runtime/rubric.pyz`)",
-      "does": "The checks a spec branch gets after its goal run, each passed, failed, not measured or not applicable, and the overall result (`runtime/rubric/checks.py::CHECKS`); with `--docs`, the docs group instead (`runtime/rubric/checks.py::DOCS`); among them the shown `done-notes`, which lists each Done row whose Notes cell is not in its ticket Type's form (`runtime/rubric/tickets.py::notes_check`); `rubric block` for a ticket a goal run cannot finish; `rubric cached`, which replays a kept command run on the same code; `rubric intake-check`, an intake run's five phase checks (`docs`, `harness`, `tests-and-findings`, `tech-debt`, `final`) on committed HEAD, which print a verdict with `back to:`, `blocked:` or `hard stop:` lines and write nothing, and where only a failed gating record sends an item back (`runtime/rubric/intake.py::CHECKS`, `runtime/rubric/cli.py::cmd_intake_check`); the observe-then-judge commands, each exiting 0 clean, 1 with problems or 2 on bad input: `intake-observations` and `intake-verdicts` check the observation and verdict files under `docs/intake-observations/`, `intake-file` files the verdicts into the tracker, `ids.json`, `debt.md` and each doc's Gotchas, `intake-route-tests` writes `routes.json` and `intake-test-results` applies the testing items' results, sending contradicted verdicts to `readjudicate.json` (`runtime/rubric/cli.py::_add_observations`, `runtime/rubric/observations.py::file`); `docs-check`, `docs-drift` (which, for a doc whose `verified:` commit is not an ancestor of HEAD, as after a squash merge, compares that commit's tree with HEAD, counts the commit that lands the audited copy as no hand edit, and prints a `warning:` line naming the doc on stderr, `runtime/rubric/docs.py::drift`), `current-state`, `spec-status` (with a Gate column read from `review/result.md`, whose blocked count takes only the rows under its `## Blocked` heading, and a warning about a leftover v0.5.4 `marker.json`) and `spec-index`; and the commands moved from the guard: `tally` (with `--decisions` and `--kinds` to refuse a Decision or Kind cell out of form; under `--sequence` it counts no table inside a code fence or an HTML comment, `runtime/rubric/tally.py::_lines`), `plan-check` (which also refuses an overview Readiness outside its five values and `RED files: none` on a `test` or `test-gap` ticket, and warns about a grep that a file in the spec's own folder makes impossible to pass, `runtime/rubric/plan.py::readiness_problems`, `::_red_files`, `::warnings`), `metrics`, `launch`, `run-batches` (each batch a fresh `claude -p` process, `runtime/rubric/batches.py::run_batches`; both refuse to start without `uv` on PATH), `decide` and `decisions export` and `import` (`runtime/rubric/cli.py::_add_moved`)",
+      "does": "The checks a spec branch gets after its goal run, each passed, failed, not measured or not applicable, and the overall result (`runtime/rubric/checks.py::CHECKS`); changed-line coverage leaves out a changed file no suite measures when it is tool config or matches a `rubric.coverageExclude` pattern as committed at the merge base, naming the pattern, lists each refused pattern as `ignored pattern:` and says when the branch changed the key (`runtime/rubric/coverage.py::changed_lines_check`, `::split_exclusions`, `::_leave_out`); with `--docs`, the docs group instead (`runtime/rubric/checks.py::DOCS`); among them the shown `done-notes`, which lists each Done row whose Notes cell is not in its ticket Type's form (`runtime/rubric/tickets.py::notes_check`); `rubric block` for a ticket a goal run cannot finish; `rubric cached`, which replays a kept command run on the same code; `rubric intake-check`, an intake run's five phase checks (`docs`, `harness`, `tests-and-findings`, `tech-debt`, `final`) on committed HEAD, which print a verdict with `back to:`, `blocked:` or `hard stop:` lines and write nothing, and where only a failed gating record sends an item back; its `human-voice-tells` record reads fences by the same length-aware rule as `rubric tally`, so a nested fence no longer hides the prose after it (`runtime/rubric/intake.py::CHECKS`, `::tell_problems`, `runtime/rubric/plan.py::fenced`, `runtime/rubric/cli.py::cmd_intake_check`); the observe-then-judge commands, each exiting 0 clean, 1 with problems or 2 on bad input: `intake-observations` and `intake-verdicts` check the observation and verdict files under `docs/intake-observations/`, `intake-file` files the verdicts into the tracker, `ids.json`, `debt.md` and each doc's Gotchas, `intake-route-tests` writes `routes.json` and `intake-test-results` applies the testing items' results, sending contradicted verdicts to `readjudicate.json` (`runtime/rubric/cli.py::_add_observations`, `runtime/rubric/observations.py::file`); `docs-check`, `docs-drift` (which, for a doc whose `verified:` commit is not an ancestor of HEAD, as after a squash merge, compares that commit's tree with HEAD, counts the commit that lands the audited copy as no hand edit, and prints a `warning:` line naming the doc on stderr, and which counts a commit with an `Intake:`, `Ticket:` or `Review:` line as a workflow update, `runtime/rubric/docs.py::drift`), `current-state` (whose table reader keeps an escaped pipe inside its cell and skips tables in code fences and HTML comments, for the components, the findings and the docs group's user-facing names alike, `runtime/rubric/currentstate.py::_tables`, `runtime/rubric/docgate.py::_user_names`), `spec-status` (with a Gate column read from `review/result.md`, whose blocked count takes only the rows under its `## Blocked` heading, and a warning about a leftover v0.5.4 `marker.json`) and `spec-index`; and the commands moved from the guard: `tally` (with `--decisions` and `--kinds` to refuse a Decision or Kind cell out of form; under `--sequence` it counts no table inside a code fence or an HTML comment, `runtime/rubric/tally.py::_lines`), `plan-check` (which also refuses an overview Readiness outside its five values and `RED files: none` on a `test` or `test-gap` ticket, and warns about a grep that a file in the spec's own folder makes impossible to pass, `runtime/rubric/plan.py::readiness_problems`, `::_red_files`, `::warnings`), `metrics` (which, like `rubric check`, compares by default against the merge base with the branch's recorded `branch.<branch>.specBase`, tried as named and then as `origin/<value>`, else with `origin/HEAD`, `main` or `master` and a stderr note when the recorded base names no commit, and refuses a `--base` that is not one commit, `runtime/rubric/metrics.py::default_base`, `runtime/rubric/cli.py::_base`, `::cmd_metrics`), `launch`, `run-batches` (each batch a fresh `claude -p` process, `runtime/rubric/batches.py::run_batches`; both refuse to start without `uv` on PATH), `decide` and `decisions export` and `import` (`runtime/rubric/cli.py::_add_moved`)",
       "status": "wired",
       "source": "docs/system-description.md#2-components"
     },
@@ -32,7 +32,7 @@
     },
     {
       "name": "Launcher interface (`runtime/rubric/actions.py`, `runtime/rubric/tracker.py`, `plugin/runtime/schemas/`)",
-      "does": "What outside programs read, with JSON pinned by the shipped `tickets.v1.json` and `next.v1.json`: `rubric --version` prints the `version` of the plugin's `plugin.json`, found beside the archive or, from source, in `plugin/` (`runtime/rubric/__main__.py::_Version`, `runtime/rubric/gitutil.py::plugin_version`); `rubric tickets --json` prints a read-only snapshot of the configured tracker's open tickets and spec groups, through the GitHub, Jira, Linear, tiki or Backlog.md reader (`runtime/rubric/tracker.py::READERS`, `::read`); `rubric next --json` prints, offline and the same bytes on every run, the actions each spec's state allows, with the goal args `rubric launch` would pass and fixed prompt templates, plus `create` and `triage` actions from a snapshot passed with `--tickets` (`runtime/rubric/actions.py::build`, `::_tracker_actions`)",
+      "does": "What outside programs read, with JSON pinned by the shipped `tickets.v1.json` and `next.v1.json`: `rubric --version` prints the `version` of the plugin's `plugin.json`, found beside the archive or, from source, in `plugin/` (`runtime/rubric/__main__.py::_Version`, `runtime/rubric/gitutil.py::plugin_version`); `rubric tickets --json` prints a read-only snapshot of the configured tracker's open tickets and spec groups, through the GitHub, Jira, Linear, tiki or Backlog.md reader, and exits 2 when `linear.team` matches no Linear team rather than reporting a team with no work (`runtime/rubric/tracker.py::READERS`, `::read`, `::require_linear_team`); `rubric next --json` prints, offline and the same bytes on every run, the actions each spec's state allows, with the goal args `rubric launch` would pass and fixed prompt templates, plus `create` and `triage` actions from a snapshot passed with `--tickets` (`runtime/rubric/actions.py::build`, `::_tracker_actions`)",
       "status": "built, not wired",
       "source": "docs/system-description.md#2-components"
     },
@@ -78,19 +78,23 @@
         "cites runtime/rubric/tracker.py::_tiki",
         "cites runtime/rubric/tracker.py::_backlog",
         "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/actions.py::_tracker_actions",
-        "cites runtime/rubric/tracker.py::read",
-        "cites runtime/rubric/tracker.py::read",
         "cites runtime/rubric/tracker.py::read",
         "cites runtime/rubric/tracker.py::github_repo",
         "cites runtime/rubric/tracker.py::linear",
         "cites runtime/rubric/tracker.py::_post_json",
-        "cites runtime/rubric/tracker.py::github_repo"
+        "cites runtime/rubric/docs.py::drift",
+        "cites runtime/rubric/cli.py::add_parser",
+        "cites runtime/rubric/cli.py::_add_moved",
+        "cites runtime/rubric/batches.py::DENY",
+        "cites runtime/rubric/cli.py::cmd_metrics",
+        "cites runtime/rubric/metrics.py::default_base"
       ],
       "notes": [
         "matches sources runtime/rubric/tracker.py: runtime/rubric/tracker.py",
-        "matches sources runtime/rubric/actions.py: runtime/rubric/actions.py"
+        "matches sources runtime/rubric/actions.py: runtime/rubric/actions.py",
+        "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py",
+        "matches sources runtime/rubric/batches.py: runtime/rubric/batches.py"
       ],
       "source": "rubric docs-drift"
     },
@@ -99,12 +103,15 @@
       "command": "intake:document-data-model",
       "verified": "87782b6",
       "reasons": [
-        "edited outside the workflow since its audit",
+        "cites runtime/rubric/block.py::save_and_restore",
+        "cites runtime/rubric/cli.py::cmd_metrics",
+        "cites runtime/rubric/batches.py::DENY",
         "cites runtime/rubric/gitutil.py::_build",
-        "cites runtime/rubric/gitutil.py::_build",
-        "cites runtime/rubric/batches.py::_edit_denies"
+        "cites runtime/rubric/batches.py::_edit_denies",
+        "cites runtime/rubric/block.py::block"
       ],
       "notes": [
+        "matches sources runtime/rubric/block.py: runtime/rubric/block.py",
         "matches sources runtime/rubric/gitutil.py: runtime/rubric/gitutil.py",
         "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py"
       ],
@@ -120,28 +127,19 @@
         "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/tracker.py::_linear",
         "cites runtime/rubric/tracker.py::text",
-        "cites runtime/rubric/tracker.py::_tiki",
-        "cites runtime/rubric/tracker.py::_backlog",
-        "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/tracker.py::_linear",
-        "cites runtime/rubric/tracker.py::_tiki",
-        "cites runtime/rubric/tracker.py::_backlog",
-        "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/tracker.py::read",
         "cites runtime/rubric/tracker.py::_post_json",
         "cites runtime/rubric/tracker.py::linear",
-        "cites runtime/rubric/tracker.py::read",
         "cites runtime/rubric/tracker.py::github_repo",
-        "cites runtime/rubric/tracker.py::linear",
-        "cites runtime/rubric/tracker.py::_post_json",
         "cites runtime/rubric/tracker.py::_required",
-        "cites runtime/rubric/tracker.py::_post_json",
-        "cites runtime/rubric/tracker.py::_post_json"
+        "cites runtime/rubric/coverage.py::changed_lines_check"
       ],
       "notes": [
         "matches sources site/astro.config.mjs: site/astro.config.mjs",
         "matches sources runtime/rubric/tracker.py: runtime/rubric/tracker.py",
-        "matches sources runtime/rubric/actions.py: runtime/rubric/actions.py"
+        "matches sources runtime/rubric/actions.py: runtime/rubric/actions.py",
+        "matches sources runtime/rubric/batches.py: runtime/rubric/batches.py",
+        "matches sources runtime/rubric/metrics.py: runtime/rubric/metrics.py"
       ],
       "source": "rubric docs-drift"
     },
@@ -150,8 +148,6 @@
       "command": "intake:document-file-tree",
       "verified": "87782b6",
       "reasons": [
-        "edited outside the workflow since its audit",
-        "cites runtime/rubric/cli.py::add_parser",
         "cites runtime/rubric/cli.py::add_parser"
       ],
       "notes": [
@@ -166,28 +162,38 @@
       "command": "intake:document-features",
       "verified": "87782b6",
       "reasons": [
-        "edited outside the workflow since its audit",
-        "cites runtime/rubric/plan.py::fenced",
         "cites runtime/rubric/cli.py::add_parser",
+        "cites runtime/rubric/cli.py::_add_moved",
+        "cites runtime/rubric/metrics.py::default_base",
+        "cites runtime/rubric/block.py::block",
+        "cites runtime/rubric/docs.py::drift",
+        "cites runtime/rubric/specstatus.py::collect",
         "cites runtime/rubric/batches.py::_spec_files",
         "cites runtime/rubric/batches.py::launch",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/specstatus.py::collect"
+        "cites runtime/rubric/plan.py::fenced",
+        "cites runtime/rubric/batches.py::DENY",
+        "cites runtime/rubric/batches.py::_edit_denies"
       ],
       "notes": [
-        "matches sources runtime/rubric/*.py: runtime/rubric/plan.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/docs.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/__main__.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/gitutil.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/cli.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/tracker.py",
-        "matches sources scripts/test-*.sh: scripts/test-plugin-tree.sh",
-        "matches sources Makefile: Makefile",
         "matches sources runtime/rubric/*.py: runtime/rubric/actions.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/batches.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/block.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/cli.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/coverage.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/currentstate.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/docs.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/gitutil.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/intake.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/metrics.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/plan.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/settings.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/specstatus.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/tally.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/tracker.py",
+        "matches sources scripts/test-*.sh: scripts/test-plugin-tree.sh",
         "matches sources site/scripts/sync-content.mjs: site/scripts/sync-content.mjs",
-        "matches sources runtime/rubric/*.py: runtime/rubric/specstatus.py"
+        "matches sources Makefile: Makefile"
       ],
       "source": "rubric docs-drift"
     },
@@ -196,26 +202,33 @@
       "command": "intake:document-glossary",
       "verified": "87782b6",
       "reasons": [
-        "edited outside the workflow since its audit",
-        "cites runtime/rubric/block.py::block",
         "cites runtime/rubric/cli.py::add_parser",
+        "cites runtime/rubric/cli.py::_add_moved",
         "cites runtime/rubric/batches.py::launch",
+        "cites runtime/rubric/batches.py::DENY",
         "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/settings.py::spec_dir"
+        "cites runtime/rubric/block.py::block",
+        "cites runtime/rubric/settings.py::spec_dir",
+        "cites runtime/rubric/docs.py::drift"
       ],
       "notes": [
-        "matches sources runtime/rubric/*.py: runtime/rubric/plan.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/docs.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/tally.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/block.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/cli.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/__main__.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/gitutil.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/tracker.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/actions.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/batches.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/block.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/cli.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/coverage.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/currentstate.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/docs.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/gitutil.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/intake.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/metrics.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/plan.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/settings.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/specstatus.py"
+        "matches sources runtime/rubric/*.py: runtime/rubric/specstatus.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/tally.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/tracker.py",
+        "matches sources version.json: version.json"
       ],
       "source": "rubric docs-drift"
     },
@@ -224,41 +237,14 @@
       "command": "intake:document-user-model",
       "verified": "87782b6",
       "reasons": [
-        "edited outside the workflow since its audit",
         "cites runtime/rubric/batches.py::claude_args",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::claude_args",
-        "cites runtime/rubric/batches.py::claude_args",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::claude_args",
+        "cites runtime/rubric/batches.py::DENY",
         "cites runtime/rubric/batches.py::_edit_denies"
       ],
       "notes": [
-        "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py",
-        "matches sources runtime/rubric/batches.py: runtime/rubric/batches.py"
+        "matches sources runtime/rubric/batches.py: runtime/rubric/batches.py",
+        "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py"
       ],
-      "source": "rubric docs-drift"
-    },
-    {
-      "doc": "flows/user-flow.md",
-      "command": "intake:document-user-flow",
-      "verified": "87782b6",
-      "reasons": [
-        "edited outside the workflow since its audit"
-      ],
-      "notes": [
-        "matches sources site/astro.config.mjs: site/astro.config.mjs"
-      ],
-      "source": "rubric docs-drift"
-    },
-    {
-      "doc": "intake-existing-docs.md",
-      "command": "intake:existing-docs",
-      "verified": "87782b6",
-      "reasons": [
-        "edited outside the workflow since its audit"
-      ],
-      "notes": [],
       "source": "rubric docs-drift"
     },
     {
@@ -267,14 +253,15 @@
       "verified": "577c67f4",
       "reasons": [
         "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/tracker.py::text"
+        "cites runtime/rubric/tracker.py::text",
+        "cites runtime/rubric/batches.py::DENY",
+        "cites runtime/rubric/coverage.py::changed_lines_check"
       ],
       "notes": [
         "matches sources site/astro.config.mjs: site/astro.config.mjs",
         "matches sources runtime/rubric/tracker.py: runtime/rubric/tracker.py",
-        "matches sources runtime/rubric/actions.py: runtime/rubric/actions.py"
+        "matches sources runtime/rubric/actions.py: runtime/rubric/actions.py",
+        "matches sources runtime/rubric/batches.py: runtime/rubric/batches.py"
       ],
       "source": "rubric docs-drift"
     },
@@ -283,35 +270,26 @@
       "command": "intake:document-authorization",
       "verified": "87782b6",
       "reasons": [
-        "edited outside the workflow since its audit",
+        "cites runtime/rubric/batches.py::claude_args",
+        "cites runtime/rubric/batches.py::DENY",
+        "cites runtime/rubric/batches.py::_edit_denies",
         "cites runtime/rubric/tracker.py::read",
-        "cites runtime/rubric/cli.py::add_parser",
-        "cites runtime/rubric/cli.py::cmd_tickets",
-        "cites runtime/rubric/batches.py::claude_args",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::claude_args",
         "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/batches.py::_edit_denies",
         "cites runtime/rubric/batches.py::_strings",
         "cites runtime/tests/test_rubric_goal_write_denies.py::test_goal_launch_denies_edits_to_the_ticket_files",
-        "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::claude_args",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::claude_args",
-        "cites runtime/rubric/cli.py::cmd_next",
-        "cites runtime/rubric/actions.py::build",
         "cites runtime/tests/test_rubric_tickets_config_at_head.py::test_jira_site_comes_from_head_not_the_working_tree",
         "cites runtime/tests/test_rubric_tickets_config_at_head.py::test_tracker_comes_from_head_not_the_working_tree",
         "cites runtime/tests/test_rubric_next_at_head.py::test_an_uncommitted_specs_root_leaves_next_unchanged",
-        "cites runtime/tests/test_rubric_next_at_head.py::test_intake_follows_the_committed_current_state"
+        "cites runtime/tests/test_rubric_next_at_head.py::test_intake_follows_the_committed_current_state",
+        "cites runtime/rubric/cli.py::add_parser",
+        "cites runtime/rubric/cli.py::cmd_tickets",
+        "cites runtime/rubric/cli.py::cmd_next",
+        "edited outside the workflow since its audit"
       ],
       "notes": [
         "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py",
-        "matches sources runtime/rubric/tracker.py: runtime/rubric/tracker.py",
         "matches sources runtime/rubric/batches.py: runtime/rubric/batches.py",
+        "matches sources runtime/rubric/tracker.py: runtime/rubric/tracker.py",
         "matches sources runtime/rubric/actions.py: runtime/rubric/actions.py"
       ],
       "source": "rubric docs-drift"
@@ -323,14 +301,18 @@
       "reasons": [
         "cites runtime/rubric/tracker.py::_linear",
         "cites runtime/rubric/actions.py::_tracker_actions",
-        "cites runtime/rubric/tracker.py::_linear",
         "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/actions.py::build"
+        "cites runtime/rubric/tracker.py::linear",
+        "cites runtime/rubric/batches.py::DENY",
+        "cites runtime/rubric/metrics.py::default_base",
+        "cites runtime/rubric/coverage.py::changed_lines_check",
+        "cites runtime/rubric/coverage.py::split_exclusions"
       ],
       "notes": [
         "matches sources site/astro.config.mjs: site/astro.config.mjs",
         "matches sources runtime/rubric/tracker.py: runtime/rubric/tracker.py",
-        "matches sources runtime/rubric/actions.py: runtime/rubric/actions.py"
+        "matches sources runtime/rubric/actions.py: runtime/rubric/actions.py",
+        "matches sources runtime/rubric/batches.py: runtime/rubric/batches.py"
       ],
       "source": "rubric docs-drift"
     }

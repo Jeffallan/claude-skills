@@ -1,0 +1,38 @@
+diff --git i/runtime/tests/test_rubric_launcher_coverage.py w/runtime/tests/test_rubric_launcher_coverage.py
+index e9d909fc..4f210112 100644
+--- i/runtime/tests/test_rubric_launcher_coverage.py
++++ w/runtime/tests/test_rubric_launcher_coverage.py
+@@ -297,6 +297,33 @@ def test_linear_connection_reads_errors_and_paths():
+         _linear_connection([], ("issues",))
+ 
+ 
++def _require_linear_team():
++    import importlib
++
++    tracker = importlib.import_module("rubric.tracker")
++    assert hasattr(tracker, "require_linear_team"), "rubric.tracker has no require_linear_team(reply, team)"
++    return tracker.require_linear_team
++
++
++def test_an_unmatched_linear_team_is_refused():
++    from rubric.errors import BadInput
++
++    require_linear_team = _require_linear_team()
++    with pytest.raises(BadInput) as refused:
++        require_linear_team({"data": {"teams": {"nodes": []}}}, "Typo")
++    assert "linear.team" in str(refused.value)
++    assert "'Typo'" in str(refused.value)
++    with pytest.raises(BadInput) as long_refused:
++        require_linear_team({"data": {"teams": {"nodes": []}}}, "x" * 200)
++    assert "linear.team" in str(long_refused.value)
++    assert "x" * 65 not in str(long_refused.value)  # the repr is capped at 64 characters
++
++
++def test_a_linear_team_with_no_projects_is_not_refused():
++    require_linear_team = _require_linear_team()
++    assert require_linear_team({"data": {"teams": {"nodes": [{"projects": {"nodes": []}}]}}}, "ENG") is None
++
++
+ def test_github_repo_reads_the_origin_forms(git_repo):
+     from rubric.tracker import github_repo
+ 

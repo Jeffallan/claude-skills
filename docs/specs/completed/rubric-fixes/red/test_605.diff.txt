@@ -1,0 +1,61 @@
+diff --git i/runtime/tests/test_guard_current_state.py w/runtime/tests/test_guard_current_state.py
+index 78cb7b13..580e3ffd 100644
+--- i/runtime/tests/test_guard_current_state.py
++++ w/runtime/tests/test_guard_current_state.py
+@@ -430,3 +430,32 @@ def test_check_warning_names_a_changed_source_whatever_characters_its_name_has(g
+     capsys.readouterr()
+     assert main(["current-state", "--check"]) == 0
+     assert capsys.readouterr().out == "fresh\n" + SOURCES_WARNING.format(files=name)
++
++
++def test_an_escaped_pipe_stays_in_its_cell():
++    from rubric import currentstate
++    from rubric.errors import GuardError
++
++    text = SD.replace("| Serves `src/app.py::add` |", r"| Serves `a \| b` filters |")
++    try:
++        got = currentstate.components("sd.md", text)
++    except GuardError as e:
++        pytest.fail(f"the escaped pipe split its cell: {e}")
++    assert [(c["name"], c["status"]) for c in got] == [
++        ("API", "wired"),
++        ("Exporter", "built, not wired"),
++        ("Billing v2", "planned"),
++    ]
++    assert got[0]["does"] == r"Serves `a \| b` filters"
++
++
++def test_a_commented_table_is_not_compiled():
++    from rubric import currentstate
++
++    example = (
++        "<!-- An example row:\n\n| Component | What it does | Status |\n|-----------|--------------|--------|\n"
++        "| Example | Not a real component | `wired` |\n-->\n\n"
++    )
++    text = SD.replace("| Component | What it does | Status |", example + "| Component | What it does | Status |", 1)
++    got = currentstate.components("sd.md", text)
++    assert [c["name"] for c in got] == ["API", "Exporter", "Billing v2"]
+diff --git i/runtime/tests/test_rubric_docs_group.py w/runtime/tests/test_rubric_docs_group.py
+index 1b4e1985..7df8fa79 100644
+--- i/runtime/tests/test_rubric_docs_group.py
++++ w/runtime/tests/test_rubric_docs_group.py
+@@ -176,6 +176,19 @@ def test_a_user_facing_name_no_doc_mentions_fails(git_repo):
+     assert record.items == ["--dry-run: no doc mentions it"]
+ 
+ 
++def test_a_commented_names_table_is_skipped(git_repo):
++    git_repo.write(
++        "docs/specs/todo/demo/overview.md",
++        "# Demo\n\n## 4. Acceptance and flows\n\n<!-- An example:\n\n"
++        "| Name | Where the user meets it |\n|------|------|\n| `--example-flag` | rubric check |\n-->\n\n"
++        "| Name | Where the user meets it |\n|------|------|\n| `goal.allow` | the config |\n",
++    )
++    git_repo.write("docs/guide.md", "# Guide\n\nSet `goal.allow` in the config.\n")
++    git_repo.commit("docs: overview with a commented example and guide")
++    record = _user_names(git_repo, {"spec": "demo"})
++    assert (record.status, record.items) == ("passed", [])
++
++
+ def test_probe_finds_a_tool_whose_help_exits_nonzero(tmp_path: Path):
+     from rubric import result
+ 

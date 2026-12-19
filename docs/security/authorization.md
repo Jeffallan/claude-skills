@@ -28,7 +28,7 @@ There is no principal. `rubric decide` records the session id `--session` or the
 
 | Helper / primitive | Definition | Meaning |
 |---|---|---|
-| Goal deny rules | `runtime/rubric/batches.py::DENY` | Claude Code refuses the goal session these tools: `AskUserQuestion`, pushes, tags, history rewrites, pull request, issue, release and project writes, `gh api` calls with a method or field flag, `ScheduleWakeup`, `CronCreate`, `RemoteTrigger`, and every call form of `decide` and `decisions import` (the archive path, the `rubric` and `guard` shell functions, `python -m rubric`) |
+| Goal deny rules | `runtime/rubric/batches.py::DENY` | Claude Code refuses the goal session these tools: `AskUserQuestion`, pushes, tags, history rewrites, `git config` (which would move the recorded `specBase` review base), pull request, issue, release and project writes, `gh api` calls with a method or field flag, `ScheduleWakeup`, `CronCreate`, `RemoteTrigger`, and every call form of `decide` and `decisions import` (the archive path, the `rubric` and `guard` shell functions, `python -m rubric`) |
 | Goal edit rules | `runtime/rubric/batches.py::_edit_denies` | Claude Code refuses the goal session's edit tools under `<git-common-dir>/ticket-guard/` and, when it is set, under `text.ticketsDir` |
 | Owner's own rules | `goal.deny` and `goal.allow` in `.claude/workflow-config.json`, read by `runtime/rubric/batches.py::_strings` | Added to the deny and allow flags as written |
 

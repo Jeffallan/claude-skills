@@ -1,0 +1,20 @@
+diff --git i/runtime/tests/test_guard_docs.py w/runtime/tests/test_guard_docs.py
+index b828bfb7..1935b784 100644
+--- i/runtime/tests/test_guard_docs.py
++++ w/runtime/tests/test_guard_docs.py
+@@ -176,6 +176,15 @@ def test_a_ticket_line_above_a_separate_trailer_paragraph_still_counts(git_repo,
+     assert "architecture/api.md" not in drift(git_repo)
+ 
+ 
++def test_a_review_line_counts_as_a_workflow_update(git_repo, capsys):
++    """spec:review's docs commit carries `Review: <spec-name>` (#607); the no-line control is
++    test_a_doc_edited_outside_the_workflow_is_reported."""
++    sha = drift_repo(git_repo)
++    git_repo.write("docs/architecture/api.md", FULL.format(sha=sha[:7]) + "\nUpdated by spec:review.\n")
++    git_repo.commit("docs(demo): update the docs the review found stale\n\nReview: demo")
++    assert "architecture/api.md" not in drift(git_repo)
++
++
+ def test_affected_follows_sources_globs(git_repo, capsys):
+     base = drift_repo(git_repo)
+     base = git_repo.head()
