@@ -34,7 +34,7 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 | #595 | Done | 2026-12-19 | RED (stand-in) `bash scripts/check-launcher-guide.sh`: no such file (127), `docs-drift` listed api-reference; GREEN 18 passed exit 0, no api-reference drift, site build exit 0; site needed `npm ci` |
 | launcher-interface-rv-1 | Done | 2026-12-19 | refactor: `make rubric-test` green before and after (1011 passed); lizard CCN>15 functions 4 to 0; none |
 | launcher-interface-rv-2 | Done | 2026-12-19 | refactor: `bash scripts/check-launcher-guide.sh` 18 passed before and after; jscpd clone with test-eval-intake.sh 1 to 0; AC jscpd measured on scripts only |
-| launcher-interface-rv-3 | Pending | - | - |
+| launcher-interface-rv-3 | Blocked | - | question: gitleaks flags the fake LINEAR_API_KEY sentinel in runtime/tests/test_rubric_tickets_linear.py and its red/ copy; the check honours only the base's suppressions and scans every commit since it, so only a history rewrite (forbidden) or an owner change on main clears it |
 | launcher-interface-rv-4 | Pending | - | - |
 | launcher-interface-rv-5 | Pending | - | - |
 
@@ -466,3 +466,4 @@ Questions a skill or ticket needed answered that no one could answer during the 
 
 | # | Ticket | Question | Asked by |
 |---|--------|----------|----------|
+| 1 | launcher-interface-rv-3 | Add the Linear sentinel key's gitleaks fingerprints to .gitleaksignore on main, or accept the secrets record as a false positive? | rubric block |
