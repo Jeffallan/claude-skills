@@ -1,9 +1,9 @@
 {
-  "overall": "failed",
+  "overall": "flagged",
   "records": [
     {
       "check": "ticket-status",
-      "command": "rubric check: docs/specs/todo/launcher-interface/implementation-plan.md against f6524807ae00",
+      "command": "rubric check: docs/specs/todo/launcher-interface/implementation-plan.md against 573da6ce1ff6",
       "exit_code": 0,
       "status": "passed",
       "reason": "every ticket Done with a commit, or Blocked",
@@ -12,7 +12,7 @@
     },
     {
       "check": "outside-plan",
-      "command": "git diff --name-only --no-renames f6524807ae00 HEAD",
+      "command": "git diff --name-only --no-renames 573da6ce1ff6 HEAD",
       "exit_code": 0,
       "status": "failed",
       "reason": "3 changed file(s) the plan never mentions",
@@ -47,7 +47,7 @@
     },
     {
       "check": "duplication",
-      "command": "/home/dmitry/.cache/rubric-tools/bin/jscpd --min-tokens 50 --baseline-from-ref f6524807ae001ede7b1e4bc637eccd1835054f14 --fail-on-new-clones --reporters json --output /tmp/rubric-jscpd-iqdmpbd2 --silent .",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/jscpd --min-tokens 50 --baseline-from-ref 573da6ce1ff61f930fb122a1f92fa5837a7d47bf --fail-on-new-clones --reporters json --output /tmp/rubric-jscpd-8tftwc95 --silent .",
       "exit_code": 0,
       "status": "passed",
       "reason": "no new clone of 50 tokens or more",
@@ -65,19 +65,16 @@
     },
     {
       "check": "secrets",
-      "command": "/home/dmitry/.cache/rubric-tools/bin/gitleaks git --log-opts=f6524807ae001ede7b1e4bc637eccd1835054f14..HEAD --redact --report-format json --report-path /tmp/rubric-security-rfm_fpt_/gitleaks.json --exit-code 1 --ignore-gitleaks-allow --gitleaks-ignore-path /tmp/rubric-security-rfm_fpt_/ignore",
-      "exit_code": 1,
-      "status": "failed",
-      "reason": "2 secret(s) in the commits since the base",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/gitleaks git --log-opts=573da6ce1ff61f930fb122a1f92fa5837a7d47bf..HEAD --redact --report-format json --report-path /tmp/rubric-security-27w157zz/gitleaks.json --exit-code 1 --ignore-gitleaks-allow --gitleaks-ignore-path /tmp/rubric-security-27w157zz/ignore",
+      "exit_code": 0,
+      "status": "passed",
+      "reason": "no secret in the commits since the base",
       "gating": true,
-      "items": [
-        "docs/specs/todo/launcher-interface/red/test_rubric_tickets_linear.py.txt:10 generic-api-key",
-        "runtime/tests/test_rubric_tickets_linear.py:10 generic-api-key"
-      ]
+      "items": []
     },
     {
       "check": "static-security",
-      "command": "/home/dmitry/.cache/rubric-tools/bin/semgrep scan --baseline-commit f6524807ae001ede7b1e4bc637eccd1835054f14 --severity ERROR --error --disable-nosem --metrics=off --json --config p/default",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/semgrep scan --baseline-commit 573da6ce1ff61f930fb122a1f92fa5837a7d47bf --severity ERROR --error --disable-nosem --metrics=off --json --config p/default",
       "exit_code": 0,
       "status": "passed",
       "reason": "no new ERROR finding",
@@ -86,7 +83,7 @@
     },
     {
       "check": "security-warnings",
-      "command": "/home/dmitry/.cache/rubric-tools/bin/semgrep scan --baseline-commit f6524807ae001ede7b1e4bc637eccd1835054f14 --disable-nosem --metrics=off --json --config p/default",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/semgrep scan --baseline-commit 573da6ce1ff61f930fb122a1f92fa5837a7d47bf --disable-nosem --metrics=off --json --config p/default",
       "exit_code": 0,
       "status": "passed",
       "reason": "no new WARNING finding",
@@ -104,7 +101,7 @@
     },
     {
       "check": "lint",
-      "command": "/home/dmitry/.cache/rubric-tools/bin/pre-commit run --from-ref f6524807ae001ede7b1e4bc637eccd1835054f14 --to-ref HEAD",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/pre-commit run --from-ref 573da6ce1ff61f930fb122a1f92fa5837a7d47bf --to-ref HEAD",
       "exit_code": 0,
       "status": "passed",
       "reason": "pre-commit passed on the changed files",
@@ -125,13 +122,13 @@
       "command": "(cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml",
       "exit_code": 0,
       "status": "passed",
-      "reason": "exit 0 at 8b590bebd01e",
+      "reason": "exit 0 at 090b03be4c9e",
       "gating": true,
       "items": []
     },
     {
       "check": "tests-removed",
-      "command": "(cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at f6524807ae00 and 8b590bebd01e",
+      "command": "(cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at 573da6ce1ff6 and 090b03be4c9e",
       "exit_code": 0,
       "status": "passed",
       "reason": "1604 tests, none removed or newly skipped",
@@ -140,18 +137,18 @@
     },
     {
       "check": "red",
-      "command": "PYTEST_ADDOPTS=\"--junitxml=junit.xml -k 'test_two_runs_print_the_same_bytes or test_next_validates_against_the_schema or test_a_pending_spec_yields_goal_actions_with_the_launch_args or test_no_current_state_yields_an_intake_action or test_an_unreadable_config_exits_2_and_nothing_to_do_is_empty or test_next_makes_no_network_call or test_goal_settings_come_from_head_and_warn_in_json or test_an_unsafe_spec_name_yields_no_action or test_goal_launch_denies_edits_to_the_ticket_files or test_a_tickets_dir_a_rule_cannot_hold_is_refused or test_deny_rules_are_repo_relative_and_name_no_store'\" make -k rubric-test scripts-test at 6c4304ecbb29 (tests from HEAD) and (cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at 8b590bebd01e",
-      "exit_code": 1,
-      "status": "failed",
-      "reason": "#593: RED does not hold",
+      "command": "PYTEST_ADDOPTS=\"--junitxml=junit.xml -k 'test_step_2_proposes_closing_a_landed_ticket_and_releasing_the_rest or test_the_landed_check_needs_the_plan_row_and_a_closing_pr_or_trailer or test_operations_rules_name_triage_as_a_closer_with_the_owners_ok'\" make -k rubric-test scripts-test at 4b1ae6f289f0 (tests from HEAD) and (cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at 090b03be4c9e; PYTEST_ADDOPTS=\"--junitxml=junit.xml -k 'test_version_from_the_archive_is_the_plugin_json_version or test_version_from_source_is_the_plugin_json_version or test_an_archive_without_plugin_json_names_the_missing_file'\" make -k rubric-test scripts-test at be8cf47425ca (tests from HEAD) and (cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at 090b03be4c9e; PYTEST_ADDOPTS=\"--junitxml=junit.xml -k 'test_the_github_snapshot_validates_against_the_schema or test_a_released_line_after_the_spec_line_clears_the_spec or test_spec_comes_from_the_last_spec_line_then_the_group or test_tickets_sort_in_natural_id_order_and_groups_keep_their_state or test_an_unsupported_tracker_exits_2_naming_it'\" make -k rubric-test scripts-test at 27f2bc0b447d (tests from HEAD) and (cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at 090b03be4c9e; PYTEST_ADDOPTS=\"--junitxml=junit.xml -k 'test_two_runs_print_the_same_bytes or test_next_validates_against_the_schema or test_a_pending_spec_yields_goal_actions_with_the_launch_args or test_no_current_state_yields_an_intake_action or test_an_unreadable_config_exits_2_and_nothing_to_do_is_empty or test_next_makes_no_network_call or test_goal_settings_come_from_head_and_warn_in_json or test_an_unsafe_spec_name_yields_no_action or test_goal_launch_denies_edits_to_the_ticket_files or test_deny_rules_are_repo_relative_and_name_no_store'\" make -k rubric-test scripts-test at 6c4304ecbb29 (tests from HEAD) and (cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at 090b03be4c9e; PYTEST_ADDOPTS=\"--junitxml=junit.xml -k 'test_triage_lists_ungrouped_and_completed_spec_tickets or test_a_group_without_a_spec_folder_yields_one_create_action or test_the_snapshot_hash_is_an_input_and_a_bad_snapshot_exits_2 or test_the_runtime_check_agrees_with_the_schema or test_two_runs_with_one_snapshot_print_the_same_bytes'\" make -k rubric-test scripts-test at 50be593fda6e (tests from HEAD) and (cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at 090b03be4c9e; PYTEST_ADDOPTS=\"--junitxml=junit.xml -k 'test_tiki_and_backlog_fixtures_validate or test_two_text_runs_print_the_same_bytes'\" make -k rubric-test scripts-test at 5d375ca14b4b (tests from HEAD) and (cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at 090b03be4c9e; PYTEST_ADDOPTS=\"--junitxml=junit.xml -k 'test_missing_jira_variables_exit_2_naming_them or test_jira_refuses_plain_http_and_never_prints_the_token'\" make -k rubric-test scripts-test at 7bc7b62c581f (tests from HEAD) and (cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at 090b03be4c9e; PYTEST_ADDOPTS=\"--junitxml=junit.xml -k 'test_linear_needs_its_key_and_sends_variables'\" make -k rubric-test scripts-test at 577c67f49c34 (tests from HEAD) and (cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at 090b03be4c9e",
+      "exit_code": 0,
+      "status": "passed",
+      "reason": "#592: 3 test(s) fail at 4b1ae6f289f0 and pass at head; #590: 3 test(s) fail at be8cf47425ca and pass at head; #591: 5 test(s) fail at 27f2bc0b447d and pass at head; #593: 10 test(s) fail at 6c4304ecbb29 and pass at head; #594: 5 test(s) fail at 50be593fda6e and pass at head; #598: 2 test(s) fail at 5d375ca14b4b and pass at head; #596: 2 test(s) fail at 7bc7b62c581f and pass at head; #597: 1 test(s) fail at 577c67f49c34 and pass at head",
       "gating": true,
       "items": [
-        "#593: runtime/tests/test_rubric_goal_write_denies.py::test_a_tickets_dir_a_rule_cannot_hold_is_refused passed at the parent of its first Ticket: commit"
+        "#593: runtime/tests/test_rubric_goal_write_denies.py::test_a_tickets_dir_a_rule_cannot_hold_is_refused not named"
       ]
     },
     {
       "check": "changed-line-coverage",
-      "command": "/home/dmitry/.cache/rubric-tools/bin/diff-cover coverage.xml --compare-branch=f6524807ae001ede7b1e4bc637eccd1835054f14 --fail-under=80",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/diff-cover coverage.xml --compare-branch=573da6ce1ff61f930fb122a1f92fa5837a7d47bf --fail-under=80",
       "exit_code": 0,
       "status": "not measured",
       "reason": "diff-cover matched no coverage in the report for site/scripts/sync-content.mjs; check its source paths",
@@ -160,7 +157,7 @@
     },
     {
       "check": "overall-coverage",
-      "command": "(cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at f6524807ae00 and 8b590bebd01e",
+      "command": "(cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at 573da6ce1ff6 and 090b03be4c9e",
       "exit_code": 0,
       "status": "passed",
       "reason": "93.5% at head, 93.5% at the base",

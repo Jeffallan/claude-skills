@@ -1,13 +1,21 @@
 # Review result
 
-**Result:** failed
-**Head:** 8b590beb
+**Result:** flagged
+**Head:** 090b03be
 **Round:** 1
 
 ## Blocked
 
 | Gate | Finding | Run 1 | Run 2 |
 |------|---------|-------|-------|
-| secrets | gitleaks `generic-api-key` on the fake `LINEAR_API_KEY` sentinel in `runtime/tests/test_rubric_tickets_linear.py:10` and its `red/` reference copy; the check reads only the base's suppressions and scans every commit since the base, so no branch change clears it (launcher-interface-rv-3 Blocked with the question) | failed at bc8f888d: 2 secrets | failed at 8b590beb: 2 secrets |
-| red | #593: `runtime/tests/test_rubric_goal_write_denies.py::test_a_tickets_dir_a_rule_cannot_hold_is_refused` passed at the parent of its first Ticket: commit; it is an existing test the ticket extended with new values, a control for the owner to rule on | not run (`--skip red`) | failed at 8b590beb |
-| changed-line-coverage | diff-cover matched no coverage for `site/scripts/sync-content.mjs`, which no suite runs; the Python changed lines measured 92% locally after launcher-interface-rv-4 | failed at bc8f888d: below 80% | not measured at 8b590beb |
+| changed-line-coverage | diff-cover matched no coverage for `site/scripts/sync-content.mjs`, which no suite runs. Owner ruling 2026-12-19: the file is site config like `astro.config.mjs` (two data entries from #595), so it takes this record as an override at `spec:complete`; follow-up #609 adds a base-read coverage ignore list | not measured at bc8f888d | not measured at 090b03be |
+
+The secrets finding from round 1 (launcher-interface-rv-3) is cleared: PR #608 added a `.gitleaks.toml` allowlist for the fake `lin_api_sentinel` value on main, merged into this branch at 090b03be, and `secrets` passes.
+
+## Left out of red
+
+red: 32 tests in RED files, 31 named, 1 left out
+
+| Ticket | Test | Reason | Ruling |
+|--------|------|--------|--------|
+| #593 | runtime/tests/test_rubric_goal_write_denies.py::test_a_tickets_dir_a_rule_cannot_hold_is_refused | An existing test #593 extended with new values (absolute and `..` ticketsDir), so it passes at the parent of the ticket's commit | owner: leave out (2026-12-19) |
