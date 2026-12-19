@@ -389,7 +389,7 @@ def cmd_block(args) -> int:
     else:
         print("the plan already held this Blocked row; nothing to commit")
     if rec.get("patch"):
-        print(f"saved: {rec['patch']}" + (f", {rec['untracked']}" if rec["untracked"] else ""))
+        print("saved: " + ", ".join(p for p in (rec["patch"], rec["untracked"], rec.get("assumptions")) if p))
     return EXIT_PASSED
 
 

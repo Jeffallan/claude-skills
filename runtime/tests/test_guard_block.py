@@ -189,6 +189,22 @@ def test_block_restores_an_assumptions_file_the_ticket_rewrote(git_repo, capsys)
     assert git_repo.git("status", "--porcelain") == ""
 
 
+def test_block_saves_the_assumptions_file_it_restores_beside_the_patch(git_repo, capsys):
+    recorded(git_repo)
+    git_repo.write("src/app.py", "def add(a, b):\n    return 0\n")
+    working = A_TABLE.replace("| holds |", "| conflicts |")  # verdict flipped, section gone
+    git_repo.write(A_FILE, working)
+
+    assert main(["block", "T2", "tamper scan"]) == 0
+
+    copy = git_repo.root / ".git" / "rubric" / "blocked" / "T2-assumptions.md"
+    assert copy.is_file()
+    assert copy.read_text() == working
+    saved = [line for line in capsys.readouterr().out.splitlines() if line.startswith("saved: ")]
+    assert len(saved) == 1 and str(copy) in saved[0]
+    assert (git_repo.root / A_FILE).read_text() == A_TABLE + A_ROW
+
+
 def test_block_keeps_the_row_the_ticket_added_and_restores_the_rest_of_the_file(git_repo, capsys):
     recorded(git_repo)
     git_repo.write("src/app.py", "def add(a, b):\n    return 0\n")

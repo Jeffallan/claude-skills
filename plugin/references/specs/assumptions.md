@@ -131,7 +131,7 @@ A ticket's work can show that an assumption is false, or that the spec relied on
 - **Found** says what the code shows, with the `path::symbol` that shows it. **Did** says what the ticket did about it.
 - Add the section at the end of the file when it isn't there, and the file with its heading when the spec was planned before this file existed. Never change the planning table above it or an earlier row here.
 - When the ticket's steps would have to change, record nothing here: that is a deviation. A goal run blocks the ticket and names the assumption in the reason (`rubric block <ticket> "assumption <ID> is false: <what the code shows>"`).
-- A row already written when the ticket is blocked for another reason stays. `rubric block` keeps the rows the ticket added to this section and restores the rest of the file, then commits it with the Blocked row, so the owner still rules on it.
+- A row already written when the ticket is blocked for another reason stays. `rubric block` keeps the rows the ticket added to this section and restores the rest of the file, saving the ticket's whole copy beside its patch as `<ticket>-assumptions.md` when anything else is dropped, then commits it with the Blocked row, so the owner still rules on it.
 - The owner rules on every row in `spec:review`, and the ruling is recorded with `rubric decide <R-id> accepted --spec <spec-name>`, never by editing this file. `--spec` is required, and the ruling is bound to the row's content, which is its cells together with the header cells of its table; an id on two rows and an id that is not `<spec-name>:R<n>` are refused.
 
 ## Rules
