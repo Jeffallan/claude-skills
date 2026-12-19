@@ -43,6 +43,7 @@ Conventions settled at planning, binding on every ticket:
 | #587 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_guard_block.py -q -p no:cacheprovider -k planning_row_changed` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
 | #578 | Done | 2026-12-19 | RED `cd scripts && uv run --no-project --python 3.11 --with pytest python -m pytest tests/test_reopen_blocked_text.py -q -p no:cacheprovider` exit 1 (2 of 2 failed; controls: none); GREEN same command exit 0; none |
 | workflow-fixes-rv-1 | Done | 2026-12-19 | refactor: `make rubric-test` green before and after; plan.py::commit CCN 17 to 8; none |
+| workflow-fixes-rv-2 | Done | 2026-12-19 | RED (stand-in) `jq -e '.hooks.SessionStart[].hooks[].command | select(contains("rubric-tools"))' .claude/settings.json`: exit 5, no hooks; GREEN exit 0, prints the hook; none |
 
 `ticket:complete` updates a row and commits it with the ticket, so the table holds no SHAs; `git log --grep "Ticket: <ID>"` finds the commit. Notes are one line, in the form `ticket:complete` gives for the ticket's `Type:`. `rubric block` writes Blocked rows and commits each one on its own.
 
@@ -69,6 +70,7 @@ Text-only tickets first, then runtime code the run never calls, then the tools t
 | 13 | #587 | The plan commit refuses a changed planning row | Medium | #579 |
 | 14 | #578 | The guide and `spec:create` say how to reopen a blocked ticket | Low | #579, #574 |
 | 15 | workflow-fixes-rv-1 | Bring `plan.py::commit` back under CCN 15 (review fix round 1) | Low | #587 |
+| 16 | workflow-fixes-rv-2 | Put the rubric tools on every session's PATH (review fix round 2) | Low | None |
 
 ---
 
@@ -401,6 +403,28 @@ Review fix round 1. `rubric check`'s gating `complexity` record failed: `runtime
 
 ---
 
+### workflow-fixes-rv-2: Goal runs do not find the rubric tools
+
+**Skill:** none
+**Docs:** none
+**Depends on:** none
+**Type:** stand-in
+**Files:** .claude/settings.json
+**Allow:** none
+**Allow break:** none
+
+Review fix round 2, from the owner's review. `rubric check --docs` left `doc-links` (lychee) and `mermaid` (mmdc) not measured in the goal run: `make rubric-tools` installs them in `${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin`, and `runtime/rubric/result.py::lookup` searches only PATH. Add a project SessionStart hook to `.claude/settings.json` that writes `export PATH="${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH"` to `$CLAUDE_ENV_FILE`, so every session in this repo, goal runs included, runs Bash with the tools on PATH. Keep every existing setting.
+
+**RED:** stand-in: `jq -e '.hooks.SessionStart[].hooks[].command | select(contains("rubric-tools"))' .claude/settings.json` exits non-zero before and 0 after
+**RED files:** none
+
+**Acceptance criteria:**
+- [ ] The stand-in command exits 0 and prints the hook command
+- [ ] The hook command, run with `CLAUDE_ENV_FILE` set, writes a line that puts `lychee` and `mmdc` on PATH in a fresh shell
+- [ ] `.claude/settings.json` keeps its `permissions.ask` list unchanged
+
+---
+
 ## Proposed tracker changes
 
 Changes `spec:create` may not make on its own (create, split, close, transition, membership, labels), new issues a goal run found, and debt follow-ups. Nothing here is written to the tracker until the owner approves it, usually at `spec:complete`.
@@ -412,6 +436,7 @@ Changes `spec:create` may not make on its own (create, split, close, transition,
 | 3 | New issue: a spec cut from a non-default base is still measured against `origin/HEAD` by `rubric metrics` and `rubric check`, and `spec:create` Setup 6 still says "run `spec:current` on the default branch" | A spec cut from `release/x` reports the release's own commits as the run's | runtime/rubric/metrics.py, plugin/commands/spec/create.md | `gh issue list --search "metrics base branch"`: none |
 | 4 | New issue: `spec:review`'s docs commit has no `Intake:` trailer, so `current-state --check` can go stale again after the review | The run ends fresh, the review's docs commit makes it stale | plugin/commands/spec/review.md | `gh issue list --search "review docs commit stale"`: none |
 | 5 | Close #585 as answered | The answer and the WORKFLOW_COMMANDS fix land in this spec | - | - |
+| 6 | New issue: `test_rubric_final_gate::test_tech_debt_check_reruns_cheap_tools_at_measured_head` failed once inside `rubric check`'s suite run | The final review check at 947a55c failed `suite` on this one in-process scenario; the test alone and two full `-n auto` runtime suites passed (977 each). Because the suite command chains with `&&`, the scripts suite never ran, so `tests-removed` reported 539 tests and `red` reported five scripts tickets | runtime/tests/test_rubric_final_gate.py, runtime/tests/test_rubric_intake_inprocess.py | No open issue matches the test name or "flaky" |
 
 ---
 
