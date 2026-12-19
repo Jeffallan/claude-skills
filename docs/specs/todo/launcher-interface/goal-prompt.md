@@ -1,8 +1,8 @@
-Execute spec launcher-interface on branch spec/launcher-interface: #592, #590, #591, #593, #594, #598, #596, #597, #595, in that order. Stop before spec:review triage. Start SHA: the output of `git log -1 --format=%h -- docs/specs/todo/launcher-interface/goal-prompt.md`; resolve it once and print it.
+Execute spec launcher-interface on branch spec/launcher-interface: launcher-interface-rv-6, launcher-interface-rv-7, launcher-interface-rv-8, in that order. This is a follow-up fix round: every other ticket is already Done or Blocked. Stop before spec:review triage. Start SHA: the output of `git log -1 --format=%h -- docs/specs/todo/launcher-interface/goal-prompt.md`; resolve it once and print it.
 <finish>
 When no ticket in this file is left Pending (a next-batch run: when no ticket outside its batch is Pending either; otherwise post <final_report> and stop):
 1. When `rubric block` said it could not commit, commit the staged plan as `docs(launcher-interface): record Blocked rows in the plan`.
-2. Run only the checks `rubric check` does not run, once each, and show each exit code: `make rubric-check`, `make validate`, `for s in scripts/test-*.sh; do [ "$s" = scripts/test-eval-intake.sh ] || [ "$s" = scripts/test-launch-command.sh ] || bash "$s" >/dev/null 2>&1 || { echo "FAILED $s"; exit 1; }; done`, `bash scripts/check-deny-rules.sh` (needs #593 Done), `bash scripts/check-launcher-guide.sh` (needs #595 Done), `python3 plugin/runtime/rubric.pyz docs-drift` (needs #595 Done) and `cd site && npm run build` (needs #595 Done). The last ticket already ran the full set, and `spec:review` reruns the suite through `rubric check` next. A command marked `(needs <ticket> Done)` whose ticket is Blocked is skipped, and the report says why. A failure is reported, never fixed here: the review takes it.
+2. Run only the checks `rubric check` does not run, once each, and show each exit code: `make rubric-check`, `make validate`, `for s in scripts/test-*.sh; do [ "$s" = scripts/test-eval-intake.sh ] || [ "$s" = scripts/test-launch-command.sh ] || bash "$s" >/dev/null 2>&1 || { echo "FAILED $s"; exit 1; }; done`, `bash scripts/check-launcher-guide.sh` and `python3 plugin/runtime/rubric.pyz docs-check`. The last ticket already ran the full set, and `spec:review` reruns the suite through `rubric check` next. A command marked `(needs <ticket> Done)` whose ticket is Blocked is skipped, and the report says why. A failure is reported, never fixed here: the review takes it.
 3. Run spec:review launcher-interface. Under the goal it runs the checks and the code grader, one fix round when the code fails, the docs step once it passes, writes and commits `review/result.md`, and stops before the owner's call.
 4. Send one PushNotification, one line under 200 characters: `launcher-interface: <n> Done, <m> Blocked, review: <the result word in review/result.md>. Run spec:review to accept or refine.`
 5. Post <final_report> and stop.
@@ -23,8 +23,7 @@ End your turn with `BLOCKED: <stop>`, what you need, and `git status --short` on
 - At the start, `make rubric-tools` cannot install the pinned tools, or `make validate` or the runtime suite fails before any ticket changes code.
 - `make rubric` cannot rebuild `plugin/runtime/rubric.pyz`, or `make rubric-check` reports it stale after a rebuild.
 - `jsonschema` cannot be installed through `uv`, so no schema test can run.
-- `gh auth status` fails, so the GitHub reader tests (#591 onward) cannot run.
-A tiki or Backlog.md install failure blocks #598 only, as its step 6 says. `claude` missing or the deny control not writing blocks #593's AC17 stand-in only.
+- `gh auth status` fails, so the GitHub reader tests cannot run.
 Anything else: take the smallest reversible option and list it in the final report.
 </stops>
 <sources_of_truth>
@@ -41,6 +40,10 @@ Do not re-ask. Owner decisions of 2026-12-18 (discovery) and 2026-12-19 (overvie
 - `tickets.v1` carries `group` and lists closed groups; ids sort in natural order; prompts come from fixed templates only; github-projects shares the GitHub reader; a hand-written validator runs at runtime, held to the schema by a test.
 - `spec:triage` closes a landed ticket only on the owner's OK, with #592's stricter landed check; reopening stays with `spec:complete`.
 - #595 goes last.
+- Follow-up fix round (owner, 2026-12-19): `rubric tickets` reads every tracker key (`tracker`, `github.repo`, `jira.*`, `linear.*`, `text.*`) as committed at HEAD, as `rubric.*` and `goal.*` already are; `settings.get` stays as it is for other callers.
+- `rubric next` reads `specsRoot` and whether the current state exists as committed at HEAD; `spec-status` keeps reading the working tree.
+- The spec was moved back to `todo/` for this round; `spec:complete` moves it again. The Jira and Linear live check (AC37) stays the owner's hand run.
+- Review rulings already made: the `#593` red control `test_a_tickets_dir_a_rule_cannot_hold_is_refused` is left out; `changed-line-coverage` not measured for `site/scripts/sync-content.mjs` is an owner override (follow-up #609); R1, R2 and rv-3 are accepted. Pass the same `--test` flags as the last review run, without that control.
 </decisions_already_made>
 <per_ticket_loop>
 Each ticket, in order:
@@ -52,6 +55,6 @@ Each ticket, in order:
 After a compaction or resume, re-read this file and rebuild state from the Completion Status table and `git log`, never from memory. Delegate broad searches. Keep only evidence lines from long output.
 </context_hygiene>
 <final_report>
-Start with the plan's Completion Status table, as it stands. Then blocked tickets and their reasons, the open questions, and the review result with its failed and not measured records. Then a table: ticket, commit, RED, GREEN, checks and exit codes. Then deviations, each `Changed during the run` row added to assumptions.md (ID, what the code showed, what you did), new issues added to Proposed tracker changes, what the owner must check by hand (AC37: `rubric tickets --json` against a real Jira and Linear project once credentials exist; AC17's `bash scripts/check-deny-rules.sh` output; the launcher guide page on the built site), and "Ready for the owner: run spec:review to accept or refine."
+Start with the plan's Completion Status table, as it stands. Then blocked tickets and their reasons, the open questions, and the review result with its failed and not measured records. Then a table: ticket, commit, RED, GREEN, checks and exit codes. Then deviations, each `Changed during the run` row added to assumptions.md (ID, what the code showed, what you did), new issues added to Proposed tracker changes, what the owner must check by hand (AC37: `rubric tickets --json` against a real Jira and Linear project once credentials exist), and "Recheck ready: run spec:review to accept or refine."
 </final_report>
 Reminder: one commit per ticket on spec/launcher-interface, no push, PR or tracker writes, stop before spec:review triage.

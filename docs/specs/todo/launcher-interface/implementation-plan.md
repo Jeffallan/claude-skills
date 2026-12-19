@@ -37,6 +37,9 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 | launcher-interface-rv-3 | Blocked | - | question: gitleaks flags the fake LINEAR_API_KEY sentinel in runtime/tests/test_rubric_tickets_linear.py and its red/ copy; the check honours only the base's suppressions and scans every commit since it, so only a history rewrite (forbidden) or an owner change on main clears it |
 | launcher-interface-rv-4 | Done | 2026-12-19 | RED (stand-in) `diff-cover coverage.xml --compare-branch=f6524807 --fail-under=80`: below 80; GREEN 92% exit 0; Jira and Linear replies stay uncovered (no stubs) |
 | launcher-interface-rv-5 | Done | 2026-12-19 | RED (stand-in) `rubric check` overall-coverage: 93.5% base, 92.3% head; GREEN passed, 93.5% at head; none |
+| launcher-interface-rv-6 | Pending | - | - |
+| launcher-interface-rv-7 | Pending | - | - |
+| launcher-interface-rv-8 | Pending | - | - |
 
 `ticket:complete` updates a row and commits it with the ticket, so the table holds no SHAs; `git log --grep "Ticket: <ID>"` finds the commit. Notes are one line, in the form `ticket:complete` gives for the ticket's `Type:`: for a `test` ticket, the RED and GREEN commands with their exit codes, the RED count with its controls (RED tests that passed) named, and any deviation in ten words or fewer. `rubric block` writes Blocked rows and commits each one on its own.
 
@@ -60,6 +63,9 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 | 12 | launcher-interface-rv-3 | Clear the gitleaks finding on the Linear sentinel key | Low | None |
 | 13 | launcher-interface-rv-4 | Raise changed-line coverage to 80% | Medium | launcher-interface-rv-1 |
 | 14 | launcher-interface-rv-5 | Bring overall coverage back to the base's | Medium | launcher-interface-rv-4 |
+| 15 | launcher-interface-rv-6 | `rubric tickets` reads the tracker keys as committed at HEAD | Medium | None |
+| 16 | launcher-interface-rv-7 | `rubric next` reads specsRoot and the current state as committed at HEAD | Medium | None |
+| 17 | launcher-interface-rv-8 | Authorization matrix rows for OP-051 and OP-052 | Low | launcher-interface-rv-6, launcher-interface-rv-7 |
 
 ---
 
@@ -447,16 +453,96 @@ The gating `overall-coverage` record failed: 93.5% at the base, 92.3% at head. r
 
 ---
 
+### launcher-interface-rv-6: `rubric tickets` reads the tracker keys as committed at HEAD
+
+**Skill:** fullstack-dev-skills:python-pro, fullstack-dev-skills:test-master
+**Docs:** docs/LAUNCHER_INTERFACE.md, docs/operations/configuration.md, docs/security/security.md
+**Depends on:** none
+**Type:** test
+**Files:** runtime/rubric/tracker.py, runtime/tests/test_rubric_tickets_config_at_head.py, plugin/runtime/rubric.pyz
+**Allow:** none
+**Allow break:** none
+
+Follow-up 4 of the Proposed tracker changes, owner decision 2026-12-19: read the tracker keys at HEAD. Today `rubric tickets` reads `tracker`, `github.repo`, `jira.*`, `linear.*` and `text.*` from the working tree, so an uncommitted edit (a goal session can make one) can point `jira.site` at another host, and the owner's next run sends `JIRA_EMAIL` and `JIRA_API_TOKEN` there.
+
+1. Every `settings.get` call in `runtime/rubric/tracker.py` passes `"HEAD"` as the sha (`github_repo`, `_required`, `linear`, `text`, `read`). `settings.get` itself is unchanged, so other callers keep their reads.
+2. A repo with no commit, or with the config only in the working tree, behaves as a missing config (exit 2 naming the key), the same as a missing key today.
+3. `make rubric`.
+
+**RED:** write `runtime/tests/test_rubric_tickets_config_at_head.py`; `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_tickets_config_at_head.py -q -p no:cacheprovider`. It fails before the change.
+**RED files:** runtime/tests/test_rubric_tickets_config_at_head.py
+
+**Acceptance criteria:**
+- [ ] With `jira.site` committed as `https://127.0.0.1:9` and changed in the working tree to another host, `rubric tickets --json` (both Jira variables set) exits 1 naming the committed origin, and its error never names the working-tree host
+- [ ] With `tracker` committed as `jira` and changed in the working tree to `linear` (no Linear key set), the command still reads Jira: its exit-2 message names the Jira variables, not `LINEAR_API_KEY`
+- [ ] With the config only in the working tree (never committed), `rubric tickets --json` exits 2 naming the missing key
+- [ ] The existing `test_rubric_tickets_*` tests still pass
+
+---
+
+### launcher-interface-rv-7: `rubric next` reads specsRoot and the current state as committed at HEAD
+
+**Skill:** fullstack-dev-skills:python-pro, fullstack-dev-skills:test-master
+**Docs:** docs/LAUNCHER_INTERFACE.md, docs/architecture/api-reference.md
+**Depends on:** none
+**Type:** test
+**Files:** runtime/rubric/actions.py, runtime/rubric/specstatus.py, runtime/tests/test_rubric_next_at_head.py, plugin/runtime/rubric.pyz
+**Allow:** none
+**Allow break:** none
+
+Follow-up 3 of the Proposed tracker changes, owner decision 2026-12-19: read them at HEAD. `rubric next` reads `specsRoot` (`runtime/rubric/actions.py`, and `runtime/rubric/specstatus.py::collect`) and the current-state files (`runtime/rubric/currentstate.py::check`) from the working tree, so two runs with the same `inputs` can differ.
+
+1. `actions.py` reads `specsRoot` with sha `"HEAD"`. `specstatus.collect` takes an optional `sha` for its `specsRoot` read, default `None`, so `spec-status` and every other caller keep reading the working tree; `actions.build` passes `"HEAD"`.
+2. The `intake` action depends on whether `<docs root>/current-state.json` exists at HEAD (docs root read at HEAD), not on `currentstate.check` of the working tree.
+3. `github.repo` for the `repo` field follows rv-6's HEAD read.
+4. Remove the paragraph in `docs/LAUNCHER_INTERFACE.md` that says `next` reads files from the working tree, or narrow it to what is still true.
+5. `make rubric`.
+
+**RED:** write `runtime/tests/test_rubric_next_at_head.py`; `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_next_at_head.py -q -p no:cacheprovider`. It fails before the change.
+**RED files:** runtime/tests/test_rubric_next_at_head.py
+
+**Acceptance criteria:**
+- [ ] An uncommitted change to `specsRoot` leaves `rubric next --json` byte-identical to the run before it
+- [ ] Deleting the committed `current-state.json` from the working tree only (not committed) adds no `intake` action; committing the deletion does
+- [ ] `rubric spec-status` still reads `specsRoot` from the working tree (the existing spec-status tests pass)
+- [ ] The existing `test_rubric_next*` tests still pass
+
+---
+
+### launcher-interface-rv-8: Authorization matrix rows for OP-051 and OP-052
+
+**Skill:** fullstack-dev-skills:code-documenter
+**Docs:** docs/security/authorization.md
+**Depends on:** launcher-interface-rv-6, launcher-interface-rv-7
+**Type:** stand-in
+**Files:** docs/security/authorization.md
+**Allow:** none
+**Allow break:** none
+
+Follow-up 1 of the Proposed tracker changes. `docs/security/authorization.md` lists no row for OP-051 `rubric tickets` or OP-052 `rubric next`, which `docs/architecture/api-reference.md` and the system description name.
+
+1. Add an OP-051 and an OP-052 row to the matrix in the form of the other rows: each column's verdict with its test citation (`[t]`) or reason (`[n: ...]`), what it writes (none for both), and its source of truth. Cite the rv-6 and rv-7 tests for the HEAD reads.
+2. Update the inventory count and the source-of-truth lines the doc keeps, and add an `## Accuracy audit` entry for this partial pass. Do not move the doc's `verified:` line.
+
+**RED:** stand-in: `grep -c '^| OP-05[12] ' docs/security/authorization.md` prints 0 before.
+**RED files:** none
+
+**Acceptance criteria:**
+- [ ] `grep -c '^| OP-05[12] ' docs/security/authorization.md` prints 2
+- [ ] `python3 plugin/runtime/rubric.pyz docs-check` reports nothing for `docs/security/authorization.md`
+
+---
+
 ## Proposed tracker changes
 
 Changes `spec:create` may not make on its own (create, split, close, transition, membership, labels), new issues a goal run found, and debt follow-ups. Nothing here is written to the tracker until the owner approves it, usually at `spec:complete`.
 
 | # | Change | Plain example | Files | Duplicate check |
 |---|--------|---------------|-------|-----------------|
-| 1 | New issue: `docs/security/authorization.md`'s access matrix has no rows for OP-051 `rubric tickets` and OP-052 `rubric next` | The matrix covers 22 operations; after #595 the inventory has 24 | docs/security/authorization.md | Rerun intake:document-authorization in `spec:current`; no open issue names it |
+| 1 | Planned as launcher-interface-rv-8 (owner, 2026-12-19). Was: new issue: `docs/security/authorization.md`'s access matrix has no rows for OP-051 `rubric tickets` and OP-052 `rubric next` | The matrix covers 22 operations; after #595 the inventory has 24 | docs/security/authorization.md | Rerun intake:document-authorization in `spec:current`; no open issue names it |
 | 2 | New issue: Jira and Linear readers have never run against a live service (AC37) | A field-name or paging error in `tracker.py` would reach users | runtime/rubric/tracker.py | Owner's hand run once credentials exist |
-| 3 | New issue: `specstatus.collect` reads working-tree files for `specsRoot` and current state, so `next`'s `inputs` do not cover every byte that shapes its output | An uncommitted `specsRoot` edit changes `next` with the same `inputs` | runtime/rubric/actions.py, runtime/rubric/specstatus.py | Documented in the guide; no open issue |
-| 4 | New issue: `rubric tickets` reads `jira.site` from the working-tree config, so an uncommitted edit (a goal session can make one) sends the Jira credential to any https host | A goal run sets `jira.site` to `https://attacker.example`; the owner's next `rubric tickets --json` sends `JIRA_EMAIL` and `JIRA_API_TOKEN` there | runtime/rubric/tracker.py, runtime/rubric/settings.py | Found in #597's security re-intake; no open issue names it |
+| 3 | Planned as launcher-interface-rv-7 (owner, 2026-12-19). Was: new issue: `specstatus.collect` reads working-tree files for `specsRoot` and current state, so `next`'s `inputs` do not cover every byte that shapes its output | An uncommitted `specsRoot` edit changes `next` with the same `inputs` | runtime/rubric/actions.py, runtime/rubric/specstatus.py | Documented in the guide; no open issue |
+| 4 | Planned as launcher-interface-rv-6 (owner, 2026-12-19). Was: new issue: `rubric tickets` reads `jira.site` from the working-tree config, so an uncommitted edit (a goal session can make one) sends the Jira credential to any https host | A goal run sets `jira.site` to `https://attacker.example`; the owner's next `rubric tickets --json` sends `JIRA_EMAIL` and `JIRA_API_TOKEN` there | runtime/rubric/tracker.py, runtime/rubric/settings.py | Found in #597's security re-intake; no open issue names it |
 
 ---
 
