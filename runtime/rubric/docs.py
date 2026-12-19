@@ -187,7 +187,7 @@ def _code_reasons(
     by the citations, so broad globs don't flag a doc on every ticket); None matches every changed file (drift).
     """
     reasons, notes = [], []
-    for path, symbol in citations(text):
+    for path, symbol in dict.fromkeys(citations(text)):  # a symbol cited twice is one reason
         if path in changed and (not exists(path) or match(symbol).search(lines_of(path))):
             reasons.append(f"cites {path}::{symbol}")
     for glob in sources(text):

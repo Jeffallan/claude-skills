@@ -134,6 +134,17 @@ def test_no_drift_right_after_the_audit(git_repo, capsys):
     assert "architecture/api.md" not in drift(git_repo)
 
 
+def test_a_symbol_cited_twice_is_one_drift_reason(git_repo, capsys):
+    sha = drift_repo(git_repo)
+    git_repo.write("docs/architecture/api.md", FULL.format(sha=sha[:7]) + "\nAgain: `src/app.py::add`.\n")
+    git_repo.commit("docs: cite add twice\n\nIntake: intake:document-api")
+    git_repo.write("src/app.py", "def add(a, b):\n    return b + a\n\n\ndef mul(a, b):\n    return a * b\n")
+    git_repo.commit("fix: swap")
+    assert [r["reasons"] for r in docs.drift(git_repo.root) if r["doc"] == "architecture/api.md"] == [
+        ["cites src/app.py::add"]
+    ]
+
+
 def test_a_cited_symbol_changed_outside_the_doc_is_drift(git_repo, capsys):
     drift_repo(git_repo)
     git_repo.write("src/app.py", "def add(a, b):\n    return b + a\n\n\ndef mul(a, b):\n    return a * b\n")
