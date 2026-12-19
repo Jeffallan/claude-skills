@@ -103,12 +103,9 @@ def _plan(cwd: Path, ref: str, root: str, spec: str) -> tuple[str | None, str | 
     return folder, specstatus._show(cwd, ref, f"{folder}/implementation-plan.md") if folder else None
 
 
-def _tracker_actions(
-    cwd: Path, snap: dict[str, Any], rows: list[dict[str, Any]], main: str, present: set[str], warns: list[str]
-) -> list[dict[str, Any]]:
-    """`<group>:create` for each open group with no plan yet, and one `triage` action listing the open tickets that
-    belong to no active spec. Titles never reach an action."""
-    root = settings.get(cwd, "specsRoot")
+def _plan_ids(cwd: Path, rows: list[dict[str, Any]], main: str, root: str) -> tuple[set[str], set[str], set[str]]:
+    """(completed spec names, ticket ids in completed plans, ticket ids in active plans): a spec is completed when its
+    folder on its ref sits under `completed/`."""
     completed: set[str] = set()
     completed_ids: set[str] = set()
     active_ids: set[str] = set()
@@ -120,8 +117,15 @@ def _tracker_actions(
             completed_ids |= ids
         else:
             active_ids |= ids
+    return completed, completed_ids, active_ids
+
+
+def _create_actions(
+    cwd: Path, groups: list[dict[str, Any]], main: str, root: str, present: set[str], warns: list[str]
+) -> list[dict[str, Any]]:
+    """`<group>:create` for each open, kebab-case group with no plan on its branch or the default branch."""
     out = []
-    for group in snap["groups"]:
+    for group in groups:
         name = group["name"]
         if group["state"] != "open":
             continue
@@ -136,17 +140,71 @@ def _tracker_actions(
         prompt = COMMAND.format(command=f"spec:create {name}")
         out.append(_action("create", name, branch if has_branch else None, [], prompt))
         present.add(f"{name}:create")
+    return out
+
+
+def _triage_tickets(
+    tickets: list[dict[str, Any]], completed: set[str], completed_ids: set[str], active_ids: set[str]
+) -> list[dict[str, str]]:
+    """Each open ticket of a completed spec, and each ungrouped ticket in no active plan, with its reason."""
     listed = []
-    for ticket in snap["tickets"]:
+    for ticket in tickets:
         if ticket["id"] in completed_ids or {ticket["spec"], ticket["group"]} & completed:
             listed.append({"id": ticket["id"], "reason": "open-in-completed-spec"})
         elif ticket["id"] not in active_ids and ticket["group"] is None:
             listed.append({"id": ticket["id"], "reason": "ungrouped"})
-    if listed:
+    return sorted(listed, key=lambda t: tracker.natural_key(t["id"]))
+
+
+def _tracker_actions(
+    cwd: Path, snap: dict[str, Any], rows: list[dict[str, Any]], main: str, present: set[str], warns: list[str]
+) -> list[dict[str, Any]]:
+    """`<group>:create` for each open group with no plan yet, and one `triage` action listing the open tickets that
+    belong to no active spec. Titles never reach an action."""
+    root = settings.get(cwd, "specsRoot")
+    completed, completed_ids, active_ids = _plan_ids(cwd, rows, main, root)
+    out = _create_actions(cwd, snap["groups"], main, root, present, warns)
+    if listed := _triage_tickets(snap["tickets"], completed, completed_ids, active_ids):
         triage = _action("triage", None, None, [], COMMAND.format(command="spec:triage"))
-        triage["tickets"] = sorted(listed, key=lambda t: tracker.natural_key(t["id"]))
+        triage["tickets"] = listed
         out.append(triage)
     return out
+
+
+def _kept(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows `next` acts on: on a spec branch or the default branch, with a kebab-case name."""
+    return [r for r in rows if not r["state"].startswith("Unbranched") and SPEC_NAME.fullmatch(r["spec"])]
+
+
+def _spec_actions(
+    cwd: Path, rows: list[dict[str, Any]], main: str, refs: dict[str, str | None], warns: list[str]
+) -> list[dict[str, Any]]:
+    """The actions each spec's state gives; `claude_args` is built once, for the first goal action."""
+    goal_args: list[str] | None = None
+    actions: list[dict[str, Any]] = []
+    for row in rows:
+        if not row["state"].startswith("Unbranched") and not SPEC_NAME.fullmatch(row["spec"]):
+            warns.append(f"spec name {row['spec']!r} is not kebab-case: no action")
+    for row in _kept(rows):
+        spec, state, branch = row["spec"], row["state"], row["branch"]
+        if branch:
+            refs[branch] = _sha(cwd, branch)
+        for step in STEP_OF.get(state, ()):
+            if step != "goal":
+                actions.append(_action(step, spec, branch, [], COMMAND.format(command=f"spec:{step} {spec}")))
+                continue
+            if goal_args is None:  # once per run
+                goal_args = batches.claude_args(cwd, sha="HEAD", warnings=warns)
+            actions += _goal_actions(cwd, spec, branch, branch or main, goal_args, warns)
+    return actions
+
+
+def _version(warns: list[str]) -> str | None:
+    try:
+        return gitutil.plugin_version()
+    except BadInput as exc:
+        warns.append(str(exc))
+        return None
 
 
 def build(cwd: Path, tickets: Path | None = None) -> dict[str, Any]:
@@ -156,37 +214,15 @@ def build(cwd: Path, tickets: Path | None = None) -> dict[str, Any]:
     main = specstatus.default_branch(cwd)
     refs = {"HEAD": _sha(cwd, "HEAD"), main: _sha(cwd, main)}
     rows = specstatus.collect(cwd, include_completed=True, pr_lookup=lambda _branch: None, review_result=True)
-    goal_args: list[str] | None = None
     actions: list[dict[str, Any]] = []
     if currentstate.check(cwd).split(maxsplit=1)[0] == "missing":
         actions.append(_action("intake", None, None, [], COMMAND.format(command="intake")))
-    for row in rows:
-        spec, state, branch = row["spec"], row["state"], row["branch"]
-        if state.startswith("Unbranched"):
-            continue
-        if not SPEC_NAME.fullmatch(spec):
-            warns.append(f"spec name {spec!r} is not kebab-case: no action")
-            continue
-        if branch:
-            refs[branch] = _sha(cwd, branch)
-        for step in STEP_OF.get(state, ()):
-            if step == "goal":
-                if goal_args is None:  # once per run
-                    goal_args = batches.claude_args(cwd, sha="HEAD", warnings=warns)
-                actions += _goal_actions(cwd, spec, branch, branch or main, goal_args, warns)
-            else:
-                prompt = COMMAND.format(command=f"spec:{step} {spec}")
-                actions.append(_action(step, spec, branch, [], prompt))
+    actions += _spec_actions(cwd, rows, main, refs, warns)
     if snap is not None:
-        kept = [r for r in rows if not r["state"].startswith("Unbranched") and SPEC_NAME.fullmatch(r["spec"])]
-        actions += _tracker_actions(cwd, snap, kept, main, {a["id"] for a in actions}, warns)
+        actions += _tracker_actions(cwd, snap, _kept(rows), main, {a["id"] for a in actions}, warns)
     # repo-level actions first, then by spec name, then step order
     actions.sort(key=lambda a: (a["spec"] is not None, a["spec"] or "", STEPS.index(a["step"])))
-    version: str | None = None
-    try:
-        version = gitutil.plugin_version()
-    except BadInput as exc:
-        warns.append(str(exc))
+    version = _version(warns)
     return {
         "schema": 1,
         "rubric_version": version,

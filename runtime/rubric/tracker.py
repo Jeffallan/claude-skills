@@ -215,41 +215,58 @@ def _tiki(cwd: Path, folder: str) -> tuple[list[dict[str, Any]], list[dict[str, 
     return tickets, groups
 
 
+def _spec_labels(task: dict[str, Any]) -> list[str]:
+    """The names of a Backlog.md task's `spec:<name>` labels, sorted."""
+    return sorted(label.removeprefix("spec:") for label in task.get("labels") or [] if label.startswith("spec:"))
+
+
+def _backlog_ticket(cwd: Path, top: Path, task: dict[str, Any], group: str | None) -> dict[str, Any]:
+    """One open task as a ticket: its description and notes from `backlog task view`, its date from git."""
+    view = _json(_cli(top, ["backlog", "task", "view", task["id"], "--json"]), "backlog task view")["task"]
+    body = (view.get("description") or "") + "\n" + (view.get("implementationNotes") or "")
+    return {
+        "id": task["id"],
+        "title": task["title"],
+        "spec": spec_of(body, group),
+        "group": group,
+        "updated": _committed(cwd, view["path"]),
+    }
+
+
 def _backlog(cwd: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Backlog.md: a task that is another task's parent is a group; a ticket's group is its parent's title, else a
     `spec:<name>` label. Open means a status other than `Done`."""
     top = gitutil.top(cwd)
     tasks = _json(_cli(top, ["backlog", "task", "list", "--json"]), "backlog task list")["tasks"]
-    parents = {t["parentTaskId"] for t in tasks if t.get("parentTaskId")}
+    is_group = _backlog_group_ids(tasks)
     by_id = {t["id"]: t for t in tasks}
-    labelled = {
-        label.removeprefix("spec:") for t in tasks for label in t.get("labels") or [] if label.startswith("spec:")
-    }
-    is_group = {t["id"] for t in tasks if t["id"] in parents or t["title"] in labelled}
     groups = [
         {"id": t["id"], "name": t["title"], "state": "closed" if t["status"] == "Done" else "open"}
         for t in tasks
         if t["id"] in is_group
     ]
-    tickets = []
-    for task in tasks:
-        if task["id"] in is_group or task["status"] == "Done":
-            continue
-        parent = by_id.get(task.get("parentTaskId") or "")
-        labels = sorted(label.removeprefix("spec:") for label in task.get("labels") or [] if label.startswith("spec:"))
-        group = parent["title"] if parent and parent["id"] in is_group else (labels[-1] if labels else None)
-        view = _json(_cli(top, ["backlog", "task", "view", task["id"], "--json"]), "backlog task view")["task"]
-        text = (view.get("description") or "") + "\n" + (view.get("implementationNotes") or "")
-        tickets.append(
-            {
-                "id": task["id"],
-                "title": task["title"],
-                "spec": spec_of(text, group),
-                "group": group,
-                "updated": _committed(cwd, view["path"]),
-            }
-        )
+    tickets = [
+        _backlog_ticket(cwd, top, task, _backlog_group(task, by_id, is_group))
+        for task in tasks
+        if task["id"] not in is_group and task["status"] != "Done"
+    ]
     return tickets, groups
+
+
+def _backlog_group_ids(tasks: list[dict[str, Any]]) -> set[str]:
+    """Tasks that are another task's parent, or whose title a `spec:<name>` label names."""
+    parents = {t["parentTaskId"] for t in tasks if t.get("parentTaskId")}
+    labelled = {name for t in tasks for name in _spec_labels(t)}
+    return {t["id"] for t in tasks if t["id"] in parents or t["title"] in labelled}
+
+
+def _backlog_group(task: dict[str, Any], by_id: dict[str, dict[str, Any]], is_group: set[str]) -> str | None:
+    """A task's group: its parent's title when the parent is a group, else its last `spec:<name>` label."""
+    parent = by_id.get(task.get("parentTaskId") or "")
+    if parent and parent["id"] in is_group:
+        return parent["title"]
+    labels = _spec_labels(task)
+    return labels[-1] if labels else None
 
 
 MAX_BODY = 10 * 1024 * 1024
@@ -449,6 +466,21 @@ LINEAR_PROJECTS = (
 )
 
 
+def _linear_connection(reply: Any, path: tuple[str, ...]) -> dict[str, Any]:
+    """The connection object at `path` in a Linear reply; an `errors` reply or a non-object is a `GuardError`."""
+    if not isinstance(reply, dict):
+        raise GuardError("Linear reply from /graphql is not an object")
+    if errors := reply.get("errors"):
+        first = errors[0].get("message") if isinstance(errors, list) and isinstance(errors[0], dict) else errors
+        raise GuardError(f"Linear refused the query: {str(first)[:200]}")
+    found: Any = reply.get("data") or {}
+    for step in path:
+        if isinstance(found, list):  # the one team the key filter matched, or none
+            found = found[0] if found and isinstance(found[0], dict) else {}
+        found = found.get(step) or {} if isinstance(found, dict) else {}
+    return found if isinstance(found, dict) else {}
+
+
 def _linear(key: str, query: str, variables: dict[str, Any], path: tuple[str, ...]) -> list[dict[str, Any]]:
     """Every node a paged Linear query returns at `path`, paged on endCursor."""
     nodes: list[dict[str, Any]] = []
@@ -461,16 +493,7 @@ def _linear(key: str, query: str, variables: dict[str, Any], path: tuple[str, ..
             {"Authorization": key},
             "Linear",
         )
-        if not isinstance(reply, dict):
-            raise GuardError("Linear reply from /graphql is not an object")
-        if errors := reply.get("errors"):
-            first = errors[0].get("message") if isinstance(errors, list) and isinstance(errors[0], dict) else errors
-            raise GuardError(f"Linear refused the query: {str(first)[:200]}")
-        found: Any = reply.get("data") or {}
-        for step in path:
-            if isinstance(found, list):  # the one team the key filter matched, or none
-                found = found[0] if found and isinstance(found[0], dict) else {}
-            found = found.get(step) or {} if isinstance(found, dict) else {}
+        found = _linear_connection(reply, path)
         nodes += found.get("nodes") or []
         page = found.get("pageInfo") or {}
         if not page.get("hasNextPage"):
