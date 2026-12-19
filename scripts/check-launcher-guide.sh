@@ -8,12 +8,10 @@
 
 set -uo pipefail
 
-PASS=0
-FAIL=0
-pass() { PASS=$((PASS + 1)); echo "  PASS: $1"; }
-fail() { FAIL=$((FAIL + 1)); echo "  FAIL: $1"; }
-
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+passed=0 failed=0
+pass() { echo "  PASS: $1"; passed=$((passed + 1)); }
+fail() { echo "  FAIL: $1"; failed=$((failed + 1)); }
 GUIDE="$REPO_ROOT/docs/LAUNCHER_INTERFACE.md"
 SCHEMAS="$REPO_ROOT/plugin/runtime/schemas"
 RUBRIC_PYZ="$REPO_ROOT/plugin/runtime/rubric.pyz"
@@ -118,5 +116,5 @@ while IFS= read -r line; do
 done <<<"$lines"
 
 echo ""
-echo "Results: $PASS passed, $FAIL failed"
-[ "$FAIL" -eq 0 ]
+echo "Results: $passed passed, $failed failed"
+[ "$failed" -eq 0 ]
