@@ -31,7 +31,7 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 | #598 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_tickets_text.py -q -p no:cacheprovider` exit 1 (2 of 2 failed; controls: none); GREEN same command exit 0; none |
 | #596 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest python -m pytest tests/test_rubric_tickets_jira.py -q -p no:cacheprovider` exit 1 (5 of 5 failed; controls: none); GREEN same command exit 0; repoScope {} accepted as no filter (R2) |
 | #597 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest python -m pytest tests/test_rubric_tickets_linear.py -q -p no:cacheprovider` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; Linear team filter unverified without an account |
-| #595 | Pending | - | - |
+| #595 | Done | 2026-12-19 | RED (stand-in) `bash scripts/check-launcher-guide.sh`: no such file (127), `docs-drift` listed api-reference; GREEN 18 passed exit 0, no api-reference drift, site build exit 0; site needed `npm ci` |
 
 `ticket:complete` updates a row and commits it with the ticket, so the table holds no SHAs; `git log --grep "Ticket: <ID>"` finds the commit. Notes are one line, in the form `ticket:complete` gives for the ticket's `Type:`: for a `test` ticket, the RED and GREEN commands with their exit codes, the RED count with its controls (RED tests that passed) named, and any deviation in ten words or fewer. `rubric block` writes Blocked rows and commits each one on its own.
 
