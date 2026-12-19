@@ -481,11 +481,25 @@ def _linear_connection(reply: Any, path: tuple[str, ...]) -> dict[str, Any]:
     return found if isinstance(found, dict) else {}
 
 
-def _linear(key: str, query: str, variables: dict[str, Any], path: tuple[str, ...]) -> list[dict[str, Any]]:
-    """Every node a paged Linear query returns at `path`, paged on endCursor."""
+def require_linear_team(reply: Any, team: str) -> None:
+    """Refuse a projects reply whose team filter matched no team, so a mistyped `linear.team` exits 2 and never reads
+    as a team with no work. Error and non-object replies are left to `_linear_connection`."""
+    nodes = ((reply.get("data") or {}).get("teams") or {}).get("nodes") if isinstance(reply, dict) else None
+    if nodes == []:
+        raise BadInput(f"linear.team {team[:64]!r} matches no Linear team")
+
+
+def _linear(
+    key: str,
+    query: str,
+    variables: dict[str, Any],
+    path: tuple[str, ...],
+    first: Callable[[Any], None] | None = None,
+) -> list[dict[str, Any]]:
+    """Every node a paged Linear query returns at `path`, paged on endCursor; `first` checks the first page's reply."""
     nodes: list[dict[str, Any]] = []
     after = None
-    for _ in range(MAX_PAGES):
+    for page_no in range(MAX_PAGES):
         reply = _post_json(
             LINEAR_ORIGIN,
             "/graphql",
@@ -494,6 +508,8 @@ def _linear(key: str, query: str, variables: dict[str, Any], path: tuple[str, ..
             "Linear",
         )
         found = _linear_connection(reply, path)
+        if first and not page_no:
+            first(reply)
         nodes += found.get("nodes") or []
         page = found.get("pageInfo") or {}
         if not page.get("hasNextPage"):
@@ -509,7 +525,13 @@ def linear(cwd: Path, tracker: str) -> dict[str, Any]:
         raise BadInput("linear.team must be a team key such as ENG")
     scope = _scope(settings.get(cwd, "linear.repoScope", "HEAD") or {}, "linear.repoScope", ("label",))
     (key,) = _env("LINEAR_API_KEY")
-    projects = _linear(key, LINEAR_PROJECTS, {"team": team}, ("teams", "nodes", "projects"))
+    projects = _linear(
+        key,
+        LINEAR_PROJECTS,
+        {"team": team},
+        ("teams", "nodes", "projects"),
+        first=lambda reply: require_linear_team(reply, team),
+    )
     groups = [
         {
             "id": p["id"],
