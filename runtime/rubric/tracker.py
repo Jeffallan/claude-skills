@@ -428,6 +428,92 @@ def jira(cwd: Path, tracker: str) -> dict[str, Any]:
     return snapshot(tracker, label, tickets, groups)
 
 
+LINEAR_ORIGIN = "https://api.linear.app"
+_LINEAR_PAGE = "pageInfo { hasNextPage endCursor }"
+_LINEAR_ISSUE = "nodes { identifier title description updatedAt project { name } }"
+_LINEAR_OPEN = 'team: { key: { eq: $team } }, state: { type: { nin: ["completed", "canceled", "duplicate"] } }'
+# constant queries: the team, label and cursor travel only as GraphQL variables
+LINEAR_ISSUES = (
+    "query($team: String!, $after: String) { issues(first: 100, after: $after, filter: { "
+    + _LINEAR_OPEN
+    + f" }}) {{ {_LINEAR_ISSUE} {_LINEAR_PAGE} }} }}"
+)
+LINEAR_LABELLED_ISSUES = (
+    "query($team: String!, $label: String!, $after: String) { issues(first: 100, after: $after, filter: { "
+    + _LINEAR_OPEN
+    + f", labels: {{ name: {{ eq: $label }} }} }}) {{ {_LINEAR_ISSUE} {_LINEAR_PAGE} }} }}"
+)
+LINEAR_PROJECTS = (
+    "query($team: String!, $after: String) { teams(filter: { key: { eq: $team } }) { nodes { "
+    f"projects(first: 100, after: $after) {{ nodes {{ id name status {{ type }} }} {_LINEAR_PAGE} }} }} }} }}"
+)
+
+
+def _linear(key: str, query: str, variables: dict[str, Any], path: tuple[str, ...]) -> list[dict[str, Any]]:
+    """Every node a paged Linear query returns at `path`, paged on endCursor."""
+    nodes: list[dict[str, Any]] = []
+    after = None
+    for _ in range(MAX_PAGES):
+        reply = _post_json(
+            LINEAR_ORIGIN,
+            "/graphql",
+            {"query": query, "variables": {**variables, "after": after}},
+            {"Authorization": key},
+            "Linear",
+        )
+        if not isinstance(reply, dict):
+            raise GuardError("Linear reply from /graphql is not an object")
+        if errors := reply.get("errors"):
+            first = errors[0].get("message") if isinstance(errors, list) and isinstance(errors[0], dict) else errors
+            raise GuardError(f"Linear refused the query: {str(first)[:200]}")
+        found: Any = reply.get("data") or {}
+        for step in path:
+            if isinstance(found, list):  # the one team the key filter matched, or none
+                found = found[0] if found and isinstance(found[0], dict) else {}
+            found = found.get(step) or {} if isinstance(found, dict) else {}
+        nodes += found.get("nodes") or []
+        page = found.get("pageInfo") or {}
+        if not page.get("hasNextPage"):
+            return nodes
+        after = page.get("endCursor")
+    raise GuardError(f"Linear returned more than {MAX_PAGES} pages; rubric tickets refuses a snapshot that large")
+
+
+def linear(cwd: Path, tracker: str) -> dict[str, Any]:
+    """Open issues of `linear.team`, with the repo's label when scoped; groups are the team's projects."""
+    (team,) = _required(cwd, "linear.team")
+    if not isinstance(team, str):
+        raise BadInput("linear.team must be a team key such as ENG")
+    scope = _scope(settings.get(cwd, "linear.repoScope") or {}, "linear.repoScope", ("label",))
+    (key,) = _env("LINEAR_API_KEY")
+    projects = _linear(key, LINEAR_PROJECTS, {"team": team}, ("teams", "nodes", "projects"))
+    groups = [
+        {
+            "id": p["id"],
+            "name": p["name"],
+            "state": "closed" if (p.get("status") or {}).get("type") in ("completed", "canceled") else "open",
+        }
+        for p in projects
+    ]
+    if scope:
+        issues = _linear(key, LINEAR_LABELLED_ISSUES, {"team": team, "label": scope[1]}, ("issues",))
+    else:
+        issues = _linear(key, LINEAR_ISSUES, {"team": team}, ("issues",))
+    tickets = []
+    for issue in issues:
+        group = (issue.get("project") or {}).get("name")
+        tickets.append(
+            {
+                "id": issue["identifier"],
+                "title": issue["title"],
+                "spec": spec_of(issue.get("description") or "", group),
+                "group": group,
+                "updated": utc(issue["updatedAt"]),
+            }
+        )
+    return snapshot(tracker, f"{team} label={scope[1]}" if scope else team, tickets, groups)
+
+
 TEXT_READERS = ("tiki", "backlog")
 
 
@@ -457,6 +543,7 @@ READERS: dict[str, Callable[[Path, str], dict[str, Any]]] = {
     "github-projects": github,
     "text": text,
     "jira": jira,
+    "linear": linear,
 }
 
 

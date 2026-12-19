@@ -30,7 +30,7 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 | #594 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_next_tickets.py -q -p no:cacheprovider` exit 1 (5 of 5 failed; controls: none); GREEN same command exit 0; completed spec means its folder sits under completed/ |
 | #598 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_tickets_text.py -q -p no:cacheprovider` exit 1 (2 of 2 failed; controls: none); GREEN same command exit 0; none |
 | #596 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest python -m pytest tests/test_rubric_tickets_jira.py -q -p no:cacheprovider` exit 1 (5 of 5 failed; controls: none); GREEN same command exit 0; repoScope {} accepted as no filter (R2) |
-| #597 | Pending | - | - |
+| #597 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest python -m pytest tests/test_rubric_tickets_linear.py -q -p no:cacheprovider` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; Linear team filter unverified without an account |
 | #595 | Pending | - | - |
 
 `ticket:complete` updates a row and commits it with the ticket, so the table holds no SHAs; `git log --grep "Ticket: <ID>"` finds the commit. Notes are one line, in the form `ticket:complete` gives for the ticket's `Type:`: for a `test` ticket, the RED and GREEN commands with their exit codes, the RED count with its controls (RED tests that passed) named, and any deviation in ten words or fewer. `rubric block` writes Blocked rows and commits each one on its own.
@@ -344,6 +344,7 @@ Changes `spec:create` may not make on its own (create, split, close, transition,
 | 1 | New issue: `docs/security/authorization.md`'s access matrix has no rows for OP-051 `rubric tickets` and OP-052 `rubric next` | The matrix covers 22 operations; after #595 the inventory has 24 | docs/security/authorization.md | Rerun intake:document-authorization in `spec:current`; no open issue names it |
 | 2 | New issue: Jira and Linear readers have never run against a live service (AC37) | A field-name or paging error in `tracker.py` would reach users | runtime/rubric/tracker.py | Owner's hand run once credentials exist |
 | 3 | New issue: `specstatus.collect` reads working-tree files for `specsRoot` and current state, so `next`'s `inputs` do not cover every byte that shapes its output | An uncommitted `specsRoot` edit changes `next` with the same `inputs` | runtime/rubric/actions.py, runtime/rubric/specstatus.py | Documented in the guide; no open issue |
+| 4 | New issue: `rubric tickets` reads `jira.site` from the working-tree config, so an uncommitted edit (a goal session can make one) sends the Jira credential to any https host | A goal run sets `jira.site` to `https://attacker.example`; the owner's next `rubric tickets --json` sends `JIRA_EMAIL` and `JIRA_API_TOKEN` there | runtime/rubric/tracker.py, runtime/rubric/settings.py | Found in #597's security re-intake; no open issue names it |
 
 ---
 
