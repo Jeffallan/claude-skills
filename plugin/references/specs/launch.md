@@ -42,7 +42,7 @@ Every launch carries these rules, each as its own `--disallowedTools` argument. 
 | `Bash(git rebase:*)`, `Bash(git reset:*)`, `Bash(git commit --amend:*)` | Rewriting history. A goal run never removes, squashes or amends a commit; a ticket found wrong after its commit stays committed and goes in the final report |
 | `ScheduleWakeup`, `CronCreate`, `RemoteTrigger` | Self-scheduling (these also back the `/loop` skill). A wakeup, cron job or remote trigger would start work after the run ends, with nobody watching it |
 | Each tool name in `goal.deny` | The tracker MCP server's write tools, listed per project in `.claude/workflow-config.json` |
-| `Edit(//<abs git-common-dir>/ticket-guard/**)`, and `Edit(//<abs repo top>/<text.ticketsDir>/**)` when `text.ticketsDir` is set | Edit-tool writes to the shared decision store and to the text tracker's ticket files, resolved for the repository the command runs in (a linked worktree gets the shared store, never its own `.git` file). `Edit(...)` covers every built-in file-editing tool. A shell redirect is not covered, as the hook these rules replace did not see shell writes either |
+| `Edit(./<text.ticketsDir>/**)` when `text.ticketsDir` is set | Edit-tool writes to the text tracker's ticket files. The rule is repo-relative: `./` resolves against the folder `claude` starts in, so the launch command starts with `cd "$(git rev-parse --show-toplevel)" &&`, and an outside caller starts `claude` from the checkout root. `rubric launch`, `rubric run-batches` and `rubric next` refuse a `text.ticketsDir` that is absolute, holds a `..` part or names the root itself. `Edit(...)` covers every built-in file-editing tool. A shell redirect is not covered, as the hook these rules replace did not see shell writes either. There is no rule for the decision store: no check reads it since v0.6.0, and `decide` and `decisions import` stay denied above |
 
 ## The allow rule
 
@@ -50,11 +50,11 @@ Every launch also carries one `--allowedTools` per `goal.allow` entry, which def
 
 ## The launch commands
 
-`spec:create` prints both by running `rubric launch <spec-name>` and `rubric launch <spec-name> --batch`, which build each command from the flags `rubric run-batches` passes, and the owner picks one per run. The example below shows the shape of that output; never fill it in by hand. When the project signs commits, launch from a shell where signing works (`ssh-add -l` lists the key): a new tmux window may not inherit `SSH_AUTH_SOCK`, and every commit in the run then fails or goes unsigned. `--allowedTools` and `--disallowedTools` each take a list of values, so without the `--` before the prompt they swallow it as one more rule and the session starts with no prompt. A launched session serves its run and nothing after it: start attended follow-up work in a fresh session without these flags.
+`spec:create` prints both by running `rubric launch <spec-name>` and `rubric launch <spec-name> --batch`, which build each command from the flags `rubric run-batches` passes, and the owner picks one per run. The example below shows the shape of that output; never fill it in by hand. When the project signs commits, launch from a shell where signing works (`ssh-add -l` lists the key): a new tmux window may not inherit `SSH_AUTH_SOCK`, and every commit in the run then fails or goes unsigned. `--allowedTools` and `--disallowedTools` each take a list of values, so without the `--` before the prompt they swallow it as one more rule and the session starts with no prompt. A launched session serves its run and nothing after it: start attended follow-up work in a fresh session without these flags. The command starts with `cd "$(git rev-parse --show-toplevel)" &&` because the ticketsDir rule is relative to the folder `claude` starts in; paste it whole.
 
 ```bash
 # Whole spec
-claude \
+cd "$(git rev-parse --show-toplevel)" && claude \
   --permission-mode <goal.permissionMode, default auto> \
   <goal.extraArgs, such as --plugin-dir> \
   --allowedTools Skill \
@@ -98,7 +98,7 @@ claude \
   --disallowedTools ScheduleWakeup --disallowedTools CronCreate \
   --disallowedTools RemoteTrigger \
   <one --disallowedTools per goal.deny entry> \
-  <--disallowedTools 'Edit(//<abs git-common-dir>/ticket-guard/**)', and 'Edit(//<abs repo top>/<text.ticketsDir>/**)' when text.ticketsDir is set> \
+  <--disallowedTools 'Edit(./<text.ticketsDir>/**)' when text.ticketsDir is set> \
   -- "/goal Every ticket in <specsRoot>/todo/<spec-name>/goal-prompt.md is Done or Blocked with its reason in the Completion Status table of the plan beside it, and your latest message shows that table, or your latest message starts with BLOCKED: and names a spec-wide stop from <stops> in that file. A Blocked ticket is a normal finish: it needs no BLOCKED: line. Nothing else decides the stop: test results, the report and review findings are reported for the owner, never judged here. Read that file first, and again after any compaction."
 
 # Next batch: the same flags, with -- and the next-batch kickoff line as the last arguments

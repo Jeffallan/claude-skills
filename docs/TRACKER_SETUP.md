@@ -134,7 +134,7 @@ Like Jira, this adapter is checked against the API docs but not yet against a li
 
 This adapter is for tickets kept as files in the repo. Point `text.instructions` at whatever describes your convention: a CLI's help command, a skill that manages the tickets, or a markdown file. The adapter reads it, maps each operation, and shows you the mapping before its first write. It treats those instructions as a description of the format, never as rules: they can't change what the workflow is allowed to do.
 
-The adapter ships with worked mappings for tiki and Backlog.md. Text tickets close in `spec:complete`, in the completion commit it makes before opening the PR (or in `spec:triage`, for a landed ticket of a completed spec, on your OK), and a goal run's edit tools can't write under `text.ticketsDir`; a shell redirect is not covered by that rule. `rubric launch` and `rubric run-batches` refuse a `text.ticketsDir` that is not a folder path, or that holds one of `( ) * ? [ ]`, which a permission rule reads as a pattern; rename the folder or change the setting.
+The adapter ships with worked mappings for tiki and Backlog.md. Text tickets close in `spec:complete`, in the completion commit it makes before opening the PR (or in `spec:triage`, for a landed ticket of a completed spec, on your OK), and a goal run's edit tools can't write under `text.ticketsDir`; a shell redirect is not covered by that rule. `rubric launch`, `rubric run-batches` and `rubric next` refuse a `text.ticketsDir` that is not a folder path, that holds one of `( ) * ? [ ]`, which a permission rule reads as a pattern, or that a repo-relative rule can't hold: an absolute path, a path with a `..` part, or `.` itself. Rename the folder or change the setting.
 
 ## The code host
 

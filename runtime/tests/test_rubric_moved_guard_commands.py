@@ -142,7 +142,9 @@ def _expect(capsys, args, code, out, err, rubric):
 
 
 def _launch_parts(out):
-    argv = shlex.split(out.replace("\\\n", " "))
+    from rubric.batches import CD_TOP
+
+    argv = shlex.split(out.removeprefix(CD_TOP).replace("\\\n", " "))
     deny = [argv[i + 1] for i, a in enumerate(argv) if a == "--disallowedTools"]
     allow = [argv[i + 1] for i, a in enumerate(argv) if a == "--allowedTools"]
     return argv, deny, allow
@@ -438,7 +440,7 @@ def _launched_deny_rules(git_repo, capsys) -> list[str]:
     assert code == 0
     argv = shlex.split(out.replace("\\\n", " "))
     printed = [argv[i + 1] for i, a in enumerate(argv) if a == "--disallowedTools"]
-    return sorted(r for r in printed if not r.startswith("Edit(//"))
+    return sorted(r for r in printed if not r.startswith("Edit("))
 
 
 def test_deny_set_blocks_every_rubric_decide_form(git_repo, capsys):

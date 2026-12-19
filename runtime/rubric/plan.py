@@ -297,9 +297,10 @@ def status_problems(text: str) -> list[str]:
     ]
 
 
-def order_rows(path: Path) -> list[dict[str, str]]:
-    """The Execution Order rows in row position, keyed by the header cells. `Ticket` is cell 1; the `#` cell is never read."""
-    lines = path.read_text(encoding="utf-8").splitlines()
+def order_rows(path: Path, text: str | None = None) -> list[dict[str, str]]:
+    """The Execution Order rows in row position, keyed by the header cells. `Ticket` is cell 1; the `#` cell is never read.
+    `text`, when given, is read instead of the file (the plan as committed on a ref)."""
+    lines = (path.read_text(encoding="utf-8") if text is None else text).splitlines()
     table = _table_lines(lines, "Execution Order")
     header = cells(lines[table[0]]) if table else []
     rows = []
@@ -311,8 +312,9 @@ def order_rows(path: Path) -> list[dict[str, str]]:
     return rows
 
 
-def execution_order(path: Path) -> list[str]:
-    return [row["Ticket"] for row in order_rows(path)] or list(status_rows(path))
+def execution_order(path: Path, text: str | None = None) -> list[str]:
+    rows = status_rows(path) if text is None else status_rows_text(text)
+    return [row["Ticket"] for row in order_rows(path, text)] or list(rows)
 
 
 def set_status(path: Path, ticket: str, status: str, notes: str, date: str = "-") -> None:

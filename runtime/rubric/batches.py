@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
+import posixpath
 import shlex
 import shutil
 import subprocess
@@ -12,7 +13,7 @@ from typing import Any
 
 from rubric import plan, settings
 from rubric.errors import GuardError
-from rubric.gitutil import git, top
+from rubric.gitutil import top
 
 # Writes-only deny set (answer 98), passed on every `claude -p` call. Provisional: the pilot
 # confirms each pattern. Tracker MCP write tools differ per tracker, so they come from goal.deny.
@@ -99,18 +100,20 @@ DENY = (
 SETTLED = plan.SETTLED
 
 
-def _strings(cwd: Path, key: str) -> list[str]:
+def _strings(cwd: Path, key: str, sha: str | None = None) -> list[str]:
     """A list-of-strings setting; a string would otherwise become one flag per character.
 
     An empty value of any type is an empty list, as v0.5.4 read `false`, `0`, `{}` and `""`; for goal.allow
     that drops the default rule.
     """
-    return settings.strings(cwd, key) if settings.get(cwd, key) else []
+    return settings.strings(cwd, key, sha) if settings.get(cwd, key, sha) else []
 
 
-def _batch_size(cwd: Path, flag: int | None) -> int:
+def _batch_size(cwd: Path, flag: int | None, sha: str | None = None) -> int:
     """`--batch-size`, else goal.batchSize; a size below 1 would slice a wrong or empty batch."""
-    name, size = ("--batch-size", flag) if flag is not None else ("goal.batchSize", settings.get(cwd, "goal.batchSize"))
+    name, size = (
+        ("--batch-size", flag) if flag is not None else ("goal.batchSize", settings.get(cwd, "goal.batchSize", sha))
+    )
     try:
         number = int(size)  # v0.5.4 read "2", 2.5 and true as numbers, so they still are
     except (TypeError, ValueError):
@@ -120,32 +123,47 @@ def _batch_size(cwd: Path, flag: int | None) -> int:
     return number
 
 
+CD_TOP = 'cd "$(git rev-parse --show-toplevel)" && '
 RULE_SPECIAL = set("()*?[]")  # read as a pattern in a permission rule, so a path holding one matches nothing
 
 
-def _edit_denies(cwd: Path) -> list[str]:
-    """Edit-tool rules for the shared decision store and the text tracker's ticket folder, which a goal run must not
-    write. `Edit(...)` covers every built-in file-editing tool; `//` starts an absolute path.
+def tickets_dir(cwd: Path, sha: str | None = None) -> str | None:
+    """`text.ticketsDir` as a normalized repo-relative folder, or None when unset. A value a repo-relative rule can't
+    hold is refused by name: not text, a pattern character, an absolute path, a `..` part, or the repo root itself."""
+    tickets = settings.get(cwd, "text.ticketsDir", sha)
+    if tickets is not None and not isinstance(tickets, str):
+        raise GuardError("text.ticketsDir must be a folder path")
+    if not tickets:
+        return None
+    if set(tickets) & RULE_SPECIAL:
+        raise GuardError(f"text.ticketsDir holds a character a permission rule reads as a pattern: {tickets}")
+    if PurePosixPath(tickets).is_absolute() or PureWindowsPath(tickets).is_absolute() or tickets.startswith("~"):
+        raise GuardError(f"text.ticketsDir must be a folder inside the repository, not an absolute path: {tickets}")
+    if ".." in PurePosixPath(tickets.replace("\\", "/")).parts:
+        raise GuardError(f"text.ticketsDir must be a folder inside the repository, with no `..` part: {tickets}")
+    folder = posixpath.normpath(tickets.replace("\\", "/"))
+    if folder == ".":
+        raise GuardError(f"text.ticketsDir must name a folder below the repository root, not the root: {tickets}")
+    return folder
+
+
+def _edit_denies(cwd: Path, sha: str | None = None) -> list[str]:
+    """The Edit-tool rule for the text tracker's ticket folder, which a goal run must not write. `Edit(...)` covers
+    every built-in file-editing tool; `./` resolves against the directory `claude` starts in, which `launch`'s `cd`
+    prefix makes the checkout root, so the rule names no machine path.
 
     shortcut: a shell redirect is not covered (the guard hook these replace did not see shell writes either); upgrade
     when Claude Code can deny a Bash write by path.
     """
-    common = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")  # a linked worktree's shared store
-    rules = [f"Edit(/{Path(common).resolve().as_posix()}/ticket-guard/**)"]
-    tickets = settings.get(cwd, "text.ticketsDir")
-    if tickets is not None and not isinstance(tickets, str):
-        raise GuardError("text.ticketsDir must be a folder path")
-    if tickets and set(tickets) & RULE_SPECIAL:
-        raise GuardError(f"text.ticketsDir holds a character a permission rule reads as a pattern: {tickets}")
-    if tickets:
-        rules.append(f"Edit(/{(top(cwd) / tickets).resolve().as_posix()}/**)")
-    return rules
+    folder = tickets_dir(cwd, sha)
+    return [f"Edit(./{folder}/**)"] if folder else []
 
 
-def claude_args(cwd: Path) -> list[str]:
-    """Flags for every `claude -p` call; the variadic tool lists go last. Warns on stderr about an unusual setting."""
-    mode = settings.get(cwd, "goal.permissionMode")
-    extra = settings.get(cwd, "goal.extraArgs") or []
+def claude_args(cwd: Path, sha: str | None = None, warnings: list[str] | None = None) -> list[str]:
+    """Flags for every `claude -p` call; the variadic tool lists go last. Settings come from the working tree, or as
+    committed at `sha`. An unusual setting is warned about on stderr, or appended to `warnings` when given."""
+    mode = settings.get(cwd, "goal.permissionMode", sha)
+    extra = settings.get(cwd, "goal.extraArgs", sha) or []
     if not isinstance(mode, str):
         raise GuardError("goal.permissionMode must be a string")
     if not isinstance(extra, list) or not all(isinstance(a, str) for a in extra):
@@ -155,17 +173,20 @@ def claude_args(cwd: Path) -> list[str]:
             'goal.extraArgs must not contain "--": it ends the options, '
             "so the deny rules after it would be read as prompt text"
         )
-    rules = [*DENY, *_strings(cwd, "goal.deny"), *_edit_denies(cwd)]
-    allow = _strings(cwd, "goal.allow")
+    rules = [*DENY, *_strings(cwd, "goal.deny", sha), *_edit_denies(cwd, sha)]
+    allow = _strings(cwd, "goal.allow", sha)
     # Both settings shipped unchecked in v0.5.4, so an unusual value is shown, not refused.
     default = settings.DEFAULTS["goal.permissionMode"]
+    notes = []
     if mode != default:
-        print(
-            f"warning: goal.permissionMode is {json.dumps(mode)}, not the default {json.dumps(default)}",
-            file=sys.stderr,
-        )
+        notes.append(f"goal.permissionMode is {json.dumps(mode)}, not the default {json.dumps(default)}")
     if extra:
-        print(f"warning: goal.extraArgs is not empty: {json.dumps(extra)}", file=sys.stderr)
+        notes.append(f"goal.extraArgs is not empty: {json.dumps(extra)}")
+    for note in notes:
+        if warnings is None:
+            print(f"warning: {note}", file=sys.stderr)
+        else:
+            warnings.append(note)
     return (
         ["--permission-mode", mode, *extra]
         + [arg for rule in rules for arg in ("--disallowedTools", rule)]
@@ -205,8 +226,9 @@ def _settled(state: str) -> bool:
     return state.startswith(SETTLED)
 
 
-def _state(plan_file: Path) -> dict[str, str]:
-    return {t: (row[1] if len(row) > 1 else "") for t, row in plan.status_rows(plan_file).items()}
+def _state(plan_file: Path, text: str | None = None) -> dict[str, str]:
+    rows = plan.status_rows(plan_file) if text is None else plan.status_rows_text(text)
+    return {t: (row[1] if len(row) > 1 else "") for t, row in rows.items()}
 
 
 def _claude(cwd: Path, argv: list[str]) -> dict[str, Any]:
@@ -257,10 +279,10 @@ def _spec_files(cwd: Path, spec: str, command: str) -> tuple[Path, str]:
     return plan_file, goal_file.relative_to(top(cwd)).as_posix()
 
 
-def _remaining(plan_file: Path) -> list[str]:
-    """Tickets in Execution Order that are neither Done nor Blocked."""
-    state = _state(plan_file)
-    return [t for t in plan.execution_order(plan_file) if not _settled(state.get(t, ""))]
+def _remaining(plan_file: Path, text: str | None = None) -> list[str]:
+    """Tickets in Execution Order that are neither Done nor Blocked; `text` is the plan as committed on a ref."""
+    state = _state(plan_file, text)
+    return [t for t in plan.execution_order(plan_file, text) if not _settled(state.get(t, ""))]
 
 
 def launch(cwd: Path, spec: str, batch: bool = False, batch_size: int | None = None, claude: str = "claude") -> str:
@@ -279,7 +301,8 @@ def launch(cwd: Path, spec: str, batch: bool = False, batch_size: int | None = N
             lines.append([])
         lines[-1].append(arg)
     lines.append(["--", prompt])
-    return " \\\n  ".join(shlex.join(line) for line in lines)
+    # the ticketsDir rule is relative to where claude starts, so it starts at the checkout root
+    return CD_TOP + " \\\n  ".join(shlex.join(line) for line in lines)
 
 
 def run_batches(cwd: Path, spec: str, batch_size: int | None = None, claude: str = "claude") -> int:

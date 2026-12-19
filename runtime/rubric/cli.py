@@ -10,6 +10,7 @@ import shlex
 import sys
 
 from rubric import (
+    actions,
     batches,
     block,
     checks,
@@ -94,6 +95,18 @@ def _add_launcher(sub: argparse._SubParsersAction) -> None:
     tk = sub.add_parser("tickets", help="print a snapshot of the tracker's open tickets and spec groups (reads only)")
     tk.add_argument("--json", action="store_true", required=True, help="print tickets.v1 JSON (required)")
     tk.set_defaults(func=cmd_tickets)
+    nx = sub.add_parser("next", help="print what can run next in this repo, offline (reads only)")
+    nx.add_argument("--json", action="store_true", required=True, help="print next.v1 JSON (required)")
+    nx.set_defaults(func=cmd_next)
+
+
+def cmd_next(args) -> int:
+    cwd = Path.cwd()
+    if git_dir(cwd) is None:
+        raise NotARepo(f"{cwd} is not inside a git repository")
+    data = actions.run(cwd)
+    print(json.dumps(data, indent=2, sort_keys=True))
+    return EXIT_PASSED
 
 
 def cmd_tickets(args) -> int:

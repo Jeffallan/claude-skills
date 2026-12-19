@@ -421,10 +421,12 @@ def launched(capsys, *args):
 
 
 def argv_of(printed):
-    """The argv a shell would build from the printed command."""
+    """The argv a shell would build from the printed command, from `claude` on (the `cd ... &&` prefix left out)."""
     import shlex
 
-    return shlex.split(printed.replace("\\\n", " "))
+    from rubric.batches import CD_TOP
+
+    return shlex.split(printed.removeprefix(CD_TOP).replace("\\\n", " "))
 
 
 def test_launch_prints_the_whole_spec_command_with_the_flags_run_batches_passes(git_repo, capsys):
@@ -459,7 +461,7 @@ def test_launch_prints_one_flag_per_line_and_ends_with_the_quoted_kickoff(git_re
     code, out = launched(capsys, "demo", "--claude", "/opt/my tools/claude")
     assert code == 0
     lines = out.splitlines()
-    assert lines[0] == "'/opt/my tools/claude' \\"
+    assert lines[0] == "cd \"$(git rev-parse --show-toplevel)\" && '/opt/my tools/claude' \\"
     assert lines[1] == "  --permission-mode auto \\"
     assert "  --disallowedTools 'Bash(git push:*)' \\" in lines
     assert "  --allowedTools Skill \\" in lines
@@ -548,7 +550,7 @@ def test_the_launch_reference_example_matches_what_launch_prints(git_repo, capsy
     assert code == 0
     argv = argv_of(out)
     printed = [argv[i + 1] for i, a in enumerate(argv) if a == "--disallowedTools"]
-    printed = [rule for rule in printed if not rule.startswith("Edit(//")]  # machine paths: a placeholder row there
+    printed = [rule for rule in printed if not rule.startswith("Edit(")]  # config-dependent: a placeholder row there
     assert sorted(documented) == sorted(printed)
     assert example == argv[-1].replace(GOAL_FILE, "<specsRoot>/todo/<spec-name>/goal-prompt.md")
 
