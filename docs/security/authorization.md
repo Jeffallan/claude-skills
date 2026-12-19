@@ -14,7 +14,7 @@ The authorization model is **tool rules on the goal session**. `rubric launch` p
 
 **Sources of truth (read these if this doc and the code disagree):**
 - `runtime/rubric/batches.py::DENY`: the fixed tool rules for every goal session.
-- `runtime/rubric/batches.py::_edit_denies`: the edit rules on the decisions store and `text.ticketsDir`.
+- `runtime/rubric/batches.py::_edit_denies`: the repo-relative edit rule on `text.ticketsDir` (the decision-store rule was dropped in launcher-interface, #593).
 - `runtime/rubric/batches.py::claude_args`: how those and `goal.deny` reach the `claude` process.
 
 > Related: the [operation inventory](../architecture/api-reference.md#operations), the [blocking states](../domain/user-model.md#blocking-states), the [security mechanisms](./security.md) and the [data model](../architecture/data-model.md).
@@ -73,7 +73,7 @@ Rows: the 22 operations of the [inventory](../architecture/api-reference.md#oper
 | OP-025 | allow [n: starts an external program (claude)] | allow [n: starts an external program (claude)] | starts sessions; commits the plan's Blocked rows | none |
 | OP-031 | allow [t] (`runtime/tests/test_guard_tally.py::test_prints_totals_for_a_complete_table`) | allow [n: no session check] | none | the one file named |
 | OP-032 | allow [t] (`runtime/tests/test_rubric_moved_guard_commands.py::test_plan_check_needs_no_proved_line`) | allow [n: no session check] | none | the spec's plan and goal prompt |
-| OP-033 | allow [t] (`runtime/tests/test_rubric_goal_write_denies.py::test_goal_launch_denies_edits_to_the_store_and_ticket_files`) | allow [n: no session check; prints a command and starts nothing] | none | the spec's plan and goal prompt |
+| OP-033 | allow [t] (`runtime/tests/test_rubric_goal_write_denies.py::test_goal_launch_denies_edits_to_the_ticket_files`) | allow [n: no session check; prints a command and starts nothing] | none | the spec's plan and goal prompt |
 | OP-035 | allow [t] | allow [n: no session check] | none: tool reports go to temporary folders outside the repository | the repository at HEAD and at `--base`, read through throwaway worktrees |
 | OP-036 | allow [t] | allow [n: no session check] | none | the docs root |
 | OP-037 | allow [t] | allow [n: no session check] | none | the docs root and the code its docs cite |

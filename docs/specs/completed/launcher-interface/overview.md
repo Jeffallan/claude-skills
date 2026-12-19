@@ -109,11 +109,16 @@ Outside programs, AFK first, need to find the rubric a session would load, read 
 | `rubric --version` | Any shell; the guide |
 | `rubric tickets --json` | Outside callers; the guide; api-reference |
 | `rubric next --json [--tickets <file>]` | Outside callers; the guide; api-reference |
-| `plugin/runtime/schemas/next.v1.json`, `tickets.v1.json` | Outside callers pin them |
-| `JIRA_EMAIL`, `JIRA_API_TOKEN`, `LINEAR_API_KEY` | The guide; `docs/operations/configuration.md` |
-| Steps `intake`, `create`, `goal`, `goal-batch`, `review`, `complete`, `triage`; modes `attended`, `unattended`; reasons `ungrouped`, `open-in-completed-spec` | `next` output |
+| `next.v1.json` | Outside callers pin it |
+| `tickets.v1.json` | Outside callers pin it |
+| `JIRA_EMAIL` | The guide; `docs/operations/configuration.md` |
+| `JIRA_API_TOKEN` | The guide; `docs/operations/configuration.md` |
+| `LINEAR_API_KEY` | The guide; `docs/operations/configuration.md` |
+| `goal-batch` | `next` output (a step; the others are `intake`, `create`, `goal`, `review`, `complete`, `triage`) |
+| `unattended` | `next` output (a mode, beside `attended`) |
+| `open-in-completed-spec` | `next` output (a triage reason, beside `ungrouped`) |
 | `warnings` | `next` output |
-| The closing proposal in `spec:triage` | `spec:triage` Step 4 |
+| `spec:triage` | Step 4 proposes closing landed tickets |
 
 | Flow | Steps | AC |
 |------|-------|----|
@@ -177,3 +182,32 @@ Outside programs, AFK first, need to find the rubric a session would load, read 
 ## 9. Linked tickets
 
 Group: launcher-interface (#600). Tickets: #590, #591, #592, #593, #594, #595, #596, #597, #598.
+
+## Completion report
+
+**Completed:** 2026-12-19. All nine tickets are Done. Of the five review fix tickets, four are Done and one, rv-3, was Blocked and accepted by the owner (PR #608 delivered its fix on main).
+
+| Ticket | Commit | What happened |
+|--------|--------|---------------|
+| #592 | be8cf474 | `spec:triage` Step 2 proposes closing a landed open ticket of a completed spec, on the owner's OK; `operations.md` names it as a closer |
+| #590 | 27f2bc0b | `rubric --version` prints the plugin version |
+| #591 | 6c4304ec | `rubric tickets --json` writes a GitHub snapshot that validates against `tickets.v1.json`; jsonschema pinned for tests |
+| #593 | 50be593f | `rubric next --json` and `next.v1.json`; deny rules are repo-relative and the decision-store rule is gone |
+| #594 | 5d375ca1 | `next --tickets` adds `create` and `triage` actions |
+| #598 | 7bc7b62c | Text tracker readers for tiki and Backlog.md; both CLIs pinned in `scripts/install-rubric-tools.sh` |
+| #596 | 577c67f4 | Jira reader (`JIRA_EMAIL`, `JIRA_API_TOKEN`) |
+| #597 | aca06ce0 | Linear reader (`LINEAR_API_KEY`); security, integrations and configuration docs re-intaken |
+| #595 | bc8f888d | `docs/LAUNCHER_INTERFACE.md`, the api-reference, `scripts/check-launcher-guide.sh` and the site page |
+| rv-1 | a5ec6ab3 | Split four launcher functions over CCN 15 |
+| rv-2 | 75fdf76f | Removed a jscpd clone in `check-launcher-guide.sh` |
+| rv-3 | none | Blocked: gitleaks flagged the fake Linear key. Fixed on main by PR #608 (`.gitleaks.toml` allowlist), merged into the branch; owner accepted the row |
+| rv-4 | 8867b298 | Tests raise changed-line coverage to 92% |
+| rv-5 | 8b590beb | Tests bring overall coverage back to the base's 93.5% |
+
+**Deviations:** the Jira reader accepts `"repoScope": {}` as no filter (R2), and #592 changed `spec:triage` as planned (R1); the owner accepted both. #595's site build needed `npm ci` first.
+
+**Owner overrides:** `changed-line-coverage` stays `not measured` for `site/scripts/sync-content.mjs`, ruled site config (follow-up #609). One red control in #593 was left out by the owner's ruling.
+
+**Debt paid:** four functions over CCN 15 split (rv-1), one duplicate block removed (rv-2).
+
+**Debt found and follow-ups:** the plan's four Proposed tracker changes: authorization matrix rows for `rubric tickets` and `rubric next`; Jira and Linear never run live (AC37, owner's hand run); `next`'s `inputs` don't cover working-tree reads; `rubric tickets` reads `jira.site` from the working tree, so an uncommitted edit could send the Jira credential to another host. Earlier follow-up: #609 (coverage ignore list).
