@@ -97,6 +97,13 @@ syncSite({
       category: 'guides',
     },
     {
+      src: 'docs/LAUNCHER_INTERFACE.md',
+      dest: 'guides/launcher-interface.md',
+      title: 'Launcher Interface',
+      description: 'Find rubric, read what can run next and start it from another program',
+      category: 'guides',
+    },
+    {
       src: 'docs/COMMON_GROUND.md',
       dest: 'guides/common-ground.md',
       title: 'Common Ground',
@@ -131,6 +138,7 @@ syncSite({
     '../plugin/commands/common-ground.md': `${BASE_PATH}/guides/common-ground/`,
     'plugin/commands/common-ground.md': `${BASE_PATH}/guides/common-ground/`,
     '../GOAL_RUNS.md': `${BASE_PATH}/guides/goal-runs/`,
+    'architecture/api-reference.md': `${GITHUB_BLOB}/docs/architecture/api-reference.md`,
     LICENSE: `${GITHUB_BLOB}/LICENSE`,
     'docs/v0.5.0-plan.md': `${GITHUB_BLOB}/docs/v0.5.0-plan.md`,
     'operations/configuration.md': `${GITHUB_BLOB}/docs/operations/configuration.md`,

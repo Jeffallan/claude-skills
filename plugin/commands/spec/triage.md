@@ -6,7 +6,7 @@ argument-hint: "[ticket-ids | tracker-query | discovery:<topic> | grouping]"
 
 # Spec Triage
 
-Group open tickets into specs. After the owner approves, create or find each spec's tracker group, link its tickets, append a `Spec: <spec-name>` line to each, record the build order, and cut one `spec/<spec-name>` branch per spec from its approved base branch (the default branch unless the owner names another). This is the only command that forms new groups. It never changes a ticket's status, closes a ticket, or creates, comments on or reopens one.
+Group open tickets into specs. After the owner approves, create or find each spec's tracker group, link its tickets, append a `Spec: <spec-name>` line to each, record the build order, and cut one `spec/<spec-name>` branch per spec from its approved base branch (the default branch unless the owner names another). This is the only command that forms new groups. It never changes a ticket's status, and never creates, comments on or reopens a ticket. The one close it makes is of a landed ticket of a completed spec, on the owner's OK (Step 2).
 
 ## Unattended guard
 
@@ -44,10 +44,17 @@ With no tickets in scope, say so, suggest `discovery:create`, and stop without w
 | Already in a spec that hasn't started | Shown under that spec; moving it needs its own named approval |
 | Already in a started spec (any Completion Status row past Pending, read from the plan on the `spec/<spec-name>` branch) | Refused: changes to a started spec go through `spec:create`. Say why |
 | Released (a Released line after its last `Spec:` line, see `references/adapters/operations.md`) | Eligible like an ungrouped ticket; show the old spec and the reason |
-| Open, in a spec that sits in `completed/`, not released (left by an older `spec:complete`) | Propose releasing it as `spec:complete` Step 7 does (`unlink`, then the Released line), in the same proposal; eligible once approved |
+| Open, in a spec that sits in `completed/`, not released (left by an older `spec:complete`) | When its work landed (the landed check below), propose closing it with its evidence; when it has not landed, propose releasing it as `spec:complete` Step 7 does (`unlink`, then the Released line), in the same proposal, eligible once approved |
 | GitHub ticket with a parent issue | Attached only when the owner approves `replace_parent` by name |
 | Group set but no `Spec:` line, or the reverse | Reported, with the fix in the same proposal |
 | Grouped under a name that isn't a spec name (an old release group) | Reported; treated as ungrouped only if the owner says so |
+
+**Landed check.** A ticket of a completed spec has landed only when both hold:
+
+1. Its exact id is in a Done or Already done row of the Completion Status table in `<specsRoot>/completed/<spec>/implementation-plan.md`.
+2. Either a merged PR whose body has an exact `Closes #N` line for it (GitHub only: `gh pr list --state merged --search <id>` finds candidates, then read each body), or a commit on the default branch with an exact `Ticket: <id>` trailer (`git log origin/<default-branch> --format=%B`, matched as a whole line).
+
+A `Spec:` line alone is never evidence that the work landed. Jira, Linear and text tickets qualify only through the trailer.
 
 Flag, never close or skip: no update in `triage.staleDays` (30) days; files the ticket names that no longer exist (`git ls-files`); a merged PR or a completed spec that already mentions it (`gh pr list --state merged --search <id>`, `git grep <id> <specsRoot>/completed`).
 
@@ -90,6 +97,8 @@ Show, before any write:
 
 Ask with `AskUserQuestion`: approve, edit (rename, move, drop, split, merge, reorder, base) or cancel. Edits return to this step. Moves out of an unstarted spec and `replace_parent` each need their own yes.
 
+List each proposed closure with its evidence (the plan row, plus the PR or the commit). Each closure needs its own yes, like moves and `replace_parent`.
+
 ## Step 5: Write
 
 On approval, per spec in build order. When the project's `.claude/settings.json` holds the shared "ask" rules from `${CLAUDE_PLUGIN_ROOT}/references/specs/launch.md`, each tracker write raises their permission prompt. When it doesn't, which is usual on a first triage since `spec:create` proposes those rules later, confirm each tracker write with its own `AskUserQuestion` before making it: name the operation, the ticket or group, and the text it writes. A no skips that write and is reported.
@@ -105,7 +114,8 @@ On approval, per spec in build order. When the project's `.claude/settings.json`
    git fetch origin <base> 2>/dev/null; git branch spec/<spec-name> origin/<base> || git branch spec/<spec-name> <base>; git config branch.spec/<spec-name>.specBase <base>
    ```
 
-7. Text adapter: check out the spec branch, commit the ticket-file edits there (`docs(<spec-name>): group tickets into spec`, with a `Ticket:` trailer per ticket), then return to the original branch. Local only, no push.
+7. Close each approved landed ticket: re-read it with `read` just before closing, and skip it when it is already closed or its body has a `Spec:` or Released line after the one the proposal saw. Then `close` it, behind the ask rule or its own `AskUserQuestion`. Never `reopen` a ticket; only `spec:complete` reopens. A text tracker's close is committed on the current branch, locally, as `docs(triage): close landed tickets`.
+8. Text adapter: check out the spec branch, commit the ticket-file edits there (`docs(<spec-name>): group tickets into spec`, with a `Ticket:` trailer per ticket), then return to the original branch. Local only, no push.
 
 When a write fails, stop and report what was written and what wasn't. A rerun with the same input finishes the rest and duplicates nothing.
 
@@ -121,6 +131,8 @@ Write no triage record file: the group, the `Spec:` lines and the branch are the
 
 ### Writes
 | Spec | Operation | Ticket | Tracker reference | Result |
+
+The `close` rows of landed tickets go in this table too.
 
 ### Left out
 | Ticket | Reason |

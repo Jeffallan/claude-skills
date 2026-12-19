@@ -46,4 +46,6 @@ def test_launch_with_uv_on_path_prints_the_command(git_repo, capsys):
     assert shutil.which("uv"), "uv must be on PATH for this test"
     goal_prompt(git_repo)
     code, out, err = _run(["launch", "demo"], capsys)
-    assert code == 0 and out.startswith("claude \\\n") and "uv is not on PATH" not in err
+    from rubric.batches import CD_TOP
+
+    assert code == 0 and out.startswith(CD_TOP + "claude \\\n") and "uv is not on PATH" not in err

@@ -54,7 +54,7 @@ rubric-tools:
 	bash scripts/install-rubric-tools.sh "$(RUBRIC_TOOLS)"
 
 rubric-test: rubric-tools
-	cd runtime && PATH="$(RUBRIC_TOOLS)/bin:$$PATH" PYTHONPATH=. uv run --no-project --with pytest --with pytest-xdist==3.9.0 python -m pytest tests -q -p no:cacheprovider -n auto --dist=worksteal
+	cd runtime && PATH="$(RUBRIC_TOOLS)/bin:$$PATH" PYTHONPATH=. uv run --no-project --with pytest --with pytest-xdist==3.9.0 --with jsonschema==4.26.0 python -m pytest tests -q -p no:cacheprovider -n auto --dist=worksteal
 
 scripts-test:
 	cd scripts && uv run --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 python -m pytest tests -q -p no:cacheprovider -n auto --dist=worksteal

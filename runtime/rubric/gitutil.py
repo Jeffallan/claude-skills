@@ -188,12 +188,34 @@ REUSE = True  # `rubric check --no-cache` turns it off: every run is done again 
 _kept: dict[Path, Any] = {}
 
 
+def _archive() -> Path | None:
+    """The `.pyz` rubric runs from, or None when it runs from source."""
+    return next((p for p in Path(__file__).resolve().parent.parents if p.is_file()), None)
+
+
+def plugin_version() -> str:
+    """The `version` in the plugin's `.claude-plugin/plugin.json`: beside the archive's `runtime/` folder, or the
+    repo's `plugin/` folder when rubric runs from source. Raises `BadInput` naming the file when it can't be read."""
+    from rubric.errors import BadInput
+
+    archive = _archive()
+    root = archive.parent.parent if archive else Path(__file__).resolve().parents[2] / "plugin"
+    path = root / ".claude-plugin" / "plugin.json"
+    try:
+        version = json.loads(path.read_text(encoding="utf-8"))["version"]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise BadInput(f"cannot read the plugin version from {path}: {type(exc).__name__}") from None
+    if not isinstance(version, str):
+        raise BadInput(f"cannot read the plugin version from {path}: version is not a string")
+    return version
+
+
 @functools.cache
 def _build() -> str:
     """A hash of rubric's own build, so a new build never reuses a run an old one kept: the `.pyz` it runs from, or
     the `.py` files beside this one when it runs from source."""
     here = Path(__file__).resolve().parent
-    archive = next((p for p in here.parents if p.is_file()), None)
+    archive = _archive()
     digest = hashlib.sha256()
     for item in [archive] if archive else sorted(here.glob("*.py")):
         digest.update(item.name.encode() + b"\0" + item.read_bytes())

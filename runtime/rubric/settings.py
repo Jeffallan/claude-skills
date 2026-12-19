@@ -64,10 +64,10 @@ def spec_dir(cwd: Path, spec: str, sha: str | None = None) -> Path:
     return done if committed(done) and not committed(todo) else todo
 
 
-def strings(cwd: Path, key: str) -> list[str]:
+def strings(cwd: Path, key: str, sha: str | None = None) -> list[str]:
     """A key that holds a list of strings (empty when unset). Anything else is refused: a string would otherwise be
-    walked one character at a time."""
-    value = get(cwd, key)
+    walked one character at a time. With `sha`, as committed there."""
+    value = get(cwd, key, sha)
     if value is None:
         return []
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):

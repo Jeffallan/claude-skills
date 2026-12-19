@@ -28,7 +28,7 @@ Every launch command passes `--disallowedTools` for each write the run must not 
 - `git rebase`, `git reset` and `git commit --amend`, since a run never rewrites history
 - `ScheduleWakeup`, `CronCreate` and `RemoteTrigger`, so nothing starts work after the run ends
 - the tracker MCP write tools you list in `goal.deny`
-- edits with Claude's file tools under the shared `ticket-guard/` folder of your git directory, where owner decisions are kept, and under `text.ticketsDir` when you set it, so the run can't rewrite a decision or a ticket file. A shell command that writes there is not denied
+- edits with Claude's file tools under `text.ticketsDir` when you set it, so the run can't rewrite a ticket file. The rule is relative to the checkout root, which is why the launch command starts with `cd "$(git rev-parse --show-toplevel)" &&`. A shell command that writes there is not denied
 
 Reads stay allowed. The launch also passes one `--allowedTools` per `goal.allow` entry, `Skill` by default, so a headless session can load the skills each ticket's `Skill:` line names.
 
@@ -77,7 +77,7 @@ The ticket commands check each ticket as it goes, and `spec:review` checks the f
 | `Ticket:` trailer | Every ticket commit | Work that can't be traced to a ticket |
 | RED at the parent | `rubric check`, in `spec:review` | A RED test that passes without the ticket's change, or one the ticket's own commit weakened |
 
-Owner decisions sit in `ticket-guard/decisions.jsonl` in the repository's common git directory, so every worktree reads the same ones; nothing there is committed until `rubric decisions export` copies a spec's decisions to its `review/decisions.jsonl`. A goal run can't record one through rubric or an edit tool: the launch denies `rubric decide` and `rubric decisions import` in every form, and edit-tool writes to that folder. A shell redirect into the store is not covered by those rules.
+Owner decisions sit in `ticket-guard/decisions.jsonl` in the repository's common git directory, so every worktree reads the same ones; nothing there is committed until `rubric decisions export` copies a spec's decisions to its `review/decisions.jsonl`. A goal run can't record one through rubric: the launch denies `rubric decide` and `rubric decisions import` in every form. The launch no longer denies edit-tool writes to that folder, because no check reads the store since v0.6.0; an edit there would change no gate.
 
 ## Upgrading mid-spec from v0.5.4
 

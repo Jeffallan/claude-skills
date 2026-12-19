@@ -43,7 +43,7 @@ The adapter-operations names in each command's YAML definition use the IDs in th
 - **Append, never rewrite.** `update` adds text to the end of a ticket body. Existing text stays as it was.
 - **Exact names.** `ensure-group` matches the spec name exactly, after a tracker search that is always fuzzy. When two groups share the name, it refuses and names both; the owner resolves it.
 - **Close each ticket, then the group.** Closing a group closes nothing else in any tracker.
-- **No status moves.** There is no "set status" operation. Only `spec:complete` closes or reopens tickets.
+- **No status moves.** There is no "set status" operation. Tickets close through `spec:complete` (closes and reopens) and `spec:triage` (closes a landed ticket of a completed spec, only with the owner's OK); only `spec:complete` reopens.
 - **Neutral commit trailer.** Commits reference tickets as `Ticket: <id>`. Never put a Linear issue ID or a Jira `#transition` token in a commit message or branch name; tracker integrations act on those.
 - **Repo scope.** Reads that list tickets (`list-ungrouped`, triage queries) apply the tracker's `repoScope` filter, so a shared tracker never pulls in another repo's tickets.
 - **Unmapped fields are skipped.** An adapter with no mapping for the assignee or label skips it and says so, as GitHub skips points.

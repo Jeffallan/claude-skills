@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jeffallan.github.io/claude-skills/schemas/next.v1.json",
+  "title": "rubric next --json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "rubric_version", "repo", "inputs", "warnings", "actions"],
+  "properties": {
+    "schema": { "const": 1 },
+    "rubric_version": { "type": ["string", "null"] },
+    "repo": { "type": ["string", "null"] },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["default_branch", "refs", "tickets"],
+      "properties": {
+        "default_branch": { "type": "string" },
+        "refs": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{40,64}$" }
+        },
+        "tickets": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "spec", "step", "mode", "branch", "args", "prompt", "why"],
+        "properties": {
+          "id": { "type": "string" },
+          "spec": { "type": ["string", "null"], "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "step": { "enum": ["intake", "create", "goal", "goal-batch", "review", "complete", "triage"] },
+          "mode": { "enum": ["attended", "unattended"] },
+          "branch": { "type": ["string", "null"] },
+          "args": { "type": "array", "items": { "type": "string" } },
+          "prompt": { "type": "string" },
+          "why": { "type": "string" },
+          "tickets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "reason"],
+              "properties": {
+                "id": { "type": "string" },
+                "reason": { "enum": ["ungrouped", "open-in-completed-spec"] }
+              }
+            }
+          }
+        },
+        "if": { "properties": { "step": { "const": "triage" } } },
+        "then": { "required": ["tickets"] },
+        "else": { "not": { "required": ["tickets"] } }
+      }
+    }
+  }
+}

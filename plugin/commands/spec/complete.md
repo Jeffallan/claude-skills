@@ -6,7 +6,7 @@ argument-hint: "<spec-name>"
 
 # Spec Complete
 
-Finish one spec: run the gate, write the completion report, open or reuse the spec PR, turn review feedback into fix tickets, move the spec to `completed/` in the completion commit before the PR, merge on the owner's yes, then close each remaining ticket and the group. This is the only command that closes tickets.
+Finish one spec: run the gate, write the completion report, open or reuse the spec PR, turn review feedback into fix tickets, move the spec to `completed/` in the completion commit before the PR, merge on the owner's yes, then close each remaining ticket and the group. It closes tickets and is the only command that reopens them; `spec:triage` closes a landed ticket of a completed spec, and only with the owner's OK.
 
 It is resumable: rerunning picks up at the first step not yet done, except that commits made since the last gate send it back to Step 1.
 
