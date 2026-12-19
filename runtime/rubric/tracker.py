@@ -77,9 +77,9 @@ def snapshot(tracker: str, scope: str, tickets: list[dict[str, Any]], groups: li
 
 
 def github_repo(cwd: Path) -> str | None:
-    """`github.repo` from the config, else `owner/repo` from the origin URL with any userinfo dropped; None when
+    """`github.repo` as committed at HEAD, else `owner/repo` from the origin URL with any userinfo dropped; None when
     neither gives a name that fullmatches `owner/repo`."""
-    configured = settings.get(cwd, "github.repo")
+    configured = settings.get(cwd, "github.repo", "HEAD")
     if isinstance(configured, str) and configured:
         return configured if REPO_NAME.fullmatch(configured) else None
     url = gitutil.git(cwd, "remote", "get-url", "origin", check=False).strip()
@@ -301,9 +301,9 @@ def _post_json(origin: str, path: str, payload: dict[str, Any], headers: dict[st
             detail = ": " + "; ".join(str(m) for m in messages)[:200] if messages else ""
         except (OSError, ValueError, AttributeError):
             pass
-        raise GuardError(f"{what} request to {path} failed: HTTP {exc.code}{detail}") from None
+        raise GuardError(f"{what} request to {origin}{path} failed: HTTP {exc.code}{detail}") from None
     except (OSError, ValueError) as exc:  # URLError, timeouts and TLS errors are OSErrors
-        raise GuardError(f"{what} request to {path} failed: {type(exc).__name__}") from None
+        raise GuardError(f"{what} request to {origin}{path} failed: {type(exc).__name__}") from None
     if len(body) > MAX_BODY:
         raise GuardError(f"{what} reply from {path} is over {MAX_BODY} bytes")
     try:
@@ -313,7 +313,7 @@ def _post_json(origin: str, path: str, payload: dict[str, Any], headers: dict[st
 
 
 def _required(cwd: Path, *keys: str) -> list[Any]:
-    values = [settings.get(cwd, key) for key in keys]
+    values = [settings.get(cwd, key, "HEAD") for key in keys]
     missing = [key for key, value in zip(keys, values, strict=True) if value in (None, "")]
     if missing:
         raise BadInput(f"rubric tickets needs {', '.join(missing)} in .claude/workflow-config.json")
@@ -507,7 +507,7 @@ def linear(cwd: Path, tracker: str) -> dict[str, Any]:
     (team,) = _required(cwd, "linear.team")
     if not isinstance(team, str):
         raise BadInput("linear.team must be a team key such as ENG")
-    scope = _scope(settings.get(cwd, "linear.repoScope") or {}, "linear.repoScope", ("label",))
+    scope = _scope(settings.get(cwd, "linear.repoScope", "HEAD") or {}, "linear.repoScope", ("label",))
     (key,) = _env("LINEAR_API_KEY")
     projects = _linear(key, LINEAR_PROJECTS, {"team": team}, ("teams", "nodes", "projects"))
     groups = [
@@ -544,7 +544,7 @@ def text(cwd: Path, tracker: str) -> dict[str, Any]:
     """The text tracker, read through the tool the first word of `text.instructions` names."""
     from rubric.batches import tickets_dir
 
-    instructions = settings.get(cwd, "text.instructions")
+    instructions = settings.get(cwd, "text.instructions", "HEAD")
     word = instructions.split()[0] if isinstance(instructions, str) and instructions.split() else instructions
     if word not in TEXT_READERS:
         raise BadInput(
@@ -552,7 +552,7 @@ def text(cwd: Path, tracker: str) -> dict[str, Any]:
             f"text.instructions starts with {word!r}"
         )
     try:
-        folder = tickets_dir(cwd)
+        folder = tickets_dir(cwd, "HEAD")
     except GuardError as exc:
         raise BadInput(str(exc)) from None
     if folder is None:
@@ -576,7 +576,7 @@ def read(cwd: Path) -> dict[str, Any]:
     if gitutil.git_dir(cwd) is None:
         raise NotARepo(f"{cwd} is not inside a git repository")
     try:
-        name = settings.get(cwd, "tracker")
+        (name,) = _required(cwd, "tracker")
     except CorruptGuardFile as exc:
         raise BadInput(str(exc)) from None
     reader = READERS.get(name) if isinstance(name, str) else None

@@ -37,7 +37,7 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 | launcher-interface-rv-3 | Blocked | - | question: gitleaks flags the fake LINEAR_API_KEY sentinel in runtime/tests/test_rubric_tickets_linear.py and its red/ copy; the check honours only the base's suppressions and scans every commit since it, so only a history rewrite (forbidden) or an owner change on main clears it |
 | launcher-interface-rv-4 | Done | 2026-12-19 | RED (stand-in) `diff-cover coverage.xml --compare-branch=f6524807 --fail-under=80`: below 80; GREEN 92% exit 0; Jira and Linear replies stay uncovered (no stubs) |
 | launcher-interface-rv-5 | Done | 2026-12-19 | RED (stand-in) `rubric check` overall-coverage: 93.5% base, 92.3% head; GREEN passed, 93.5% at head; none |
-| launcher-interface-rv-6 | Pending | - | - |
+| launcher-interface-rv-6 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_tickets_config_at_head.py -q -p no:cacheprovider` exit 1 (3 of 3 failed; controls: none); GREEN same command exit 0; request errors name origin; coverage test commits its config |
 | launcher-interface-rv-7 | Pending | - | - |
 | launcher-interface-rv-8 | Pending | - | - |
 

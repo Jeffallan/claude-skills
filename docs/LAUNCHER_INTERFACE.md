@@ -32,7 +32,7 @@ rubric next --json
 |-------|---------------|
 | `schema` | `1` |
 | `rubric_version` | The plugin version, as `--version` prints it, or `null` with a warning when `plugin.json` can't be read |
-| `repo` | `owner/repo` from `github.repo` in `.claude/workflow-config.json`, else from the `origin` remote with any userinfo dropped, else `null` |
+| `repo` | `owner/repo` from `github.repo` in `.claude/workflow-config.json` as committed at `HEAD`, else from the `origin` remote with any userinfo dropped, else `null` |
 | `inputs` | `default_branch`; `refs`, each ref the output depends on (`HEAD`, the default branch and every listed spec's `spec/<name>` branch) mapped to its full commit hash; `tickets`, the sha256 of the `--tickets` file, or `null` |
 | `warnings` | Sorted strings. Read them before an unattended launch (below) |
 | `actions` | What can run, in order |
@@ -121,4 +121,4 @@ A missing one exits 2 and names it, never its value. GitHub trackers use your `g
 
 ## What `inputs` doesn't cover
 
-`inputs` names the commits and the snapshot the output depends on, but `next` also reads a few files from the working tree: `.claude/workflow-config.json` for `specsRoot`, `github.repo` and the docs folder, and the docs folder for the current-state check that decides `intake`. Two runs with the same `inputs` and different uncommitted edits to those files can print different actions. The [API reference](architecture/api-reference.md) lists every rubric command.
+`inputs` names the commits and the snapshot the output depends on, but `next` also reads a few files from the working tree: `.claude/workflow-config.json` for `specsRoot` and the docs folder, and the docs folder for the current-state check that decides `intake`. Two runs with the same `inputs` and different uncommitted edits to those files can print different actions. The [API reference](architecture/api-reference.md) lists every rubric command.

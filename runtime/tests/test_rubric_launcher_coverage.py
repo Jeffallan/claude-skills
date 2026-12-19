@@ -304,6 +304,7 @@ def test_github_repo_reads_the_origin_forms(git_repo):
     git_repo.git("remote", "add", "origin", "git@github.com:acme/widgets.git")
     assert github_repo(git_repo.root) == "acme/widgets"
     git_repo.write(".claude/workflow-config.json", json.dumps({"github": {"repo": "not a repo"}}))
+    git_repo.commit("chore: bad repo name")  # github.repo is read as committed at HEAD
     assert github_repo(git_repo.root) is None
 
 
