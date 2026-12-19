@@ -155,7 +155,7 @@ Long or parallel work runs in the plugin's agents. Each one is defined by the ki
 |-------|------|------------|
 | `code-reader` | Reads code and returns facts cited as `path::symbol`; never writes | `intake`, `discovery:create`, `discovery:approve`, `spec:triage`, `spec:create`, `spec:diff`, `ticket:execute`, `common-ground` |
 | `doc-writer` | Writes one doc from a procedure and audits it against the code; in `spec:review`, updates the docs for a passed diff | `intake`, `spec:review` |
-| `test-writer` | Writes characterization tests and proves they run; for a plan, proves each planned test can pass | `intake`, `spec:create` |
+| `test-writer` | Writes characterization tests and proves they run; for a plan, shows each planned test failing in a worktree it discards | `intake`, `spec:create` |
 | `security-prober` | Runs the authorization and OWASP test procedures | `intake` |
 | `architect` | Component, status and data-flow views | `intake`, `spec:current`, `spec:diff`, `spec:complete` |
 | `reviewer` | One review pass over a spec diff, into its own review file | `spec:review` |

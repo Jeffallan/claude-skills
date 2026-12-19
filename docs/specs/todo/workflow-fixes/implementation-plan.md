@@ -28,7 +28,7 @@ Conventions settled at planning, binding on every ticket:
 
 | Ticket | Status | Completed Date | Notes |
 |--------|--------|----------------|-------|
-| #585 | Pending | - | - |
+| #585 | Done | 2026-12-19 | RED (stand-in) `grep -n "can pass" docs/WORKFLOW_COMMANDS.md`: line 158 found, exit 0; GREEN `! grep -n "can pass" docs/WORKFLOW_COMMANDS.md` exit 0, no match; none |
 | #569 | Pending | - | - |
 | #576 | Pending | - | - |
 | #577 | Pending | - | - |
