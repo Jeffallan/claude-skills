@@ -157,3 +157,42 @@ Fix the workflow bugs and gaps the v0.6.x specs and releases left open before th
 ## 9. Linked tickets
 
 Group: workflow-fixes (#599). Tickets: #569, #570, #571, #572, #573, #574, #576, #577, #578, #579, #585, #586, #587, #588.
+
+## Completion report
+
+All 14 planned tickets and both review fix tickets are Done, from one goal run on 2026-12-19. None was Blocked, and no assumption changed during the run.
+
+| Ticket | Result |
+|--------|--------|
+| #585 | `docs/WORKFLOW_COMMANDS.md` no longer says the test-writer proves a planned test can pass |
+| #569 | The goal prompt's `<finish>` compiles a stale current state in a commit of its own |
+| #576 | The config wizard proposes `goal.extraArgs: ["--plugin-dir", "plugin"]` for a repo that ships its plugin |
+| #577 | `discovery:approve` and `spec:complete` ask once per run whether to assign or label new tickets; the GitHub `create` row takes `--assignee` and `--label` |
+| #574 | `spec:triage` cuts a spec branch from the approved base and records it as `branch.spec/<name>.specBase`; `spec:create` rebases onto it |
+| #586 | `plan-check` refuses `RED files: none` on a `test-gap` ticket |
+| #573 | `docs-drift` gives one reason for a symbol cited twice |
+| #572 | `docs-drift` compares a squash-merged audit's tree with HEAD and warns on stderr that the audit commit is not on the branch |
+| #588 | `tally --sequence` skips tables inside HTML comments |
+| #570 | Plan sections use the shared fence rule, so a four-backtick fence holding a three-backtick one no longer hides the line after it |
+| #571 | `block --question` numbers a new question past the largest number in the table |
+| #579 | `rubric block` saves the `assumptions.md` it restores beside the patch |
+| #587 | The plan commit refuses an `assumptions.md` whose planning row changed |
+| #578 | `docs/GOAL_RUNS.md` and `spec:create` say how a blocked ticket returns to Pending |
+| workflow-fixes-rv-1 | Review round 1: the gating `complexity` record failed on `plan.py::commit` (CCN 17); the refusals moved to a helper, CCN 8 |
+| workflow-fixes-rv-2 | Owner review: a SessionStart hook in `.claude/settings.json` puts `${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin` on PATH, so goal runs measure `doc-links` and `mermaid` |
+
+**Deviations:** #579's RED test was corrected to assert on the saved file instead of failing with `FileNotFoundError`. No other.
+
+**Review:** passed at round 2. The owner left #572's control test (it passes before the ticket by design) and the 229 tests that predate the spec in shared RED files out of `red`. Flag-only items C1, C5, C6, C8, C9, D1 and D3 scored 1; `shuffled` is not measured because `rubric.testShuffled` is unset.
+
+**Debt paid:** the five items under Debt in scope.
+
+**Debt found and follow-ups:** the six Proposed tracker changes in the plan:
+- `intake.py::tell_problems` has its own fence bug
+- `currentstate._tables` splits table cells on a bare pipe
+- `rubric metrics` measures against `origin/HEAD` for a non-default base
+- `spec:review`'s docs commit has no `Intake:` trailer
+- close #585 as answered
+- `test_tech_debt_check_reruns_cheap_tools_at_measured_head` failed once under load
+
+The review also noted C5's refusal says "HEAD has" for a row HEAD lacks, and D3's missing doc line for a clone without the `specBase` config.
