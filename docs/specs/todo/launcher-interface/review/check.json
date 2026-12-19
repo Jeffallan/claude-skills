@@ -1,0 +1,186 @@
+{
+  "overall": "failed",
+  "records": [
+    {
+      "check": "ticket-status",
+      "command": "rubric check: docs/specs/todo/launcher-interface/implementation-plan.md against f6524807ae00",
+      "exit_code": 0,
+      "status": "passed",
+      "reason": "every ticket Done with a commit, or Blocked",
+      "gating": true,
+      "items": []
+    },
+    {
+      "check": "outside-plan",
+      "command": "git diff --name-only --no-renames f6524807ae00 HEAD",
+      "exit_code": 0,
+      "status": "failed",
+      "reason": "3 changed file(s) the plan never mentions",
+      "gating": false,
+      "items": [
+        "docs/specs/INDEX.md",
+        "docs/specs/todo/discovery/launcher-interface/discovery.md",
+        "runtime/tests/test_rubric_launch_needs_uv.py"
+      ]
+    },
+    {
+      "check": "done-notes",
+      "command": "rubric check: Done rows of docs/specs/todo/launcher-interface/implementation-plan.md",
+      "exit_code": 0,
+      "status": "failed",
+      "reason": "1 Done row(s) with Notes out of form",
+      "gating": false,
+      "items": [
+        "#593: Notes not in the test form of ticket:complete: RED `cd runtime && PATH=\"$HOME/.cache/rubric-tools/bin:$P..."
+      ]
+    },
+    {
+      "check": "complexity",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/lizard -C 15 -w runtime/rubric/__main__.py runtime/rubric/actions.py runtime/rubric/batches.py runtime/rubric/cli.py runtime/rubric/gitutil.py runtime/rubric/plan.py runtime/rubric/settings.py runtime/rubric/tracker.py runtime/tests/conftest.py runtime/tests/test_guard_batches.py runtime/tests/test_rubric_goal_write_denies.py runtime/tests/test_rubric_launch_needs_uv.py runtime/tests/test_rubric_moved_guard_commands.py runtime/tests/test_rubric_next.py runtime/tests/test_rubric_next_tickets.py runtime/tests/test_rubric_tickets_github.py runtime/tests/test_rubric_tickets_jira.py runtime/tests/test_rubric_tickets_linear.py runtime/tests/test_rubric_tickets_text.py runtime/tests/test_rubric_version.py scripts/tests/test_triage_close_text.py site/astro.config.mjs site/scripts/sync-content.mjs, and on the base for 13 file(s)",
+      "exit_code": 1,
+      "status": "failed",
+      "reason": "4 new function(s) over CCN 15",
+      "gating": true,
+      "items": [
+        "runtime/rubric/actions.py::_tracker_actions (line 106, CCN 20)",
+        "runtime/rubric/actions.py::build (line 152, CCN 20)",
+        "runtime/rubric/tracker.py::_backlog (line 218, CCN 26)",
+        "runtime/rubric/tracker.py::_linear (line 452, CCN 16)"
+      ]
+    },
+    {
+      "check": "duplication",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/jscpd --min-tokens 50 --baseline-from-ref f6524807ae001ede7b1e4bc637eccd1835054f14 --fail-on-new-clones --reporters json --output /tmp/rubric-jscpd-mcho_jh4 --silent .",
+      "exit_code": 1,
+      "status": "failed",
+      "reason": "1 new clone(s) of 50 tokens or more",
+      "gating": true,
+      "items": [
+        "scripts/check-launcher-guide.sh:9-16 and scripts/test-eval-intake.sh:13-20 (57 tokens)"
+      ]
+    },
+    {
+      "check": "api-breaks",
+      "command": "",
+      "exit_code": null,
+      "status": "not applicable",
+      "reason": "no API schema file in the tree and none listed in rubric.apiSchemas",
+      "gating": true,
+      "items": []
+    },
+    {
+      "check": "secrets",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/gitleaks git --log-opts=f6524807ae001ede7b1e4bc637eccd1835054f14..HEAD --redact --report-format json --report-path /tmp/rubric-security-4o4l2okc/gitleaks.json --exit-code 1 --ignore-gitleaks-allow --gitleaks-ignore-path /tmp/rubric-security-4o4l2okc/ignore",
+      "exit_code": 1,
+      "status": "failed",
+      "reason": "2 secret(s) in the commits since the base",
+      "gating": true,
+      "items": [
+        "docs/specs/todo/launcher-interface/red/test_rubric_tickets_linear.py.txt:10 generic-api-key",
+        "runtime/tests/test_rubric_tickets_linear.py:10 generic-api-key"
+      ]
+    },
+    {
+      "check": "static-security",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/semgrep scan --baseline-commit f6524807ae001ede7b1e4bc637eccd1835054f14 --severity ERROR --error --disable-nosem --metrics=off --json --config p/default",
+      "exit_code": 0,
+      "status": "passed",
+      "reason": "no new ERROR finding",
+      "gating": true,
+      "items": []
+    },
+    {
+      "check": "security-warnings",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/semgrep scan --baseline-commit f6524807ae001ede7b1e4bc637eccd1835054f14 --disable-nosem --metrics=off --json --config p/default",
+      "exit_code": 0,
+      "status": "passed",
+      "reason": "no new WARNING finding",
+      "gating": false,
+      "items": []
+    },
+    {
+      "check": "dependencies",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/osv-scanner scan source -r --format json . (in worktrees at HEAD and at the base)",
+      "exit_code": 1,
+      "status": "passed",
+      "reason": "no vulnerability id new since the base",
+      "gating": true,
+      "items": []
+    },
+    {
+      "check": "lint",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/pre-commit run --from-ref f6524807ae001ede7b1e4bc637eccd1835054f14 --to-ref HEAD",
+      "exit_code": 0,
+      "status": "passed",
+      "reason": "pre-commit passed on the changed files",
+      "gating": true,
+      "items": []
+    },
+    {
+      "check": "layer-rules",
+      "command": "",
+      "exit_code": null,
+      "status": "not applicable",
+      "reason": "no rubric.layerRules in .claude/workflow-config.json",
+      "gating": true,
+      "items": []
+    },
+    {
+      "check": "suite",
+      "command": "(cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml",
+      "exit_code": 0,
+      "status": "passed",
+      "reason": "exit 0 at bc8f888d4d58",
+      "gating": true,
+      "items": []
+    },
+    {
+      "check": "tests-removed",
+      "command": "(cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at f6524807ae00 and bc8f888d4d58",
+      "exit_code": 0,
+      "status": "passed",
+      "reason": "1562 tests, none removed or newly skipped",
+      "gating": true,
+      "items": []
+    },
+    {
+      "check": "changed-line-coverage",
+      "command": "/home/dmitry/.cache/rubric-tools/bin/diff-cover coverage.xml --compare-branch=f6524807ae001ede7b1e4bc637eccd1835054f14 --fail-under=80",
+      "exit_code": 1,
+      "status": "failed",
+      "reason": "changed-line coverage below the threshold",
+      "gating": true,
+      "items": [
+        "runtime/rubric/__main__.py:20-21",
+        "runtime/rubric/actions.py:69-70,76,85-97,102-103,111-120,122-149,166,181-182,188-189,205",
+        "runtime/rubric/cli.py:107",
+        "runtime/rubric/gitutil.py:206-207,209",
+        "runtime/rubric/tracker.py:57-58,60,99-102,104-105,114,123,147-150,153-158,162-165,170-173,181-182,186-202,211,215,221-225,228-229,234-243,252,263,279,281-287,290-295,302,322-323,331,335-336,340,351,353-367,369-370,380,382-388,396,402-403,411-418,427-428,454-457,464-479,486,489-490,498-499,501-505,514,531-538,554,557-558,576-583,585-591,593-614,616-619",
+        "runtime/tests/test_rubric_goal_write_denies.py:86-87",
+        "runtime/tests/test_rubric_next.py:28-29,44-45",
+        "runtime/tests/test_rubric_tickets_github.py:34-35",
+        "runtime/tests/test_rubric_tickets_jira.py:25-26",
+        "runtime/tests/test_rubric_tickets_linear.py:26-27",
+        "left out: site/astro.config.mjs (tool config, no suite runs it)"
+      ]
+    },
+    {
+      "check": "overall-coverage",
+      "command": "(cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml at f6524807ae00 and bc8f888d4d58",
+      "exit_code": 1,
+      "status": "failed",
+      "reason": "overall coverage fell from 93.5% at the base to 92.3% at head",
+      "gating": true,
+      "items": []
+    },
+    {
+      "check": "shuffled",
+      "command": "",
+      "exit_code": null,
+      "status": "not measured",
+      "reason": "set rubric.testShuffled in .claude/workflow-config.json, with {seed} where the seed goes (pytest: uv run --with pytest-random-order pytest -p random_order --random-order-seed={seed})",
+      "gating": false,
+      "items": []
+    }
+  ]
+}

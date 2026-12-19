@@ -32,6 +32,11 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 | #596 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest python -m pytest tests/test_rubric_tickets_jira.py -q -p no:cacheprovider` exit 1 (5 of 5 failed; controls: none); GREEN same command exit 0; repoScope {} accepted as no filter (R2) |
 | #597 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest python -m pytest tests/test_rubric_tickets_linear.py -q -p no:cacheprovider` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; Linear team filter unverified without an account |
 | #595 | Done | 2026-12-19 | RED (stand-in) `bash scripts/check-launcher-guide.sh`: no such file (127), `docs-drift` listed api-reference; GREEN 18 passed exit 0, no api-reference drift, site build exit 0; site needed `npm ci` |
+| launcher-interface-rv-1 | Pending | - | - |
+| launcher-interface-rv-2 | Pending | - | - |
+| launcher-interface-rv-3 | Pending | - | - |
+| launcher-interface-rv-4 | Pending | - | - |
+| launcher-interface-rv-5 | Pending | - | - |
 
 `ticket:complete` updates a row and commits it with the ticket, so the table holds no SHAs; `git log --grep "Ticket: <ID>"` finds the commit. Notes are one line, in the form `ticket:complete` gives for the ticket's `Type:`: for a `test` ticket, the RED and GREEN commands with their exit codes, the RED count with its controls (RED tests that passed) named, and any deviation in ten words or fewer. `rubric block` writes Blocked rows and commits each one on its own.
 
@@ -50,6 +55,11 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 | 7 | #596 | Jira reader and the shared HTTPS helper | Medium | #591 |
 | 8 | #597 | Linear reader, then the security and integration docs re-intake | Medium | #591, #596 |
 | 9 | #595 | Outside-caller guide, api-reference and README re-intake, site entry | Medium | #590, #591, #592, #593, #594, #596, #597, #598 |
+| 10 | launcher-interface-rv-1 | Split the four functions over CCN 15 | Low | None |
+| 11 | launcher-interface-rv-2 | Remove the new jscpd clone in check-launcher-guide.sh | Low | None |
+| 12 | launcher-interface-rv-3 | Clear the gitleaks finding on the Linear sentinel key | Low | None |
+| 13 | launcher-interface-rv-4 | Raise changed-line coverage to 80% | Medium | launcher-interface-rv-1 |
+| 14 | launcher-interface-rv-5 | Bring overall coverage back to the base's | Medium | launcher-interface-rv-4 |
 
 ---
 
@@ -332,6 +342,108 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 - [ ] AC31
 - [ ] AC32
 - [ ] AC33
+
+---
+
+### launcher-interface-rv-1: Split the four functions over CCN 15
+
+**Skill:** fullstack-dev-skills:python-pro
+**Docs:** none
+**Depends on:** none
+**Type:** refactor
+**Files:** runtime/rubric/actions.py, runtime/rubric/tracker.py, plugin/runtime/rubric.pyz
+**Allow:** none
+**Allow break:** none
+
+`rubric check`'s gating `complexity` record failed: `actions.py::_tracker_actions` (CCN 20), `actions.py::build` (CCN 20), `tracker.py::_backlog` (CCN 26) and `tracker.py::_linear` (CCN 16). Split each into helpers with the same behaviour, then `make rubric`.
+
+**RED:** refactor: `lizard -C 15 -w runtime/rubric/actions.py runtime/rubric/tracker.py` lists the four functions before; the full suite passes before and after.
+**RED files:** none
+
+**Acceptance criteria:**
+- [ ] `lizard -C 15 -w runtime/rubric/actions.py runtime/rubric/tracker.py` exits 0
+- [ ] `python3 plugin/runtime/rubric.pyz cached -- make rubric-test` passes, and no test file changes
+
+---
+
+### launcher-interface-rv-2: Remove the new jscpd clone in check-launcher-guide.sh
+
+**Skill:** none
+**Docs:** none
+**Depends on:** none
+**Type:** refactor
+**Files:** scripts/check-launcher-guide.sh
+**Allow:** none
+**Allow break:** none
+
+The gating `duplication` record failed on one new clone: `scripts/check-launcher-guide.sh:9-16` and `scripts/test-eval-intake.sh:13-20` (57 tokens, the counter header). Reshape the new script's header so it no longer copies the old one; leave `test-eval-intake.sh` alone.
+
+**RED:** refactor: `jscpd --min-tokens 50 --baseline-from-ref f6524807 --fail-on-new-clones` reports the clone before; `bash scripts/check-launcher-guide.sh` passes before and after.
+**RED files:** none
+
+**Acceptance criteria:**
+- [ ] `jscpd --min-tokens 50 --baseline-from-ref f6524807 --fail-on-new-clones --silent .` exits 0
+- [ ] `bash scripts/check-launcher-guide.sh` passes
+
+---
+
+### launcher-interface-rv-3: Clear the gitleaks finding on the Linear sentinel key
+
+**Skill:** none
+**Docs:** none
+**Depends on:** none
+**Type:** stand-in
+**Files:** runtime/tests/test_rubric_tickets_linear.py
+**Allow:** none
+**Allow break:** none
+
+The gating `secrets` record failed on `runtime/tests/test_rubric_tickets_linear.py:10` and `docs/specs/todo/launcher-interface/red/test_rubric_tickets_linear.py.txt:10` (`generic-api-key`): the fake key Linear must reject. `rubric check` scans every commit since the base with only the base's suppressions.
+
+**RED:** stand-in: `rubric check --spec launcher-interface --json` reports the `secrets` record failed.
+**RED files:** none
+
+**Acceptance criteria:**
+- [ ] The `secrets` record of `rubric check --spec launcher-interface --json` passes
+
+---
+
+### launcher-interface-rv-4: Raise changed-line coverage to 80%
+
+**Skill:** fullstack-dev-skills:python-pro, fullstack-dev-skills:test-master
+**Docs:** none
+**Depends on:** launcher-interface-rv-1
+**Type:** stand-in
+**Files:** runtime/tests/test_rubric_launcher_coverage.py
+**Allow:** none
+**Allow break:** none
+
+The gating `changed-line-coverage` record failed (below 80%): most of `actions.py::_tracker_actions` and the text readers run only through the archive in a subprocess, which coverage does not see, and the Jira and Linear reply mapping has no test. Add in-process tests (`rubric.__main__.main`) with the real tools: `next --tickets` fixtures, the tiki and Backlog.md readers, and the pure helpers (`jql_quote`, `jira_origin`, `adf_text`, `utc`, `validate`, `_scope`). No stubs (owner decision 2026-12-09): a Jira or Linear reply mapping that needs a fake server stays uncovered.
+
+**RED:** stand-in: the `changed-line-coverage` record of `rubric check` fails before.
+**RED files:** none
+
+**Acceptance criteria:**
+- [ ] The `changed-line-coverage` record of `rubric check --spec launcher-interface --json` passes
+
+---
+
+### launcher-interface-rv-5: Bring overall coverage back to the base's
+
+**Skill:** fullstack-dev-skills:test-master
+**Docs:** none
+**Depends on:** launcher-interface-rv-4
+**Type:** stand-in
+**Files:** runtime/tests/test_rubric_launcher_coverage.py
+**Allow:** none
+**Allow break:** none
+
+The gating `overall-coverage` record failed: 93.5% at the base, 92.3% at head. rv-4's tests come first; this ticket adds any test still needed under the same no-stubs rule.
+
+**RED:** stand-in: the `overall-coverage` record of `rubric check` fails before.
+**RED files:** none
+
+**Acceptance criteria:**
+- [ ] The `overall-coverage` record of `rubric check --spec launcher-interface --json` passes
 
 ---
 
