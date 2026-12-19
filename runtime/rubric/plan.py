@@ -769,6 +769,23 @@ def find_spec(cwd: Path, ticket: str) -> str:
     return hits[0]
 
 
+def _refuse_assumptions_edits(cwd: Path, changed: Path, rel: str) -> None:
+    """Refuse a deleted assumptions.md, one that lacks a changed-assumption row HEAD has, or one whose planning table
+    differs from HEAD's."""
+    if not changed.is_file():
+        raise GuardError(f"{rel} is deleted; nothing was committed")
+    work, head = changed.read_text(encoding="utf-8"), git(cwd, "show", f"HEAD:{rel}", check=False)
+    kept = changed_rows(work)
+    lost = [i for i in changed_rows(head) if i not in kept]
+    if lost:
+        raise GuardError(f"{rel} lacks changed-assumption row {', '.join(lost)} that HEAD has; nothing was committed")
+    # The planning table is the check's record: edited, deleted or added rows are the owner's to rule on.
+    was, now = planning_rows(head), planning_rows(work)
+    moved = [i for i in was if was[i] != now.get(i)] + [i for i in now if i not in was]
+    if moved:
+        raise GuardError(f"{rel} changes planning row {', '.join(moved)} that HEAD has; nothing was committed")
+
+
 def commit(cwd: Path, spec: str) -> bool:
     """Commit Blocked rows that guard block left uncommitted, with the spec's assumptions.md. Nothing else may be dirty."""
     path = plan_path(cwd, spec)
@@ -781,21 +798,7 @@ def commit(cwd: Path, spec: str) -> bool:
         return False
     dirty = [line[3:] for line in lines]
     if rels[1] in dirty:  # a changed-assumption row is the owner's to rule on: it never leaves through this commit
-        changed = path.with_name("assumptions.md")
-        if not changed.is_file():
-            raise GuardError(f"{rels[1]} is deleted; nothing was committed")
-        work, head = changed.read_text(encoding="utf-8"), git(cwd, "show", f"HEAD:{rels[1]}", check=False)
-        kept = changed_rows(work)
-        lost = [i for i in changed_rows(head) if i not in kept]
-        if lost:
-            raise GuardError(
-                f"{rels[1]} lacks changed-assumption row {', '.join(lost)} that HEAD has; nothing was committed"
-            )
-        # The planning table is the check's record: edited, deleted or added rows are the owner's to rule on.
-        was, now = planning_rows(head), planning_rows(work)
-        moved = [i for i in was if was[i] != now.get(i)] + [i for i in now if i not in was]
-        if moved:
-            raise GuardError(f"{rels[1]} changes planning row {', '.join(moved)} that HEAD has; nothing was committed")
+        _refuse_assumptions_edits(cwd, path.with_name("assumptions.md"), rels[1])
     git(cwd, "add", "--", *dirty)
     git(cwd, "commit", "-q", "-m", f"docs({spec}): record Blocked rows in the plan", "--", *dirty)
     return True

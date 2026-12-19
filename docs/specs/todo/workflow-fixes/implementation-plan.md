@@ -42,6 +42,7 @@ Conventions settled at planning, binding on every ticket:
 | #579 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_guard_block.py -q -p no:cacheprovider -k saves_the_assumptions_file` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; RED test fixed to assert, not FileNotFoundError |
 | #587 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_guard_block.py -q -p no:cacheprovider -k planning_row_changed` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
 | #578 | Done | 2026-12-19 | RED `cd scripts && uv run --no-project --python 3.11 --with pytest python -m pytest tests/test_reopen_blocked_text.py -q -p no:cacheprovider` exit 1 (2 of 2 failed; controls: none); GREEN same command exit 0; none |
+| workflow-fixes-rv-1 | Done | 2026-12-19 | refactor: `make rubric-test` green before and after; plan.py::commit CCN 17 to 8; none |
 
 `ticket:complete` updates a row and commits it with the ticket, so the table holds no SHAs; `git log --grep "Ticket: <ID>"` finds the commit. Notes are one line, in the form `ticket:complete` gives for the ticket's `Type:`. `rubric block` writes Blocked rows and commits each one on its own.
 
@@ -67,6 +68,7 @@ Text-only tickets first, then runtime code the run never calls, then the tools t
 | 12 | #579 | `rubric block` saves the `assumptions.md` it restores | High | None |
 | 13 | #587 | The plan commit refuses a changed planning row | Medium | #579 |
 | 14 | #578 | The guide and `spec:create` say how to reopen a blocked ticket | Low | #579, #574 |
+| 15 | workflow-fixes-rv-1 | Bring `plan.py::commit` back under CCN 15 (review fix round 1) | Low | #587 |
 
 ---
 
@@ -377,6 +379,25 @@ The documented route follows the intake-rubric spec's ir-3 rerun (its goal promp
 **Acceptance criteria:**
 - [ ] AC13
 - [ ] AC14
+
+### workflow-fixes-rv-1: `plan.py::commit` is over the complexity limit
+
+**Skill:** fullstack-dev-skills:python-pro
+**Docs:** none
+**Depends on:** #587
+**Type:** refactor
+**Files:** runtime/rubric/plan.py, plugin/runtime/rubric.pyz
+**Allow:** none
+**Allow break:** none
+
+Review fix round 1. `rubric check`'s gating `complexity` record failed: `runtime/rubric/plan.py::commit (line 772, CCN 17)`, after #587 added the planning-row refusal. Move the `assumptions.md` refusals (deleted file, lost changed-assumption row, changed planning row) into one helper beside `commit`, keeping every message and the order of the checks. No behaviour change and no test file changes.
+
+**RED:** refactor: `make rubric-test` green before and after; `lizard runtime/rubric/plan.py` shows `commit` at CCN 17 before and at most 15 after
+**RED files:** none
+
+**Acceptance criteria:**
+- [ ] `rubric check`'s `complexity` record no longer lists `runtime/rubric/plan.py::commit`
+- [ ] The runtime suite passes unchanged
 
 ---
 
