@@ -205,6 +205,22 @@ def test_block_saves_the_assumptions_file_it_restores_beside_the_patch(git_repo,
     assert (git_repo.root / A_FILE).read_text() == A_TABLE + A_ROW
 
 
+def test_commit_plan_refuses_an_assumptions_file_whose_planning_row_changed(git_repo, capsys):
+    from rubric import plan
+    from rubric.errors import GuardError
+
+    before = recorded(git_repo)
+    flipped = (A_TABLE + A_ROW).replace("| holds |", "| conflicts |")
+    git_repo.write(A_FILE, flipped)
+
+    with pytest.raises(GuardError, match="demo:A1"):
+        plan.commit(git_repo.root, "demo")
+
+    assert git_repo.head() == before
+    assert git_repo.git("status", "--porcelain") == f"M {A_FILE}"
+    assert (git_repo.root / A_FILE).read_text() == flipped
+
+
 def test_block_keeps_the_row_the_ticket_added_and_restores_the_rest_of_the_file(git_repo, capsys):
     recorded(git_repo)
     git_repo.write("src/app.py", "def add(a, b):\n    return 0\n")

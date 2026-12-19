@@ -40,7 +40,7 @@ Conventions settled at planning, binding on every ticket:
 | #570 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_guard_plan_check.py -q -p no:cacheprovider -k four_backtick` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
 | #571 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_rubric_block.py -q -p no:cacheprovider -k largest_number` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
 | #579 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_guard_block.py -q -p no:cacheprovider -k saves_the_assumptions_file` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; RED test fixed to assert, not FileNotFoundError |
-| #587 | Pending | - | - |
+| #587 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_guard_block.py -q -p no:cacheprovider -k planning_row_changed` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
 | #578 | Pending | - | - |
 
 `ticket:complete` updates a row and commits it with the ticket, so the table holds no SHAs; `git log --grep "Ticket: <ID>"` finds the commit. Notes are one line, in the form `ticket:complete` gives for the ticket's `Type:`. `rubric block` writes Blocked rows and commits each one on its own.

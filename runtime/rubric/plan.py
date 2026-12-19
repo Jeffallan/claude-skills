@@ -224,6 +224,23 @@ def changed_rows(text: str) -> dict[str, str]:
     return {row[0]: lines[i] for i, row in read_changed(text)[1].items()}
 
 
+def planning_rows(text: str) -> dict[str, list[str]]:
+    """ID -> cells of each row of the planning table: the first table outside code fences whose header has `ID` and
+    `Verdict` columns (the changed-assumption table has no `Verdict`)."""
+    lines = text.splitlines()
+    table: list[list[str]] = []
+    for line, fence in zip(lines, fenced(lines), strict=True):
+        if not fence and line.lstrip().startswith("|"):
+            table.append(cells(line))
+            continue
+        if table and "ID" in table[0] and "Verdict" in table[0]:
+            break
+        table = []
+    if not table or "ID" not in table[0] or "Verdict" not in table[0]:
+        return {}
+    return {row[0]: row for row in table[2:] if row}
+
+
 def keep_added_rows(start: str, work: str) -> str:
     """The start text plus the changed-assumption rows `work` added; every other edit in `work` is dropped."""
     had = changed_rows(start)
@@ -767,12 +784,18 @@ def commit(cwd: Path, spec: str) -> bool:
         changed = path.with_name("assumptions.md")
         if not changed.is_file():
             raise GuardError(f"{rels[1]} is deleted; nothing was committed")
-        kept = changed_rows(changed.read_text(encoding="utf-8"))
-        lost = [i for i in changed_rows(git(cwd, "show", f"HEAD:{rels[1]}", check=False)) if i not in kept]
+        work, head = changed.read_text(encoding="utf-8"), git(cwd, "show", f"HEAD:{rels[1]}", check=False)
+        kept = changed_rows(work)
+        lost = [i for i in changed_rows(head) if i not in kept]
         if lost:
             raise GuardError(
                 f"{rels[1]} lacks changed-assumption row {', '.join(lost)} that HEAD has; nothing was committed"
             )
+        # The planning table is the check's record: edited, deleted or added rows are the owner's to rule on.
+        was, now = planning_rows(head), planning_rows(work)
+        moved = [i for i in was if was[i] != now.get(i)] + [i for i in now if i not in was]
+        if moved:
+            raise GuardError(f"{rels[1]} changes planning row {', '.join(moved)} that HEAD has; nothing was committed")
     git(cwd, "add", "--", *dirty)
     git(cwd, "commit", "-q", "-m", f"docs({spec}): record Blocked rows in the plan", "--", *dirty)
     return True
