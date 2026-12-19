@@ -10,6 +10,7 @@ import base64
 import configparser
 import contextlib
 from dataclasses import dataclass, replace
+import fnmatch
 import html
 import io
 import os
@@ -225,6 +226,24 @@ def _measure(
 
 
 TOOL_CONFIG = re.compile(r"\.config\.(js|mjs|cjs|ts)$")  # tool config no test suite runs (owner, 2026-12-11)
+EXCLUDE_KEY = "rubric.coverageExclude"
+
+
+def split_exclusions(patterns: list[str]) -> tuple[list[str], list[str]]:
+    """`rubric.coverageExclude` patterns as (usable, refused). Empty, absolute (a leading `/` or a drive), with a
+    `..` part or a backslash, or only wildcards and `/`: refused, since each exempts nothing or everything."""
+    usable, refused = [], []
+    for p in patterns:
+        bad = (
+            not p
+            or p.startswith("/")
+            or re.match(r"[A-Za-z]:", p)
+            or ".." in p.split("/")
+            or "\\" in p
+            or re.fullmatch(r"[*?/]+", p)
+        )
+        (refused if bad else usable).append(p)
+    return usable, refused
 
 
 def _unmatched(cwd: Path, base: str, stdout: str, saved: bytes) -> list[str]:
@@ -270,8 +289,22 @@ def _added(cwd: Path, base: str) -> set[str]:
 
 
 def changed_lines_check(cwd: Path, base: str) -> Result:
-    """Gating: diff-cover passes the lines changed since `base` at the configured percentage (default 80)."""
+    """Gating: diff-cover passes the lines changed since `base` at the configured percentage (default 80).
+
+    A changed file no suite measures is left out when it is tool config or matches a `rubric.coverageExclude`
+    pattern as committed at `base`, never as the branch sets it; diff-cover's uncovered lines are never left out.
+    A malformed key raises, so the check is not measured."""
     head = measure(cwd, "HEAD", base)
+    patterns = settings.strings(cwd, EXCLUDE_KEY, base)
+    usable, refused = split_exclusions(patterns)
+    notes = [f"ignored pattern: {p!r}" for p in refused]
+    if settings.get(cwd, EXCLUDE_KEY, "HEAD") != settings.get(cwd, EXCLUDE_KEY, base):
+        notes.append(f"{EXCLUDE_KEY} changed on this branch; it takes effect after merge")
+    record = _changed_lines(cwd, base, head, usable)
+    return replace(record, items=[*record.items, *notes])
+
+
+def _changed_lines(cwd: Path, base: str, head: Measure | None, usable: list[str]) -> Result:
     if head is None:
         return changed.result(NOT_MEASURED, NO_COMMAND)
     if head.problem == RC_BLOCKED:  # a branch path that keeps the base's settings out fails, never holds the gate
@@ -284,6 +317,10 @@ def changed_lines_check(cwd: Path, base: str) -> Result:
     unmatched = _unmatched(cwd, base, head.diff.stdout, head.saved) if code in (0, 1) else []
     left_out = [f"left out: {f} (tool config, no suite runs it)" for f in unmatched if TOOL_CONFIG.search(f)]
     unmatched = [f for f in unmatched if not TOOL_CONFIG.search(f)]
+    for f in list(unmatched):
+        if hit := next((p for p in usable if fnmatch.fnmatchcase(f, p)), None):
+            left_out.append(f"left out: {f} (matched {hit!r}, {EXCLUDE_KEY} at the base)")
+            unmatched.remove(f)
     if code == 0 and unmatched:
         reason = f"diff-cover matched no coverage in the report for {', '.join(unmatched)}; check its source paths"
         return changed.result(NOT_MEASURED, reason, command, 0)
