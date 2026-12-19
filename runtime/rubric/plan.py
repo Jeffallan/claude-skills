@@ -64,6 +64,18 @@ def fenced(lines: list[str]) -> list[bool]:
     return out
 
 
+COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
+
+
+def uncommented(lines: list[str]) -> list[str]:
+    """`lines` with each HTML comment replaced by only the newlines it held, so line numbers and the text outside
+    it are kept. An unclosed `<!--` runs to the end."""
+    # shortcut: a <!-- inside an inline code span opens a comment; upgrade if a real doc trips on it.
+    if not lines:
+        return []
+    return COMMENT.sub(lambda m: "\n" * m[0].count("\n"), "\n".join(lines)).split("\n")
+
+
 def _table(lines: list[str], heading: str) -> list[int]:
     """Line indexes of the data rows of the first table under `## <heading>`."""
     return _table_lines(lines, heading)[2:]  # header and separator

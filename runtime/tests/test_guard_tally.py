@@ -139,6 +139,17 @@ def test_a_table_with_no_separator_row_is_refused(tmp_path, capsys):
     }
 
 
+def test_an_example_table_inside_an_html_comment_is_never_the_table_counted(tmp_path, capsys):
+    example = "<!--\n" + HEAD + row(1, "holds") + row(2, "holds") + "-->\n\n"
+    assert refused(capsys, packet(tmp_path, example + HEAD), "--count", "2") == [
+        "the table has no rows",
+        "0 rows were counted, --count says 2",
+    ]
+    inline = "Intro <!-- an example:\n\n" + HEAD + row(1, "holds") + row(2, "holds") + "\nend -->\nText.\n\n"
+    code, out, problems = run(capsys, packet(tmp_path, inline + HEAD + row(1, "conflicts")), "--count", "1")
+    assert (code, out, problems) == (0, "1 rows: 0 holds, 1 conflicts, 0 unknown", [])
+
+
 def test_a_table_with_no_rows_is_refused_under_sequence(tmp_path, capsys):
     assert refused(capsys, packet(tmp_path, HEAD), "--count", "0") == ["the table has no rows"]
     head_only = packet(tmp_path, "| ID | Ticket | Assumption | Verdict |\n")
