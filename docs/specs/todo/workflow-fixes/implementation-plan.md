@@ -37,7 +37,7 @@ Conventions settled at planning, binding on every ticket:
 | #573 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_guard_docs.py -q -p no:cacheprovider -k test_a_symbol_cited_twice_is_one_drift_reason` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
 | #572 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_guard_docs.py -q -p no:cacheprovider -k squash_merged_audit` exit 1 (2 of 3 failed; controls: test_a_squash_merged_audit_still_counts_a_cited_change_the_audit_never_read); GREEN same command exit 0; docs-drift on this repo: no drift, 14 squash warnings |
 | #588 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_guard_tally.py -q -p no:cacheprovider -k test_an_example_table_inside_an_html_comment_is_never_the_table_counted` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
-| #570 | Pending | - | - |
+| #570 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_guard_plan_check.py -q -p no:cacheprovider -k four_backtick` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
 | #571 | Pending | - | - |
 | #579 | Pending | - | - |
 | #587 | Pending | - | - |

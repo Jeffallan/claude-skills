@@ -346,13 +346,12 @@ def sections(plan_file: Path, text: str | None = None) -> dict[str, dict[str, st
     `text`, when given, is read instead of the file (the plan as committed)."""
     found: dict[str, dict[str, str]] = {}
     current: dict[str, str] | None = None
-    fenced = in_tickets = False
-    for line in (plan_file.read_text(encoding="utf-8") if text is None else text).splitlines():
-        if line.startswith("```"):
-            fenced = not fenced  # a four-backtick fence holding a three-backtick one is misread
-        elif fenced:
+    in_tickets = False
+    lines = (plan_file.read_text(encoding="utf-8") if text is None else text).splitlines()
+    for line, fence in zip(lines, fenced(lines), strict=True):
+        if fence:
             continue
-        elif line.startswith("## "):
+        if line.startswith("## "):
             in_tickets, current = line[3:].strip() == "Tickets", None
         elif not in_tickets:
             continue
