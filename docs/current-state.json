@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "built_at": {
-    "head": "0b333f6133e1ae85f8894df61f905e116da49b9d",
-    "system_description": "87782b6",
+    "head": "b0c2105b01db5fd9592c578ff96beaa6ff45cd27",
+    "system_description": "423e1cf",
     "date": "2026-12-18"
   },
   "components": [
@@ -62,5 +62,136 @@
     }
   ],
   "findings": [],
-  "drift": []
+  "drift": [
+    {
+      "doc": "README.md",
+      "command": "intake:create-onboarding",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "architecture/api-reference.md",
+      "command": "intake:document-api",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "architecture/data-model.md",
+      "command": "intake:document-data-model",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "architecture/external-integrations.md",
+      "command": "intake:document-integrations",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "architecture/file-tree.md",
+      "command": "intake:document-file-tree",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "domain/features.md",
+      "command": "intake:document-features",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "domain/glossary.md",
+      "command": "intake:document-glossary",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "domain/user-model.md",
+      "command": "intake:document-user-model",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "flows/user-flow.md",
+      "command": "intake:document-user-flow",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "intake-existing-docs.md",
+      "command": "intake:existing-docs",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "operations/configuration.md",
+      "command": "intake:document-config",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "security/authorization.md",
+      "command": "intake:document-authorization",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "security/security.md",
+      "command": "intake:document-security",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    }
+  ]
 }
