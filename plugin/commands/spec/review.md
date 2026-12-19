@@ -104,6 +104,8 @@ rubric check --docs --base <merge-base> --spec <spec-name> --json
 - A gating record failed: send the failed records back to the same writer once, review and rerun the check. A second fail goes to the owner (attended: show the failed records and ask with `AskUserQuestion` whether to fix the docs by hand or stop) or, under a goal, into `review/result.md`'s Blocked table with `rubric check --docs` as the gate. Commit the docs the writer did get right either way.
 - `overall` is `flagged` (a gating docs record was not measured because its tool is missing): no rewrite fixes that. Attended, show each not measured record with its install hint and ask the owner with `AskUserQuestion` whether to install the tool and rerun the check, or stop; under a goal, record it in `review/result.md`'s Blocked table with `rubric check --docs` as the gate. Commit the docs the writer did get right either way.
 
+Every docs commit here, the passed one and each "commit the docs the writer did get right" one, carries a `Review: <spec-name>` line in its body, so `rubric docs-drift` counts it as a workflow update and not a hand edit.
+
 These docs commits fall outside every ticket's `Files:` lines. The outside-plan check of the next `rubric check` only shows them; it never fails the spec for them.
 
 ### Docs graders

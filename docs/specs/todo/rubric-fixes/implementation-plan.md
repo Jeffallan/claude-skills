@@ -25,7 +25,7 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 |--------|--------|----------------|-------|
 | #604 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_intake_tells.py -q -p no:cacheprovider` exit 1 (6 of 10 failed; controls: the four single-fence cases of test_a_tell_inside_a_fence_is_not_reported); GREEN same command exit 0; none |
 | #605 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_guard_current_state.py tests/test_rubric_docs_group.py -q -p no:cacheprovider -k "escaped_pipe or commented"` exit 1 (3 of 3 failed; controls: none); GREEN same command exit 0; current-state recompiled, stale before the ticket |
-| #607 | Pending | - | - |
+| #607 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_guard_docs.py -q -p no:cacheprovider -k review_line` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
 | #611 | Pending | - | - |
 | #606 | Pending | - | - |
 | #609 | Pending | - | - |

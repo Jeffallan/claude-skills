@@ -264,7 +264,8 @@ def drift(cwd: Path, all_rows: bool = False) -> list[dict[str, Any]]:
     A doc with notes and no reasons is not drift: its row is returned only with `all_rows`.
 
     A commit that changes the doc counts as its update (the ticket workflow edits code and docs together); one
-    without an `Intake:` or `Ticket:` trailer is a hand edit, reported so a rerun keeps it.
+    without an `Intake:`, `Ticket:` or `Review:` line (the review's docs commit carries `Review: <spec-name>`) is
+    a hand edit, reported so a rerun keeps it.
 
     When `verified:` is not an ancestor of HEAD (its audit branch was squash-merged), the code reasons come from
     the audited tree against HEAD, the commit that lands the audited copy is no hand edit, and a warning is printed.
@@ -321,7 +322,7 @@ def drift(cwd: Path, all_rows: bool = False) -> list[dict[str, Any]]:
                 # A line match, not git's trailer parser: Claude Code's Co-Authored-By paragraph, added after
                 # a blank line, makes git stop reading an earlier Ticket: line as a trailer.
                 body = git(cwd, "log", "-1", "--format=%B", sha)
-                marked = re.search(r"^(Intake|Ticket): \S", body, re.M)
+                marked = re.search(r"^(Intake|Ticket|Review): \S", body, re.M)
                 if not marked and sha != added and "edited outside the workflow since its audit" not in reasons:
                     reasons.append("edited outside the workflow since its audit")
                 continue
