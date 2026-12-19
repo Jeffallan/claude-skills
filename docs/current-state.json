@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "built_at": {
-    "head": "8c6f0043d92d2f1cabb86a2c9b15e1af431a3176",
+    "head": "11a7f0622d7f03109d162fca85a34a98aec96bca",
     "system_description": "8c6f0043",
     "date": "2026-12-19"
   },
@@ -78,15 +78,11 @@
         "cites runtime/rubric/tracker.py::_tiki",
         "cites runtime/rubric/tracker.py::_backlog",
         "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/actions.py::_tracker_actions",
-        "cites runtime/rubric/tracker.py::read",
-        "cites runtime/rubric/tracker.py::read",
         "cites runtime/rubric/tracker.py::read",
         "cites runtime/rubric/tracker.py::github_repo",
         "cites runtime/rubric/tracker.py::linear",
-        "cites runtime/rubric/tracker.py::_post_json",
-        "cites runtime/rubric/tracker.py::github_repo"
+        "cites runtime/rubric/tracker.py::_post_json"
       ],
       "notes": [
         "matches sources runtime/rubric/tracker.py: runtime/rubric/tracker.py",
@@ -99,12 +95,13 @@
       "command": "intake:document-data-model",
       "verified": "87782b6",
       "reasons": [
-        "edited outside the workflow since its audit",
+        "cites runtime/rubric/block.py::save_and_restore",
         "cites runtime/rubric/gitutil.py::_build",
-        "cites runtime/rubric/gitutil.py::_build",
-        "cites runtime/rubric/batches.py::_edit_denies"
+        "cites runtime/rubric/batches.py::_edit_denies",
+        "cites runtime/rubric/block.py::block"
       ],
       "notes": [
+        "matches sources runtime/rubric/block.py: runtime/rubric/block.py",
         "matches sources runtime/rubric/gitutil.py: runtime/rubric/gitutil.py",
         "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py"
       ],
@@ -120,23 +117,11 @@
         "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/tracker.py::_linear",
         "cites runtime/rubric/tracker.py::text",
-        "cites runtime/rubric/tracker.py::_tiki",
-        "cites runtime/rubric/tracker.py::_backlog",
-        "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/tracker.py::_linear",
-        "cites runtime/rubric/tracker.py::_tiki",
-        "cites runtime/rubric/tracker.py::_backlog",
-        "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/tracker.py::read",
         "cites runtime/rubric/tracker.py::_post_json",
         "cites runtime/rubric/tracker.py::linear",
-        "cites runtime/rubric/tracker.py::read",
         "cites runtime/rubric/tracker.py::github_repo",
-        "cites runtime/rubric/tracker.py::linear",
-        "cites runtime/rubric/tracker.py::_post_json",
-        "cites runtime/rubric/tracker.py::_required",
-        "cites runtime/rubric/tracker.py::_post_json",
-        "cites runtime/rubric/tracker.py::_post_json"
+        "cites runtime/rubric/tracker.py::_required"
       ],
       "notes": [
         "matches sources site/astro.config.mjs: site/astro.config.mjs",
@@ -150,8 +135,6 @@
       "command": "intake:document-file-tree",
       "verified": "87782b6",
       "reasons": [
-        "edited outside the workflow since its audit",
-        "cites runtime/rubric/cli.py::add_parser",
         "cites runtime/rubric/cli.py::add_parser"
       ],
       "notes": [
@@ -166,28 +149,32 @@
       "command": "intake:document-features",
       "verified": "87782b6",
       "reasons": [
-        "edited outside the workflow since its audit",
-        "cites runtime/rubric/plan.py::fenced",
         "cites runtime/rubric/cli.py::add_parser",
+        "cites runtime/rubric/block.py::block",
+        "cites runtime/rubric/docs.py::drift",
+        "cites runtime/rubric/specstatus.py::collect",
         "cites runtime/rubric/batches.py::_spec_files",
         "cites runtime/rubric/batches.py::launch",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/specstatus.py::collect"
+        "cites runtime/rubric/plan.py::fenced",
+        "cites runtime/rubric/batches.py::_edit_denies"
       ],
       "notes": [
-        "matches sources runtime/rubric/*.py: runtime/rubric/plan.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/docs.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/__main__.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/gitutil.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/cli.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/tracker.py",
-        "matches sources scripts/test-*.sh: scripts/test-plugin-tree.sh",
-        "matches sources Makefile: Makefile",
         "matches sources runtime/rubric/*.py: runtime/rubric/actions.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/batches.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/block.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/cli.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/docs.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/gitutil.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/intake.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/plan.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/settings.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/specstatus.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/tally.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/tracker.py",
+        "matches sources scripts/test-*.sh: scripts/test-plugin-tree.sh",
         "matches sources site/scripts/sync-content.mjs: site/scripts/sync-content.mjs",
-        "matches sources runtime/rubric/*.py: runtime/rubric/specstatus.py"
+        "matches sources Makefile: Makefile"
       ],
       "source": "rubric docs-drift"
     },
@@ -196,26 +183,28 @@
       "command": "intake:document-glossary",
       "verified": "87782b6",
       "reasons": [
-        "edited outside the workflow since its audit",
-        "cites runtime/rubric/block.py::block",
         "cites runtime/rubric/cli.py::add_parser",
         "cites runtime/rubric/batches.py::launch",
         "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/settings.py::spec_dir"
+        "cites runtime/rubric/block.py::block",
+        "cites runtime/rubric/settings.py::spec_dir",
+        "cites runtime/rubric/docs.py::drift"
       ],
       "notes": [
-        "matches sources runtime/rubric/*.py: runtime/rubric/plan.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/docs.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/tally.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/block.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/cli.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/__main__.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/gitutil.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/tracker.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/actions.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/batches.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/block.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/cli.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/docs.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/gitutil.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/intake.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/plan.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/settings.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/specstatus.py"
+        "matches sources runtime/rubric/*.py: runtime/rubric/specstatus.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/tally.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/tracker.py",
+        "matches sources version.json: version.json"
       ],
       "source": "rubric docs-drift"
     },
@@ -224,41 +213,13 @@
       "command": "intake:document-user-model",
       "verified": "87782b6",
       "reasons": [
-        "edited outside the workflow since its audit",
-        "cites runtime/rubric/batches.py::claude_args",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::claude_args",
-        "cites runtime/rubric/batches.py::claude_args",
-        "cites runtime/rubric/batches.py::_edit_denies",
         "cites runtime/rubric/batches.py::claude_args",
         "cites runtime/rubric/batches.py::_edit_denies"
       ],
       "notes": [
-        "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py",
-        "matches sources runtime/rubric/batches.py: runtime/rubric/batches.py"
+        "matches sources runtime/rubric/batches.py: runtime/rubric/batches.py",
+        "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py"
       ],
-      "source": "rubric docs-drift"
-    },
-    {
-      "doc": "flows/user-flow.md",
-      "command": "intake:document-user-flow",
-      "verified": "87782b6",
-      "reasons": [
-        "edited outside the workflow since its audit"
-      ],
-      "notes": [
-        "matches sources site/astro.config.mjs: site/astro.config.mjs"
-      ],
-      "source": "rubric docs-drift"
-    },
-    {
-      "doc": "intake-existing-docs.md",
-      "command": "intake:existing-docs",
-      "verified": "87782b6",
-      "reasons": [
-        "edited outside the workflow since its audit"
-      ],
-      "notes": [],
       "source": "rubric docs-drift"
     },
     {
@@ -266,8 +227,6 @@
       "command": "intake:document-config",
       "verified": "577c67f4",
       "reasons": [
-        "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/tracker.py::text"
       ],
@@ -283,35 +242,25 @@
       "command": "intake:document-authorization",
       "verified": "87782b6",
       "reasons": [
-        "edited outside the workflow since its audit",
+        "cites runtime/rubric/batches.py::claude_args",
+        "cites runtime/rubric/batches.py::_edit_denies",
         "cites runtime/rubric/tracker.py::read",
-        "cites runtime/rubric/cli.py::add_parser",
-        "cites runtime/rubric/cli.py::cmd_tickets",
-        "cites runtime/rubric/batches.py::claude_args",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::claude_args",
         "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/batches.py::_edit_denies",
         "cites runtime/rubric/batches.py::_strings",
         "cites runtime/tests/test_rubric_goal_write_denies.py::test_goal_launch_denies_edits_to_the_ticket_files",
-        "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::claude_args",
-        "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::claude_args",
-        "cites runtime/rubric/cli.py::cmd_next",
-        "cites runtime/rubric/actions.py::build",
         "cites runtime/tests/test_rubric_tickets_config_at_head.py::test_jira_site_comes_from_head_not_the_working_tree",
         "cites runtime/tests/test_rubric_tickets_config_at_head.py::test_tracker_comes_from_head_not_the_working_tree",
         "cites runtime/tests/test_rubric_next_at_head.py::test_an_uncommitted_specs_root_leaves_next_unchanged",
-        "cites runtime/tests/test_rubric_next_at_head.py::test_intake_follows_the_committed_current_state"
+        "cites runtime/tests/test_rubric_next_at_head.py::test_intake_follows_the_committed_current_state",
+        "cites runtime/rubric/cli.py::add_parser",
+        "cites runtime/rubric/cli.py::cmd_tickets",
+        "cites runtime/rubric/cli.py::cmd_next",
+        "edited outside the workflow since its audit"
       ],
       "notes": [
         "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py",
-        "matches sources runtime/rubric/tracker.py: runtime/rubric/tracker.py",
         "matches sources runtime/rubric/batches.py: runtime/rubric/batches.py",
+        "matches sources runtime/rubric/tracker.py: runtime/rubric/tracker.py",
         "matches sources runtime/rubric/actions.py: runtime/rubric/actions.py"
       ],
       "source": "rubric docs-drift"
@@ -323,8 +272,6 @@
       "reasons": [
         "cites runtime/rubric/tracker.py::_linear",
         "cites runtime/rubric/actions.py::_tracker_actions",
-        "cites runtime/rubric/tracker.py::_linear",
-        "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/actions.py::build"
       ],
       "notes": [
@@ -332,6 +279,16 @@
         "matches sources runtime/rubric/tracker.py: runtime/rubric/tracker.py",
         "matches sources runtime/rubric/actions.py: runtime/rubric/actions.py"
       ],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "system-description.md",
+      "command": "intake:create-system-description",
+      "verified": "8c6f0043",
+      "reasons": [
+        "cites runtime/rubric/intake.py::tell_problems"
+      ],
+      "notes": [],
       "source": "rubric docs-drift"
     }
   ]

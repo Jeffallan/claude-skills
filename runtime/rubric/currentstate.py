@@ -40,12 +40,14 @@ def _section(text: str, heading: re.Pattern[str]) -> str | None:
 
 
 def _tables(text: str) -> list[list[list[str]]]:
-    """Each Markdown table outside code fences, as rows of stripped cells, separator rows dropped."""
+    """Each Markdown table outside code fences and HTML comments, as rows of stripped cells (an escaped `\\|` stays
+    in its cell), separator rows dropped."""
     tables, cur = [], []
     lines = [*text.splitlines(), ""]
-    for line, fenced in zip(lines, plan.fenced(lines), strict=True):
-        if not fenced and line.strip().startswith("|"):
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    inside = plan.fenced(lines)
+    for line in plan.uncommented([line if not inside[n] else "" for n, line in enumerate(lines)]):
+        if line.strip().startswith("|"):
+            cells = plan.cells(line)
             if not all(re.fullmatch(r":?-+:?", c) for c in cells):
                 cur.append(cells)
         elif cur:

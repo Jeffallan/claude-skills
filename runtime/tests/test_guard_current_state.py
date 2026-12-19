@@ -430,3 +430,32 @@ def test_check_warning_names_a_changed_source_whatever_characters_its_name_has(g
     capsys.readouterr()
     assert main(["current-state", "--check"]) == 0
     assert capsys.readouterr().out == "fresh\n" + SOURCES_WARNING.format(files=name)
+
+
+def test_an_escaped_pipe_stays_in_its_cell():
+    from rubric import currentstate
+    from rubric.errors import GuardError
+
+    text = SD.replace("| Serves `src/app.py::add` |", r"| Serves `a \| b` filters |")
+    try:
+        got = currentstate.components("sd.md", text)
+    except GuardError as e:
+        pytest.fail(f"the escaped pipe split its cell: {e}")
+    assert [(c["name"], c["status"]) for c in got] == [
+        ("API", "wired"),
+        ("Exporter", "built, not wired"),
+        ("Billing v2", "planned"),
+    ]
+    assert got[0]["does"] == r"Serves `a \| b` filters"
+
+
+def test_a_commented_table_is_not_compiled():
+    from rubric import currentstate
+
+    example = (
+        "<!-- An example row:\n\n| Component | What it does | Status |\n|-----------|--------------|--------|\n"
+        "| Example | Not a real component | `wired` |\n-->\n\n"
+    )
+    text = SD.replace("| Component | What it does | Status |", example + "| Component | What it does | Status |", 1)
+    got = currentstate.components("sd.md", text)
+    assert [c["name"] for c in got] == ["API", "Exporter", "Billing v2"]
