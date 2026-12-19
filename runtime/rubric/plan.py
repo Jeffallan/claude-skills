@@ -328,11 +328,12 @@ def questions_table(path: Path, lines: list[str] | None = None) -> list[int]:
 
 
 def add_question(path: Path, ticket: str, question: str, asked_by: str) -> None:
-    """Append a row to the plan's Open questions table."""
+    """Append a row to the plan's Open questions table, numbered one past its largest number."""
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
     table = questions_table(path, lines)
-    row = [str(len(table) - 1), ticket, question.replace("|", "\\|"), asked_by]
+    numbers = [int(row[0]) for row in question_rows(lines) if row and row[0].isdigit()]
+    row = [str(max(numbers, default=0) + 1), ticket, question.replace("|", "\\|"), asked_by]
     lines.insert(table[-1] + 1, "| " + " | ".join(row) + " |")
     path.write_text("\n".join(lines) + ("\n" if text.endswith("\n") else ""), encoding="utf-8")
 
