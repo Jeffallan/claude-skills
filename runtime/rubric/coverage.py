@@ -304,6 +304,19 @@ def changed_lines_check(cwd: Path, base: str) -> Result:
     return replace(record, items=[*record.items, *notes])
 
 
+def _leave_out(unmatched: list[str], usable: list[str]) -> tuple[list[str], list[str]]:
+    """The `left out:` items for unmeasured files that are tool config or match a usable exclusion pattern, and the
+    files still unmatched."""
+    left_out = [f"left out: {f} (tool config, no suite runs it)" for f in unmatched if TOOL_CONFIG.search(f)]
+    rest = []
+    for f in (f for f in unmatched if not TOOL_CONFIG.search(f)):
+        if hit := next((p for p in usable if fnmatch.fnmatchcase(f, p)), None):
+            left_out.append(f"left out: {f} (matched {hit!r}, {EXCLUDE_KEY} at the base)")
+        else:
+            rest.append(f)
+    return left_out, rest
+
+
 def _changed_lines(cwd: Path, base: str, head: Measure | None, usable: list[str]) -> Result:
     if head is None:
         return changed.result(NOT_MEASURED, NO_COMMAND)
@@ -315,12 +328,7 @@ def _changed_lines(cwd: Path, base: str, head: Measure | None, usable: list[str]
         return missing(changed, DIFF_COVER)
     command, code = shlex.join(head.diff_argv), head.diff.returncode
     unmatched = _unmatched(cwd, base, head.diff.stdout, head.saved) if code in (0, 1) else []
-    left_out = [f"left out: {f} (tool config, no suite runs it)" for f in unmatched if TOOL_CONFIG.search(f)]
-    unmatched = [f for f in unmatched if not TOOL_CONFIG.search(f)]
-    for f in list(unmatched):
-        if hit := next((p for p in usable if fnmatch.fnmatchcase(f, p)), None):
-            left_out.append(f"left out: {f} (matched {hit!r}, {EXCLUDE_KEY} at the base)")
-            unmatched.remove(f)
+    left_out, unmatched = _leave_out(unmatched, usable)
     if code == 0 and unmatched:
         reason = f"diff-cover matched no coverage in the report for {', '.join(unmatched)}; check its source paths"
         return changed.result(NOT_MEASURED, reason, command, 0)

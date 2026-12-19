@@ -29,6 +29,7 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 | #611 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_launcher_coverage.py -q -p no:cacheprovider -k linear_team` exit 1 (2 of 2 failed; controls: none); GREEN same command exit 0; none |
 | #606 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_spec_base.py -q -p no:cacheprovider` exit 1 (3 of 3 failed; controls: none); GREEN same command exit 0; cmd_metrics validates --base, keeps the ref's name |
 | #609 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_coverage.py -q -p no:cacheprovider -k "base_excludes or added_on_the_branch or refused_exclusion"` exit 1 (2 of 3 failed; controls: test_an_exclusion_added_on_the_branch_is_ignored); GREEN same command exit 0; none |
+| rubric-fixes-rv-1 | Done | 2026-12-19 | refactor: `python3 plugin/runtime/rubric.pyz cached -- make rubric-test` green before and after; lizard CCN of _changed_lines 19 to 11; none |
 
 `ticket:complete` updates a row and commits it with the ticket, so the table holds no SHAs; `git log --grep "Ticket: <ID>"` finds the commit. Notes are one line, in the form `ticket:complete` gives for the ticket's `Type:`. `rubric block` writes Blocked rows and commits each one on its own.
 
@@ -44,6 +45,7 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 | 4 | #611 | An unmatched `linear.team` exits 2 | Low | None |
 | 5 | #606 | The default base follows `specBase`; goal runs denied `git config` | Medium | None |
 | 6 | #609 | `rubric.coverageExclude` read at the merge base | Medium | None |
+| 7 | rubric-fixes-rv-1 | `coverage._changed_lines` back under CCN 15 (spec:review fix round 1) | Low | #609 |
 
 No ticket depends on another; the order is by risk. #605 goes early because it can change `docs/current-state.json`. #607 must land before this spec's own `spec:review` so success criterion 3 can hold. Every ticket rebuilds `plugin/runtime/rubric.pyz`, so they run one at a time.
 
@@ -203,6 +205,32 @@ No ticket depends on another; the order is by risk. #605 goes early because it c
 - [ ] AC12
 - [ ] AC13
 - [ ] AC16
+
+---
+
+### rubric-fixes-rv-1: `coverage._changed_lines` back under CCN 15
+
+**Skill:** fullstack-dev-skills:python-pro
+**Docs:** none
+**Depends on:** #609
+**Type:** refactor
+**Files:** runtime/rubric/coverage.py, plugin/runtime/rubric.pyz
+**Allow:** none
+**Allow break:** none
+
+From spec:review round 1: the gating `complexity` record failed on `runtime/rubric/coverage.py::_changed_lines` (line 307, CCN 19; the base's `changed_lines_check` was 15).
+
+1. Move the left-out partition (the `TOOL_CONFIG` filter and the `rubric.coverageExclude` match) out of `_changed_lines` into a helper that returns the `left out:` items and the files still unmatched. Behaviour and items unchanged.
+2. `make rubric`.
+
+**RED:** refactor: `python3 plugin/runtime/rubric.pyz cached -- make rubric-test` green before and after; lizard CCN of `_changed_lines` 19 before, 15 or less after.
+**RED files:** none
+
+**Acceptance criteria:**
+- [ ] The `complexity` record of `rubric check --spec rubric-fixes` passes
+- [ ] The runtime suite passes with no test file changed
+- [ ] AC16
+
 
 ---
 
