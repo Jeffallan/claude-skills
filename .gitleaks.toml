@@ -1,0 +1,7 @@
+# Fake credentials the tests use on purpose; rubric reads this file from the merge base.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Test sentinels, never real keys"
+regexes = ['''lin_api_sentinel[0-9a-f]+''']
