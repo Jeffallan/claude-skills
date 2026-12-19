@@ -112,11 +112,13 @@ Apply the `--decision` pairs, refusing any ID or option that doesn't exist. For 
 
 Show the proposed tickets as a table (ID, title, depends on, acceptance criteria count). Ask the owner to approve all, edit, or drop tickets. Apply edits to the topic file before creating anything, so the file and the tracker agree.
 
+Then ask once per run, with `AskUserQuestion`: assign the new tickets to you, add a label marking them as planned work (`planned` unless you name another), both, or neither. The answer holds for every ticket this run creates. Skip the question when every ticket was dropped.
+
 When every ticket is dropped, or there were none, go to Step 4's "no tickets" path.
 
 ## Step 3: Create the tickets
 
-For each approved ticket, in dependency order, call the adapter's `create` operation (see `${CLAUDE_PLUGIN_ROOT}/references/adapters/operations.md`) with no group. The body is:
+For each approved ticket, in dependency order, call the adapter's `create` operation (see `${CLAUDE_PLUGIN_ROOT}/references/adapters/operations.md`) with no group, passing the assignee and label chosen in Step 2. The body is:
 
 ```markdown
 <What to build>

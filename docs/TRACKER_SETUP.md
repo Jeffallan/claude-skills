@@ -86,7 +86,7 @@ A few rules hold everywhere:
 { "tracker": "github-issues", "github": { "repo": "owner/repo" } }
 ```
 
-A spec is a parent issue titled with the spec name and labelled `spec`, and its tickets are sub-issues. Milestones stay free for versions. A ticket that already has a parent is moved only if you approve it by name. Build order between specs uses GitHub's native "blocked by" links. Everything goes through `gh`.
+A spec is a parent issue titled with the spec name and labelled `spec`, and its tickets are sub-issues. Milestones stay free for versions. A ticket that already has a parent is moved only if you approve it by name. Build order between specs uses GitHub's native "blocked by" links. New tickets can be assigned to you (`--assignee @me`) or labelled (`planned` unless you name another, created when missing), as you choose once per run; other trackers skip both. An issue has its repo's visibility. Everything goes through `gh`.
 
 ## GitHub Projects
 

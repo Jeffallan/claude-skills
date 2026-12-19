@@ -25,7 +25,7 @@ The adapter-operations names in each command's YAML definition use the IDs in th
 
 | ID | Operation | Input | Returns | Required |
 |----|-----------|-------|---------|----------|
-| `create` | Create a ticket | title, body, optional group | ticket ID | Yes |
+| `create` | Create a ticket | title, body, optional group, optional assignee (the owner) and label | ticket ID | Yes |
 | `read` | Read a ticket | ticket ID | title, body, status, labels, group, links, last update | Yes |
 | `list-spec-tickets` | List a spec's tickets | group ID | ticket IDs with status | Yes |
 | `link` | Link a ticket to a group | ticket ID, group ID | nothing | Yes |
@@ -46,6 +46,7 @@ The adapter-operations names in each command's YAML definition use the IDs in th
 - **No status moves.** There is no "set status" operation. Only `spec:complete` closes or reopens tickets.
 - **Neutral commit trailer.** Commits reference tickets as `Ticket: <id>`. Never put a Linear issue ID or a Jira `#transition` token in a commit message or branch name; tracker integrations act on those.
 - **Repo scope.** Reads that list tickets (`list-ungrouped`, triage queries) apply the tracker's `repoScope` filter, so a shared tracker never pulls in another repo's tickets.
+- **Unmapped fields are skipped.** An adapter with no mapping for the assignee or label skips it and says so, as GitHub skips points.
 - **Writes are attended.** Goal runs never call a write operation. Every write raises the shared "ask" permission rule, and the owner approves it.
 
 ## Code-host operations
