@@ -58,6 +58,16 @@ def test_plan_check_names_the_ticket_and_the_missing_line(git_repo, capsys, labe
     assert (captured.out, captured.err) == ("", f"T2: missing the {label}: line\n")
 
 
+def test_plan_check_reads_the_section_line_after_a_four_backtick_fence_that_holds_a_three_backtick_one(
+    git_repo, capsys
+):
+    fence = "````markdown\n### T9: An example heading\n```python\n````\n"
+    git_repo.write(PLAN_FILE, t2_without(T2_LINES["RED"], fence + T2_LINES["RED"]))
+    assert plan_check("demo") == 0
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == ("plan consistent\n", "")
+
+
 def test_plan_check_names_the_ticket_that_has_no_acceptance_criteria(git_repo, capsys):
     git_repo.write(PLAN_FILE, t2_without(T2_CRITERION))
     assert plan_check("demo") == 1
@@ -245,6 +255,22 @@ def test_plan_check_takes_none_for_red_files_on_stand_in_and_refactor_tickets_on
 
     assert main(["plan-check", "demo"]) == 1
     assert capsys.readouterr().err.splitlines() == ["T1: a test ticket needs RED files"]
+
+
+def test_plan_check_refuses_none_for_red_files_on_a_test_gap_ticket(git_repo, capsys):
+    red_files_plan(
+        git_repo,
+        ("T1", "Pending", "test", "none"),
+        ("T2", "Pending", "test-gap", "none"),
+        ("T3", "Pending", "test-gap", "tests/test_app.py"),
+    )
+    from rubric.__main__ import main
+
+    assert main(["plan-check", "demo"]) == 1
+    assert capsys.readouterr().err.splitlines() == [
+        "T1: a test ticket needs RED files",
+        "T2: a test-gap ticket needs RED files",
+    ]
 
 
 def test_plan_check_names_the_pending_ticket_whose_red_files_line_is_missing(git_repo, capsys):

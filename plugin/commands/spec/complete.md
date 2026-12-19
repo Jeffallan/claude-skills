@@ -101,7 +101,7 @@ Release each ticket still open (Blocked at Readiness or during the run) back to 
 
 Then close the group: `ensure-group <spec-name>` to get its ID, and `close` it. Closing the group closes nothing else, which is why each ticket closes or leaves first.
 
-For a remote tracker, offer, with the owner's approval per item, to file the plan's Proposed tracker changes, its Open questions and the debt follow-ups through `create`. The text tracker filed them in Step 2, before the merge.
+For a remote tracker, offer, with the owner's approval per item, to file the plan's Proposed tracker changes, its Open questions and the debt follow-ups through `create`. Before the first, ask once whether to assign them to you, add a label marking them as planned work (`planned` unless you name another), both, or neither, and pass that choice to every `create`. The text tracker filed them in Step 2, before the merge.
 
 ## Report
 

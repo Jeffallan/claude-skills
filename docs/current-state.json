@@ -1,9 +1,9 @@
 {
   "schema": 2,
   "built_at": {
-    "head": "0b333f6133e1ae85f8894df61f905e116da49b9d",
-    "system_description": "87782b6",
-    "date": "2026-12-18"
+    "head": "40cbbf20eca7f6bb36d5961285ff7c2572d897c5",
+    "system_description": "9319f944",
+    "date": "2026-12-19"
   },
   "components": [
     {
@@ -20,7 +20,7 @@
     },
     {
       "name": "rubric (`runtime/rubric/`, shipped as `plugin/runtime/rubric.pyz`)",
-      "does": "The checks a spec branch gets after its goal run, each passed, failed, not measured or not applicable, and the overall result (`runtime/rubric/checks.py::CHECKS`); with `--docs`, the docs group instead (`runtime/rubric/checks.py::DOCS`); among them the shown `done-notes`, which lists each Done row whose Notes cell is not in its ticket Type's form (`runtime/rubric/tickets.py::notes_check`); `rubric block` for a ticket a goal run cannot finish; `rubric cached`, which replays a kept command run on the same code; `rubric intake-check`, an intake run's five phase checks (`docs`, `harness`, `tests-and-findings`, `tech-debt`, `final`) on committed HEAD, which print a verdict with `back to:`, `blocked:` or `hard stop:` lines and write nothing, and where only a failed gating record sends an item back (`runtime/rubric/intake.py::CHECKS`, `runtime/rubric/cli.py::cmd_intake_check`); the observe-then-judge commands, each exiting 0 clean, 1 with problems or 2 on bad input: `intake-observations` and `intake-verdicts` check the observation and verdict files under `docs/intake-observations/`, `intake-file` files the verdicts into the tracker, `ids.json`, `debt.md` and each doc's Gotchas, `intake-route-tests` writes `routes.json` and `intake-test-results` applies the testing items' results, sending contradicted verdicts to `readjudicate.json` (`runtime/rubric/cli.py::_add_observations`, `runtime/rubric/observations.py::file`); `docs-check`, `docs-drift`, `current-state`, `spec-status` (with a Gate column read from `review/result.md`, whose blocked count takes only the rows under its `## Blocked` heading, and a warning about a leftover v0.5.4 `marker.json`) and `spec-index`; and the commands moved from the guard: `tally` (with `--decisions` and `--kinds` to refuse a Decision or Kind cell out of form), `plan-check` (which also refuses an overview Readiness outside its five values and warns about a grep that a file in the spec's own folder makes impossible to pass, `runtime/rubric/plan.py::readiness_problems`, `::warnings`), `metrics`, `launch`, `run-batches` (each batch a fresh `claude -p` process, `runtime/rubric/batches.py::run_batches`; both refuse to start without `uv` on PATH), `decide` and `decisions export` and `import` (`runtime/rubric/cli.py::_add_moved`)",
+      "does": "The checks a spec branch gets after its goal run, each passed, failed, not measured or not applicable, and the overall result (`runtime/rubric/checks.py::CHECKS`); with `--docs`, the docs group instead (`runtime/rubric/checks.py::DOCS`); among them the shown `done-notes`, which lists each Done row whose Notes cell is not in its ticket Type's form (`runtime/rubric/tickets.py::notes_check`); `rubric block` for a ticket a goal run cannot finish; `rubric cached`, which replays a kept command run on the same code; `rubric intake-check`, an intake run's five phase checks (`docs`, `harness`, `tests-and-findings`, `tech-debt`, `final`) on committed HEAD, which print a verdict with `back to:`, `blocked:` or `hard stop:` lines and write nothing, and where only a failed gating record sends an item back (`runtime/rubric/intake.py::CHECKS`, `runtime/rubric/cli.py::cmd_intake_check`); the observe-then-judge commands, each exiting 0 clean, 1 with problems or 2 on bad input: `intake-observations` and `intake-verdicts` check the observation and verdict files under `docs/intake-observations/`, `intake-file` files the verdicts into the tracker, `ids.json`, `debt.md` and each doc's Gotchas, `intake-route-tests` writes `routes.json` and `intake-test-results` applies the testing items' results, sending contradicted verdicts to `readjudicate.json` (`runtime/rubric/cli.py::_add_observations`, `runtime/rubric/observations.py::file`); `docs-check`, `docs-drift` (which, for a doc whose `verified:` commit is not an ancestor of HEAD, as after a squash merge, compares that commit's tree with HEAD, counts the commit that lands the audited copy as no hand edit, and prints a `warning:` line naming the doc on stderr, `runtime/rubric/docs.py::drift`), `current-state`, `spec-status` (with a Gate column read from `review/result.md`, whose blocked count takes only the rows under its `## Blocked` heading, and a warning about a leftover v0.5.4 `marker.json`) and `spec-index`; and the commands moved from the guard: `tally` (with `--decisions` and `--kinds` to refuse a Decision or Kind cell out of form; under `--sequence` it counts no table inside a code fence or an HTML comment, `runtime/rubric/tally.py::_lines`), `plan-check` (which also refuses an overview Readiness outside its five values and `RED files: none` on a `test` or `test-gap` ticket, and warns about a grep that a file in the spec's own folder makes impossible to pass, `runtime/rubric/plan.py::readiness_problems`, `::_red_files`, `::warnings`), `metrics`, `launch`, `run-batches` (each batch a fresh `claude -p` process, `runtime/rubric/batches.py::run_batches`; both refuse to start without `uv` on PATH), `decide` and `decisions export` and `import` (`runtime/rubric/cli.py::_add_moved`)",
       "status": "wired",
       "source": "docs/system-description.md#2-components"
     },
@@ -62,5 +62,155 @@
     }
   ],
   "findings": [],
-  "drift": []
+  "drift": [
+    {
+      "doc": "README.md",
+      "command": "intake:create-onboarding",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "architecture/api-reference.md",
+      "command": "intake:document-api",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit",
+        "cites runtime/rubric/docs.py::drift",
+        "cites runtime/rubric/plan.py::add_question",
+        "cites runtime/rubric/plan.py::commit",
+        "cites runtime/rubric/plan.py::commit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "architecture/data-model.md",
+      "command": "intake:document-data-model",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "architecture/external-integrations.md",
+      "command": "intake:document-integrations",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "architecture/file-tree.md",
+      "command": "intake:document-file-tree",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "domain/features.md",
+      "command": "intake:document-features",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit",
+        "cites runtime/rubric/plan.py::fenced"
+      ],
+      "notes": [
+        "matches sources runtime/rubric/*.py: runtime/rubric/plan.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/docs.py"
+      ],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "domain/glossary.md",
+      "command": "intake:document-glossary",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit",
+        "cites runtime/rubric/block.py::block"
+      ],
+      "notes": [
+        "matches sources runtime/rubric/*.py: runtime/rubric/plan.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/docs.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/tally.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/block.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/cli.py"
+      ],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "domain/user-model.md",
+      "command": "intake:document-user-model",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [
+        "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py"
+      ],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "flows/user-flow.md",
+      "command": "intake:document-user-flow",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "intake-existing-docs.md",
+      "command": "intake:existing-docs",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "operations/configuration.md",
+      "command": "intake:document-config",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "security/authorization.md",
+      "command": "intake:document-authorization",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [
+        "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py"
+      ],
+      "source": "rubric docs-drift"
+    },
+    {
+      "doc": "security/security.md",
+      "command": "intake:document-security",
+      "verified": "87782b6",
+      "reasons": [
+        "edited outside the workflow since its audit"
+      ],
+      "notes": [],
+      "source": "rubric docs-drift"
+    }
+  ]
 }

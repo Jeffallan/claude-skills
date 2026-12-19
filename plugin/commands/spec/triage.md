@@ -6,7 +6,7 @@ argument-hint: "[ticket-ids | tracker-query | discovery:<topic> | grouping]"
 
 # Spec Triage
 
-Group open tickets into specs. After the owner approves, create or find each spec's tracker group, link its tickets, append a `Spec: <spec-name>` line to each, record the build order, and cut one `spec/<spec-name>` branch per spec from the default branch. This is the only command that forms new groups. It never changes a ticket's status, closes a ticket, or creates, comments on or reopens one.
+Group open tickets into specs. After the owner approves, create or find each spec's tracker group, link its tickets, append a `Spec: <spec-name>` line to each, record the build order, and cut one `spec/<spec-name>` branch per spec from its approved base branch (the default branch unless the owner names another). This is the only command that forms new groups. It never changes a ticket's status, closes a ticket, or creates, comments on or reopens one.
 
 ## Unattended guard
 
@@ -84,11 +84,11 @@ This check writes nothing to the repository or the tracker, and no ticket is mov
 Show, before any write:
 
 - How you read the argument.
-- Each spec: name, tickets (ID and title), the signals behind it, and its `After:` predecessor.
+- Each spec: name, tickets (ID and title), the signals behind it, its `After:` predecessor, and `Base: <branch>`, the branch it is cut from (the default branch unless the owner names another).
 - Flags and exclusions with reasons, the contradictions flagged for `spec:create`, the assumption flags in the Verdict table from the assumptions check, under their tally line (or the line saying the check did not run), the size warnings and any suggested split.
-- The exact writes per spec: `ensure-group`, each `link`, each `update` appending `Spec: <spec-name>`, `link-groups`, and the branch `spec/<spec-name>`.
+- The exact writes per spec: `ensure-group`, each `link`, each `update` appending `Spec: <spec-name>`, `link-groups`, and the branch `spec/<spec-name>` with its base.
 
-Ask with `AskUserQuestion`: approve, edit (rename, move, drop, split, merge, reorder) or cancel. Edits return to this step. Moves out of an unstarted spec and `replace_parent` each need their own yes.
+Ask with `AskUserQuestion`: approve, edit (rename, move, drop, split, merge, reorder, base) or cancel. Edits return to this step. Moves out of an unstarted spec and `replace_parent` each need their own yes.
 
 ## Step 5: Write
 
@@ -99,10 +99,10 @@ On approval, per spec in build order. When the project's `.claude/settings.json`
 3. `update` each ticket: append `Spec: <spec-name>` when the body doesn't already have it. Never write a path, and never change any other text.
 4. `link-groups` for `After:`, best effort; report when the tracker doesn't support it. With the text adapter, `After:` lives where the instructions say, else only in the spec's future `overview.md`.
 5. GitHub Projects: add the spec issue and each ticket to the configured Project.
-6. Cut the branch from the default branch, never from the current branch, and push nothing:
+6. Cut the branch from the spec's approved `Base:`, never from the current branch, record it, and push nothing:
 
    ```bash
-   git fetch origin <default-branch> 2>/dev/null; git branch spec/<spec-name> origin/<default-branch> || git branch spec/<spec-name> <default-branch>
+   git fetch origin <base> 2>/dev/null; git branch spec/<spec-name> origin/<base> || git branch spec/<spec-name> <base>; git config branch.spec/<spec-name>.specBase <base>
    ```
 
 7. Text adapter: check out the spec branch, commit the ticket-file edits there (`docs(<spec-name>): group tickets into spec`, with a `Ticket:` trailer per ticket), then return to the original branch. Local only, no push.

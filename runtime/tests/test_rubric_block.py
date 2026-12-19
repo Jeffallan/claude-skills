@@ -96,6 +96,17 @@ def test_a_question_lands_in_the_same_commit(git_repo):
     assert git_repo.git("status", "--porcelain") == ""
 
 
+def test_a_question_numbers_from_the_largest_number_cell(git_repo):
+    path = git_repo.root / PLAN
+    text = path.read_text()
+    table = "| # | Ticket | Question | Asked by |\n|---|--------|----------|----------|\n"
+    assert table in text
+    git_repo.write(PLAN, text.replace(table, table + "| 3 | T2 | Old? | owner |\n| 4 | T2 | Older? | owner |\n"))
+    git_repo.commit("plan: earlier questions")
+    assert _block("T1", "why", "--spec", "demo", "--question", "Which unit?") == 0
+    assert "| 5 | T1 | Which unit? | rubric block |" in path.read_text()
+
+
 def test_a_question_without_an_open_questions_table_refuses_first(git_repo, capsys):
     path = git_repo.root / PLAN
     path.write_text(path.read_text().split("## Open questions")[0])

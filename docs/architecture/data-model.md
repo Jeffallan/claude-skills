@@ -72,9 +72,9 @@ An owner's ruling on a review finding, a PR-feedback row, a Blocked ticket or a 
 
 A record with neither a `kind` key nor a `digest` key has the shape the v0.5.4 guard wrote (`runtime/rubric/decisions.py::legacy`). `rubric decisions export` writes such records with the rest.
 
-### Blocked save (`<git-dir>/rubric/blocked/<ticket>.patch`, `<ticket>-untracked.tar.gz`)
+### Blocked save (`<git-dir>/rubric/blocked/<ticket>.patch`, `<ticket>-untracked.tar.gz`, `<ticket>-assumptions.md`)
 
-The diff against HEAD and, when there are any, a tarball of untracked files, written by `runtime/rubric/block.py::save_and_restore` before the tree is reset. The spec's `implementation-plan.md` and `assumptions.md` are left out of both. The plan is kept as it is across the reset. Of `assumptions.md`, the changed-assumption rows the ticket added are kept and the rest of the file is restored (`runtime/rubric/plan.py::keep_added_rows`). A saved non-empty patch is kept when a retry finds nothing left to save.
+The diff against HEAD and, when there are any, a tarball of untracked files, written by `runtime/rubric/block.py::save_and_restore` before the tree is reset. The spec's `implementation-plan.md` and `assumptions.md` are left out of both. The plan is kept as it is across the reset. Of `assumptions.md`, the changed-assumption rows the ticket added are kept and the rest of the file is restored (`runtime/rubric/plan.py::keep_added_rows`); when that drops any other edit, the ticket's copy is saved first as `<ticket>-assumptions.md`. A saved non-empty patch is kept when a retry finds nothing left to save.
 
 ### Leftover marker (`<git-dir>/ticket-guard/marker.json`)
 

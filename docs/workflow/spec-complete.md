@@ -79,7 +79,7 @@ It asks "Merge PR #N now?" and merges on yes. If you decline or the merge fails,
 
 ### 7. Closing
 
-After the merge it checks each ticket the PR listed as closing and closes the ones still open. Each ticket still open because it was Blocked goes back to the backlog: it is unlinked from the group and gets a `Released from <spec-name>: <reason>` note, so the next `spec:triage` lists it as ungrouped. Then it closes the group. Closing a group closes nothing else in any tracker, which is why the tickets go first. For a remote tracker it then offers to file the plan's Proposed tracker changes, open questions and debt follow-ups, one at a time. The text tracker filed them in the completion commit.
+After the merge it checks each ticket the PR listed as closing and closes the ones still open. Each ticket still open because it was Blocked goes back to the backlog: it is unlinked from the group and gets a `Released from <spec-name>: <reason>` note, so the next `spec:triage` lists it as ungrouped. Then it closes the group. Closing a group closes nothing else in any tracker, which is why the tickets go first. For a remote tracker it then offers to file the plan's Proposed tracker changes, open questions and debt follow-ups, one at a time, after asking once whether to assign them to you, label them as planned work, both or neither. The text tracker filed them in the completion commit.
 
 A PR you close yourself stays closed, and its tickets stay open.
 
