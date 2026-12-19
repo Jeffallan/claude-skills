@@ -23,7 +23,7 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 
 | Ticket | Status | Completed Date | Notes |
 |--------|--------|----------------|-------|
-| #604 | Pending | - | - |
+| #604 | Done | 2026-12-19 | RED `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest tests/test_rubric_intake_tells.py -q -p no:cacheprovider` exit 1 (6 of 10 failed; controls: the four single-fence cases of test_a_tell_inside_a_fence_is_not_reported); GREEN same command exit 0; none |
 | #605 | Pending | - | - |
 | #607 | Pending | - | - |
 | #611 | Pending | - | - |
