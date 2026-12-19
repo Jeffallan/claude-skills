@@ -137,7 +137,145 @@ def github(cwd: Path, tracker: str) -> dict[str, Any]:
     return snapshot(tracker, repo, tickets, groups)
 
 
-READERS: dict[str, Callable[[Path, str], dict[str, Any]]] = {"github-issues": github, "github-projects": github}
+def _cli(cwd: Path, argv: list[str], timeout: int = 60) -> str:
+    """Run a text tracker's read verb as argv; a missing binary names the script that installs the pinned one."""
+    try:
+        out = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout, check=False)
+    except FileNotFoundError:
+        raise GuardError(
+            f"{argv[0]} is not installed; scripts/install-rubric-tools.sh installs the pinned one"
+        ) from None
+    except subprocess.TimeoutExpired:
+        raise GuardError(f"{argv[0]} did not answer within {timeout}s") from None
+    if out.returncode != 0:
+        first = (out.stderr.strip().splitlines() or [f"exit {out.returncode}"])[0]
+        raise GuardError(f"{argv[0]} failed: {first}")
+    return out.stdout
+
+
+def _json(text: str, what: str) -> Any:
+    try:
+        return json.loads(text)
+    except ValueError:
+        raise GuardError(f"{what} did not print JSON") from None
+
+
+def _committed(cwd: Path, rel: str) -> str:
+    """The last commit date of a ticket file, never its mtime; an uncommitted file is refused by name."""
+    when = gitutil.git(cwd, "log", "-1", "--format=%cI", "--", rel, check=False).strip()
+    if not when:
+        raise BadInput(f"{rel} is not committed; commit the ticket file so its date is the commit's")
+    return utc(when)
+
+
+_FRONT_ID = re.compile(r"^id:\s*(\S+)\s*$", re.M)
+
+
+def _tiki(cwd: Path, folder: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """tiki: open tickets are those whose status is not `done`; a `spec:<name>` tag is the group."""
+    top = gitutil.top(cwd)
+    rows = _json(
+        _cli(top / folder, ["tiki", "exec", "--format", "json", "select id, title, status, description, tags"]),
+        "tiki exec",
+    )
+    files = {}
+    for path in sorted((top / folder).rglob("*.md")):
+        head = path.read_text(encoding="utf-8", errors="replace").split("\n---", 1)[0]
+        if match := _FRONT_ID.search(head):
+            files.setdefault(match.group(1), path.relative_to(top).as_posix())
+    tickets, open_tags, tags = [], set(), set()
+    for row in rows:
+        mine = sorted(tag for tag in row.get("tags") or [] if tag.startswith("spec:"))
+        tags.update(mine)
+        if row.get("status") == "done":
+            continue
+        open_tags.update(mine)
+        group = mine[-1].removeprefix("spec:") if mine else None
+        rel = files.get(row["id"])
+        if rel is None:
+            raise GuardError(f"tiki listed {row['id']!r}, but no ticket file under {folder} has that id")
+        tickets.append(
+            {
+                "id": row["id"],
+                "title": row["title"],
+                "spec": spec_of(row.get("description") or "", group),
+                "group": group,
+                "updated": _committed(cwd, rel),
+            }
+        )
+    groups = [
+        {"id": tag, "name": tag.removeprefix("spec:"), "state": "open" if tag in open_tags else "closed"}
+        for tag in tags
+    ]
+    return tickets, groups
+
+
+def _backlog(cwd: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Backlog.md: a task that is another task's parent is a group; a ticket's group is its parent's title, else a
+    `spec:<name>` label. Open means a status other than `Done`."""
+    top = gitutil.top(cwd)
+    tasks = _json(_cli(top, ["backlog", "task", "list", "--json"]), "backlog task list")["tasks"]
+    parents = {t["parentTaskId"] for t in tasks if t.get("parentTaskId")}
+    by_id = {t["id"]: t for t in tasks}
+    labelled = {
+        label.removeprefix("spec:") for t in tasks for label in t.get("labels") or [] if label.startswith("spec:")
+    }
+    is_group = {t["id"] for t in tasks if t["id"] in parents or t["title"] in labelled}
+    groups = [
+        {"id": t["id"], "name": t["title"], "state": "closed" if t["status"] == "Done" else "open"}
+        for t in tasks
+        if t["id"] in is_group
+    ]
+    tickets = []
+    for task in tasks:
+        if task["id"] in is_group or task["status"] == "Done":
+            continue
+        parent = by_id.get(task.get("parentTaskId") or "")
+        labels = sorted(label.removeprefix("spec:") for label in task.get("labels") or [] if label.startswith("spec:"))
+        group = parent["title"] if parent and parent["id"] in is_group else (labels[-1] if labels else None)
+        view = _json(_cli(top, ["backlog", "task", "view", task["id"], "--json"]), "backlog task view")["task"]
+        text = (view.get("description") or "") + "\n" + (view.get("implementationNotes") or "")
+        tickets.append(
+            {
+                "id": task["id"],
+                "title": task["title"],
+                "spec": spec_of(text, group),
+                "group": group,
+                "updated": _committed(cwd, view["path"]),
+            }
+        )
+    return tickets, groups
+
+
+TEXT_READERS = ("tiki", "backlog")
+
+
+def text(cwd: Path, tracker: str) -> dict[str, Any]:
+    """The text tracker, read through the tool the first word of `text.instructions` names."""
+    from rubric.batches import tickets_dir
+
+    instructions = settings.get(cwd, "text.instructions")
+    word = instructions.split()[0] if isinstance(instructions, str) and instructions.split() else instructions
+    if word not in TEXT_READERS:
+        raise BadInput(
+            f"rubric tickets reads the text tracker only through {', '.join(TEXT_READERS)}; "
+            f"text.instructions starts with {word!r}"
+        )
+    try:
+        folder = tickets_dir(cwd)
+    except GuardError as exc:
+        raise BadInput(str(exc)) from None
+    if folder is None:
+        raise BadInput("rubric tickets needs text.ticketsDir for the text tracker")
+    tickets, groups = _tiki(cwd, folder) if word == "tiki" else _backlog(cwd)
+    return snapshot(tracker, folder, tickets, groups)
+
+
+READERS: dict[str, Callable[[Path, str], dict[str, Any]]] = {
+    "github-issues": github,
+    "github-projects": github,
+    "text": text,
+}
 
 
 def read(cwd: Path) -> dict[str, Any]:
