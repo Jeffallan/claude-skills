@@ -30,7 +30,7 @@ Conventions settled at planning, binding on every ticket:
 |--------|--------|----------------|-------|
 | #585 | Done | 2026-12-19 | RED (stand-in) `grep -n "can pass" docs/WORKFLOW_COMMANDS.md`: line 158 found, exit 0; GREEN `! grep -n "can pass" docs/WORKFLOW_COMMANDS.md` exit 0, no match; none |
 | #569 | Done | 2026-12-19 | RED `cd scripts && uv run --no-project --python 3.11 --with pytest python -m pytest tests/test_goal_prompt_finish_text.py -q -p no:cacheprovider` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
-| #576 | Pending | - | - |
+| #576 | Done | 2026-12-19 | RED `cd scripts && uv run --no-project --python 3.11 --with pytest python -m pytest tests/test_wizard_plugin_dir_text.py -q -p no:cacheprovider` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
 | #577 | Pending | - | - |
 | #574 | Pending | - | - |
 | #586 | Pending | - | - |

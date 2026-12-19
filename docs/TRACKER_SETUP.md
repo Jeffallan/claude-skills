@@ -36,7 +36,7 @@ Every workflow command reads `.claude/workflow-config.json` first. Only the bloc
 | `goal.batchSize` | Tickets per next-batch run | 3 |
 | `goal.deny` | Your tracker MCP server's write tools, denied in goal runs | `[]` |
 | `goal.permissionMode` | Permission mode for headless batches; without one every edit is refused | `auto` |
-| `goal.extraArgs` | Extra arguments for every headless batch call, such as `--plugin-dir` | none |
+| `goal.extraArgs` | Extra arguments for every headless batch call, such as `--plugin-dir`, which the wizard proposes for a repo that ships its own plugin | none |
 | `goal.allow` | Tools allowed on every headless batch call; a list replaces the default | `["Skill"]` |
 | `rubric.test` | The command that runs your suite and writes JUnit XML, for `spec:review`'s checks. Without it the suite and red checks are not measured, so a review is `flagged`, never `passed`. Set `rubric.junit` to where it writes the JUnit report; without it the suite and removed-test checks are not measured, so a review is `flagged` | None |
 | `rubric.coverageCommand` | The suite run with coverage, for the coverage checks | None |
@@ -63,7 +63,7 @@ The file never holds credentials. Tokens stay with the tool that uses them: `gh 
 When an attended command finds no config, it offers to write one. The wizard:
 
 1. Checks that [uv](https://docs.astral.sh/uv/) is installed. It runs the plugin's bundled tool, `rubric`, and fetches a suitable Python when your machine lacks one.
-2. Looks for clues in the repo: a config on another branch, a tickets folder, a ticket CLI or ticket skill the repo itself carries, a GitHub remote, issue keys such as `ABC-123` in recent commits or branch names, and your test and lint commands.
+2. Looks for clues in the repo: a config on another branch, a tickets folder, a ticket CLI or ticket skill the repo itself carries, a GitHub remote, issue keys such as `ABC-123` in recent commits or branch names, your test and lint commands, and a plugin manifest the repo itself ships (`.claude-plugin/plugin.json`), for which it proposes `goal.extraArgs: ["--plugin-dir", "<folder>"]` so a goal run loads this branch's plugin rather than the installed release.
 3. Asks one question at a time, with the detected answer marked as recommended. Only a repo clue earns a tracker that mark. Issue keys could be Jira or Linear, so both are offered and neither is recommended. A Jira, Atlassian or Linear MCP server connected to the session is listed as available, never recommended on its own: it belongs to your account, not to this repo, and picking it would create real tickets there. Skills loaded from your own settings or another plugin count no more than a connected server.
 4. Shows the file and writes it when you approve.
 
