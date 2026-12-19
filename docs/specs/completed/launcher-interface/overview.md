@@ -185,7 +185,7 @@ Group: launcher-interface (#600). Tickets: #590, #591, #592, #593, #594, #595, #
 
 ## Completion report
 
-**Completed:** 2026-12-19. All nine tickets are Done. Of the five review fix tickets, four are Done and one, rv-3, was Blocked and accepted by the owner (PR #608 delivered its fix on main).
+**Completed:** 2026-12-19. All nine tickets are Done. Of the eight fix tickets, seven are Done and one, rv-3, was Blocked and accepted by the owner (PR #608 delivered its fix on main). rv-6 to rv-8 came from the completion's follow-ups, at the owner's request, in a second round.
 
 | Ticket | Commit | What happened |
 |--------|--------|---------------|
@@ -203,6 +203,9 @@ Group: launcher-interface (#600). Tickets: #590, #591, #592, #593, #594, #595, #
 | rv-3 | none | Blocked: gitleaks flagged the fake Linear key. Fixed on main by PR #608 (`.gitleaks.toml` allowlist), merged into the branch; owner accepted the row |
 | rv-4 | 8867b298 | Tests raise changed-line coverage to 92% |
 | rv-5 | 8b590beb | Tests bring overall coverage back to the base's 93.5% |
+| rv-6 | 4193ed84 | `rubric tickets` reads the tracker keys as committed at HEAD, so an uncommitted `jira.site` can't redirect the credentials |
+| rv-7 | 538962ca | `rubric next` reads `specsRoot` and whether the current state exists as committed at HEAD |
+| rv-8 | c1cb7153 | Authorization matrix rows for OP-051 and OP-052 |
 
 **Deviations:** the Jira reader accepts `"repoScope": {}` as no filter (R2), and #592 changed `spec:triage` as planned (R1); the owner accepted both. #595's site build needed `npm ci` first.
 
@@ -210,4 +213,4 @@ Group: launcher-interface (#600). Tickets: #590, #591, #592, #593, #594, #595, #
 
 **Debt paid:** four functions over CCN 15 split (rv-1), one duplicate block removed (rv-2).
 
-**Debt found and follow-ups:** the plan's four Proposed tracker changes: authorization matrix rows for `rubric tickets` and `rubric next`; Jira and Linear never run live (AC37, owner's hand run); `next`'s `inputs` don't cover working-tree reads; `rubric tickets` reads `jira.site` from the working tree, so an uncommitted edit could send the Jira credential to another host. Earlier follow-up: #609 (coverage ignore list).
+**Debt found and follow-ups:** three of the plan's four Proposed tracker changes were fixed in this spec as rv-6 to rv-8. Still to file: Jira and Linear have never run against a live service (AC37, the owner's hand run), and an unmatched `linear.team` gives an empty snapshot with exit 0 instead of an error (review C5, round 2). Earlier follow-up: #609 (coverage ignore list).

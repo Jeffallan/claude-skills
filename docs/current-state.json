@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "built_at": {
-    "head": "23bc2fcb0253feaf21f1fa1291da7b14d52193d3",
-    "system_description": "23bc2fcb",
+    "head": "8c6f0043d92d2f1cabb86a2c9b15e1af431a3176",
+    "system_description": "8c6f0043",
     "date": "2026-12-19"
   },
   "components": [
@@ -78,7 +78,15 @@
         "cites runtime/rubric/tracker.py::_tiki",
         "cites runtime/rubric/tracker.py::_backlog",
         "cites runtime/rubric/actions.py::build",
-        "cites runtime/rubric/actions.py::_tracker_actions"
+        "cites runtime/rubric/actions.py::build",
+        "cites runtime/rubric/actions.py::_tracker_actions",
+        "cites runtime/rubric/tracker.py::read",
+        "cites runtime/rubric/tracker.py::read",
+        "cites runtime/rubric/tracker.py::read",
+        "cites runtime/rubric/tracker.py::github_repo",
+        "cites runtime/rubric/tracker.py::linear",
+        "cites runtime/rubric/tracker.py::_post_json",
+        "cites runtime/rubric/tracker.py::github_repo"
       ],
       "notes": [
         "matches sources runtime/rubric/tracker.py: runtime/rubric/tracker.py",
@@ -118,7 +126,17 @@
         "cites runtime/rubric/tracker.py::_linear",
         "cites runtime/rubric/tracker.py::_tiki",
         "cites runtime/rubric/tracker.py::_backlog",
-        "cites runtime/rubric/actions.py::build"
+        "cites runtime/rubric/actions.py::build",
+        "cites runtime/rubric/tracker.py::read",
+        "cites runtime/rubric/tracker.py::_post_json",
+        "cites runtime/rubric/tracker.py::linear",
+        "cites runtime/rubric/tracker.py::read",
+        "cites runtime/rubric/tracker.py::github_repo",
+        "cites runtime/rubric/tracker.py::linear",
+        "cites runtime/rubric/tracker.py::_post_json",
+        "cites runtime/rubric/tracker.py::_required",
+        "cites runtime/rubric/tracker.py::_post_json",
+        "cites runtime/rubric/tracker.py::_post_json"
       ],
       "notes": [
         "matches sources site/astro.config.mjs: site/astro.config.mjs",
@@ -153,7 +171,8 @@
         "cites runtime/rubric/cli.py::add_parser",
         "cites runtime/rubric/batches.py::_spec_files",
         "cites runtime/rubric/batches.py::launch",
-        "cites runtime/rubric/batches.py::_edit_denies"
+        "cites runtime/rubric/batches.py::_edit_denies",
+        "cites runtime/rubric/specstatus.py::collect"
       ],
       "notes": [
         "matches sources runtime/rubric/*.py: runtime/rubric/plan.py",
@@ -167,7 +186,8 @@
         "matches sources runtime/rubric/*.py: runtime/rubric/actions.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/batches.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/settings.py",
-        "matches sources site/scripts/sync-content.mjs: site/scripts/sync-content.mjs"
+        "matches sources site/scripts/sync-content.mjs: site/scripts/sync-content.mjs",
+        "matches sources runtime/rubric/*.py: runtime/rubric/specstatus.py"
       ],
       "source": "rubric docs-drift"
     },
@@ -194,7 +214,8 @@
         "matches sources runtime/rubric/*.py: runtime/rubric/tracker.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/actions.py",
         "matches sources runtime/rubric/*.py: runtime/rubric/batches.py",
-        "matches sources runtime/rubric/*.py: runtime/rubric/settings.py"
+        "matches sources runtime/rubric/*.py: runtime/rubric/settings.py",
+        "matches sources runtime/rubric/*.py: runtime/rubric/specstatus.py"
       ],
       "source": "rubric docs-drift"
     },
@@ -247,6 +268,7 @@
       "reasons": [
         "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/actions.py::build",
+        "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/tracker.py::text"
       ],
       "notes": [
@@ -262,23 +284,35 @@
       "verified": "87782b6",
       "reasons": [
         "edited outside the workflow since its audit",
+        "cites runtime/rubric/tracker.py::read",
         "cites runtime/rubric/cli.py::add_parser",
+        "cites runtime/rubric/cli.py::cmd_tickets",
         "cites runtime/rubric/batches.py::claude_args",
         "cites runtime/rubric/batches.py::_edit_denies",
         "cites runtime/rubric/batches.py::claude_args",
+        "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/batches.py::_edit_denies",
         "cites runtime/rubric/batches.py::_strings",
         "cites runtime/tests/test_rubric_goal_write_denies.py::test_goal_launch_denies_edits_to_the_ticket_files",
+        "cites runtime/rubric/actions.py::build",
         "cites runtime/rubric/batches.py::_edit_denies",
         "cites runtime/rubric/batches.py::_edit_denies",
         "cites runtime/rubric/batches.py::_edit_denies",
         "cites runtime/rubric/batches.py::claude_args",
         "cites runtime/rubric/batches.py::_edit_denies",
-        "cites runtime/rubric/batches.py::claude_args"
+        "cites runtime/rubric/batches.py::claude_args",
+        "cites runtime/rubric/cli.py::cmd_next",
+        "cites runtime/rubric/actions.py::build",
+        "cites runtime/tests/test_rubric_tickets_config_at_head.py::test_jira_site_comes_from_head_not_the_working_tree",
+        "cites runtime/tests/test_rubric_tickets_config_at_head.py::test_tracker_comes_from_head_not_the_working_tree",
+        "cites runtime/tests/test_rubric_next_at_head.py::test_an_uncommitted_specs_root_leaves_next_unchanged",
+        "cites runtime/tests/test_rubric_next_at_head.py::test_intake_follows_the_committed_current_state"
       ],
       "notes": [
         "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py",
-        "matches sources runtime/rubric/batches.py: runtime/rubric/batches.py"
+        "matches sources runtime/rubric/tracker.py: runtime/rubric/tracker.py",
+        "matches sources runtime/rubric/batches.py: runtime/rubric/batches.py",
+        "matches sources runtime/rubric/actions.py: runtime/rubric/actions.py"
       ],
       "source": "rubric docs-drift"
     },

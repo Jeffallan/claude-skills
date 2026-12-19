@@ -543,6 +543,7 @@ Changes `spec:create` may not make on its own (create, split, close, transition,
 | 2 | New issue: Jira and Linear readers have never run against a live service (AC37) | A field-name or paging error in `tracker.py` would reach users | runtime/rubric/tracker.py | Owner's hand run once credentials exist |
 | 3 | Planned as launcher-interface-rv-7 (owner, 2026-12-19). Was: new issue: `specstatus.collect` reads working-tree files for `specsRoot` and current state, so `next`'s `inputs` do not cover every byte that shapes its output | An uncommitted `specsRoot` edit changes `next` with the same `inputs` | runtime/rubric/actions.py, runtime/rubric/specstatus.py | Documented in the guide; no open issue |
 | 4 | Planned as launcher-interface-rv-6 (owner, 2026-12-19). Was: new issue: `rubric tickets` reads `jira.site` from the working-tree config, so an uncommitted edit (a goal session can make one) sends the Jira credential to any https host | A goal run sets `jira.site` to `https://attacker.example`; the owner's next `rubric tickets --json` sends `JIRA_EMAIL` and `JIRA_API_TOKEN` there | runtime/rubric/tracker.py, runtime/rubric/settings.py | Found in #597's security re-intake; no open issue names it |
+| 5 | New issue: an unmatched `linear.team` gives an empty snapshot with exit 0 | `linear.team: "Typo"` prints a snapshot with no tickets and exits 0, so a launcher reads it as nothing to do | runtime/rubric/tracker.py | Review C5, round 2; owner chose to file it (2026-12-19); no open issue names it |
 
 ---
 
