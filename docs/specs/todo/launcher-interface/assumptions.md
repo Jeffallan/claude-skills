@@ -30,3 +30,9 @@
 | launcher-interface:A24 | - | order | workflow-fixes has merged into the default branch | overview.md, header | spec workflow-fixes; docs/specs/INDEX.md | holds | docs/specs/INDEX.md; merge commit f6524807 | - |
 | launcher-interface:A25 | #591, #593 | interface | `scripts/build-rubric.py` bundles only `.py` files, and `scripts/test-plugin-tree.sh` pins the plugin's top-level entries but nothing under `runtime/schemas` | overview.md, "Design" | scripts/build-rubric.py::sources; scripts/test-plugin-tree.sh | holds | scripts/build-rubric.py::sources; scripts/test-plugin-tree.sh | - |
 | launcher-interface:A26 | #593 | interface | `conftest.safety_guard` blocks socket connects in the pytest process only | overview.md, "Risks" | runtime/tests/conftest.py::safety_guard | holds | runtime/tests/conftest.py::safety_guard | - |
+
+## Changed during the run
+
+| ID | Ticket | Assumption | Found | Did |
+|----|--------|------------|-------|-----|
+| launcher-interface:R1 | #592 | launcher-interface:A16 | After #592, `plugin/commands/spec/triage.md` Step 2 proposes closing a landed open ticket of a completed spec and releases only the unlanded ones, and `plugin/references/adapters/operations.md` §Rules for every adapter names `spec:triage` as a closer with the owner's OK | Changed as the ticket's steps say; only `spec:complete` still reopens |

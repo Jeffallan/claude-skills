@@ -91,7 +91,7 @@ Discovery is optional. Use it when there are no tickets yet, or when `spec:triag
 
 ## Specs
 
-**`spec:triage [ticket IDs | query | discovery:<topic> | grouping]`** proposes how to group open tickets into specs, and explains each grouping by its strongest signal: tracker links, a shared discovery topic, shared labels, shared files or feature areas, then wording. A grouping you type in the argument beats every signal. It flags stale tickets without closing them, refuses to move a ticket out of a spec that has started, warns above 10 tickets per spec, and suggests a build order with `After:` lines. Every ticket you name lands in a spec: a ticket that contradicts another, the code or a settled decision stays in its group, flagged for `spec:create` to settle, and a split is only a suggestion. Once you approve, it creates or finds each spec's group in the tracker, links the tickets, appends `Spec: <spec-name>` to each one and cuts `spec/<spec-name>` from the base branch shown for it (your default branch unless you name another), which `spec:create` rebases onto. Nothing is pushed.
+**`spec:triage [ticket IDs | query | discovery:<topic> | grouping]`** proposes how to group open tickets into specs, and explains each grouping by its strongest signal: tracker links, a shared discovery topic, shared labels, shared files or feature areas, then wording. A grouping you type in the argument beats every signal. It flags stale tickets without closing them, refuses to move a ticket out of a spec that has started, proposes closing an open ticket of a completed spec whose work landed (a Done row in the completed plan plus a merged `Closes #N` PR or a `Ticket:` trailer on the default branch) and closes it only on your OK, warns above 10 tickets per spec, and suggests a build order with `After:` lines. Every ticket you name lands in a spec: a ticket that contradicts another, the code or a settled decision stays in its group, flagged for `spec:create` to settle, and a split is only a suggestion. Once you approve, it creates or finds each spec's group in the tracker, links the tickets, appends `Spec: <spec-name>` to each one and cuts `spec/<spec-name>` from the base branch shown for it (your default branch unless you name another), which `spec:create` rebases onto. Nothing is pushed.
 
 **`spec:create <spec-name>`** plans one spec:
 
@@ -130,7 +130,7 @@ Neither ticket command writes to the tracker or moves a ticket's status. A ticke
 4. Once the code passes, a `doc-writer` agent updates the docs, `rubric check --docs` checks them, and two other `reviewer` agents score the five docs items, one of them walking each user flow from the docs alone.
 5. `review/result.md` records the result (`passed`, `failed` or `flagged`) and any gate still failing after the fix rounds. Then you accept or refine, and rule on each assumption a run changed, recorded with `rubric decide <R-id> accepted --spec <spec-name>`.
 
-**`spec:complete <spec-name>`** finishes the spec, and you can rerun it at any point. It is the only command that closes tickets. See the [spec:complete page](workflow/spec-complete.md) for the full PR loop. In short:
+**`spec:complete <spec-name>`** finishes the spec, and you can rerun it at any point. It closes the spec's tickets and is the only command that reopens them; `spec:triage` closes only a landed ticket of a completed spec, on your OK. See the [spec:complete page](workflow/spec-complete.md) for the full PR loop. In short:
 
 1. **Gate:** `review/result.md` must say `passed`; a fresh `rubric check` must pass only when code changed after the review, outside the spec's folder; and you accept each Blocked ticket or move it out of the spec.
 2. **Completion commit:** before the PR, one commit writes the completion report, moves the spec to `completed/`, and carries the docs updates. Before it, an `architect` agent folds the spec into the system description, and that change goes in its own commit with an `Intake:` trailer. You don't approve each section: the PR body lists each changed section as a box you tick at review, with its source and the `rubric check --docs` and `rubric current-state --check` results.
@@ -181,7 +181,7 @@ Each launch command starts a new session with `--disallowedTools` for every writ
 | `intake` | Docs, docstrings, tests, `docs/intake-findings.md`, the checklist, the baseline spec | None | One commit per checklist item |
 | `discovery:create` | Topic folder | None | Commits on a small topic branch when you ask |
 | `discovery:approve` | `synthesis.md` when research ran, the topic file; a topic with no tickets moves to `completed/` and `INDEX.md` is refreshed | Creates tickets | Commits on the topic's branch, never the default branch |
-| `spec:triage` | Text-ticket edits only | Groups, links, `Spec:` lines, blocked-by | Creates `spec/<spec-name>` |
+| `spec:triage` | Text-ticket edits only | Groups, links, `Spec:` lines, blocked-by; closes a landed ticket of a completed spec on your OK | Creates `spec/<spec-name>` |
 | `spec:create` | The four spec files (`assumptions.md` among them), `INDEX.md`; the "ask" rules in `.claude/settings.json` on your yes | Links, a comment, an appended plan, points | Commits on the spec branch |
 | `ticket:execute` | Code and tests (uncommitted) | None | None |
 | `ticket:complete` | Plan row | None | One commit per ticket |

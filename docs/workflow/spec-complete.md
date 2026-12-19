@@ -20,7 +20,7 @@ Finish a spec: run the gate, write the completion commit, open the PR, handle re
 
 ## How it runs
 
-`spec:complete` is attended and resumable. Rerun it whenever you like: it picks up at the first step not yet done, and any commit since the last gate sends it back to the gate. It is the only command that closes tickets. Inside a goal run it writes nothing and never merges: it prints the gate result and the next step, then stops with `BLOCKED: spec:complete needs the owner`.
+`spec:complete` is attended and resumable. Rerun it whenever you like: it picks up at the first step not yet done, and any commit since the last gate sends it back to the gate. It closes the spec's tickets and is the only command that reopens them; the one other close is `spec:triage`'s, of a landed ticket of a completed spec, on your OK. Inside a goal run it writes nothing and never merges: it prints the gate result and the next step, then stops with `BLOCKED: spec:complete needs the owner`.
 
 ### 1. The gate
 

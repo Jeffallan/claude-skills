@@ -29,3 +29,4 @@ adapter-operations:
   - unlink
   - update
   - link-groups
+  - close

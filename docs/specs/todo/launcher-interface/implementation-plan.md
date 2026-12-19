@@ -23,7 +23,7 @@ Runtime tests run as `cd runtime && PATH="$HOME/.cache/rubric-tools/bin:$PATH" P
 
 | Ticket | Status | Completed Date | Notes |
 |--------|--------|----------------|-------|
-| #592 | Pending | - | - |
+| #592 | Done | 2026-12-19 | RED `cd scripts && uv run --no-project --python 3.11 --with pytest python -m pytest tests/test_triage_close_text.py -q -p no:cacheprovider` exit 1 (3 of 3 failed; controls: none); GREEN same command exit 0; none |
 | #590 | Pending | - | - |
 | #591 | Pending | - | - |
 | #593 | Pending | - | - |

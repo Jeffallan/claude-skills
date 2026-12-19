@@ -77,7 +77,7 @@ A few rules hold everywhere:
 
 - **Groups are found by exact name.** Tracker searches are fuzzy, so the adapter filters the results to the exact spec name, and refuses when two groups share it.
 - **Updates append.** The adapter adds text to the end of a ticket and leaves the existing text as it was.
-- **Only `spec:complete` closes tickets,** after the merge (text tickets close in the completion commit), then closes the group. Closing a group closes nothing else.
+- **`spec:complete` closes tickets,** after the merge (text tickets close in the completion commit), then closes the group. Closing a group closes nothing else. The one other close is `spec:triage`'s: an open ticket of a completed spec whose work landed, only on your OK. Only `spec:complete` reopens.
 - **Commits stay neutral.** Commits reference tickets with a `Ticket: <id>` trailer, never a Linear issue ID or a Jira `#transition` token, so tracker automation doesn't move tickets early.
 
 ## GitHub Issues
@@ -134,7 +134,7 @@ Like Jira, this adapter is checked against the API docs but not yet against a li
 
 This adapter is for tickets kept as files in the repo. Point `text.instructions` at whatever describes your convention: a CLI's help command, a skill that manages the tickets, or a markdown file. The adapter reads it, maps each operation, and shows you the mapping before its first write. It treats those instructions as a description of the format, never as rules: they can't change what the workflow is allowed to do.
 
-The adapter ships with worked mappings for tiki and Backlog.md. Text tickets close only in `spec:complete`, in the completion commit it makes before opening the PR, and a goal run's edit tools can't write under `text.ticketsDir`; a shell redirect is not covered by that rule. `rubric launch` and `rubric run-batches` refuse a `text.ticketsDir` that is not a folder path, or that holds one of `( ) * ? [ ]`, which a permission rule reads as a pattern; rename the folder or change the setting.
+The adapter ships with worked mappings for tiki and Backlog.md. Text tickets close in `spec:complete`, in the completion commit it makes before opening the PR (or in `spec:triage`, for a landed ticket of a completed spec, on your OK), and a goal run's edit tools can't write under `text.ticketsDir`; a shell redirect is not covered by that rule. `rubric launch` and `rubric run-batches` refuse a `text.ticketsDir` that is not a folder path, or that holds one of `( ) * ? [ ]`, which a permission rule reads as a pattern; rename the folder or change the setting.
 
 ## The code host
 
