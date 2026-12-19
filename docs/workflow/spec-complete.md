@@ -40,7 +40,7 @@ Everything the merge should carry goes in one commit on the spec branch before t
 6. Docs over the whole spec: `rubric check --docs`. A failed gating record gets fixed, and any doc the tickets left out gets updated, or the report says why it needs no change. When the project has a docs index, each doc the spec added (from `git diff --diff-filter=A`) goes into it and each doc it removed comes out.
 7. `INDEX.md` and `review/decisions.jsonl` are refreshed and staged.
 
-The commit is `docs(<spec-name>): complete the spec`. Stale claims in the docs are caught earlier, in `spec:review`: the doc writer updates the docs after the code passes, and the docs graders check them, D5 being the check that every absolute claim in a changed doc still holds.
+The commit is `docs(<spec-name>): complete the spec`, with a `Review: <spec-name>` line in its body, since it may carry docs updates; the system description commit keeps its `Intake:` trailer. Stale claims in the docs are caught earlier, in `spec:review`: the doc writer updates the docs after the code passes, and the docs graders check them, D5 being the check that every absolute claim in a changed doc still holds.
 
 ### 3. The PR
 

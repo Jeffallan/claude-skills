@@ -26,6 +26,7 @@ Every launch command passes `--disallowedTools` for each write the run must not 
 - every `gh project` write (reads such as `item-list` and `view` stay allowed) and `gh release`
 - `rubric decide` and `rubric decisions import` (and the `guard` forms an older plugin version still answers), because only you record owner decisions. This deny is what stops a goal run from recording one. Record your decisions from a separate attended session
 - `git rebase`, `git reset` and `git commit --amend`, since a run never rewrites history
+- `git config` (the rule `Bash(git config:*)`), since `branch.<name>.specBase`, which `spec:triage` records, sets the base `rubric check` and `rubric metrics` compare the branch against
 - `ScheduleWakeup`, `CronCreate` and `RemoteTrigger`, so nothing starts work after the run ends
 - the tracker MCP write tools you list in `goal.deny`
 - edits with Claude's file tools under `text.ticketsDir` when you set it, so the run can't rewrite a ticket file. The rule is relative to the checkout root, which is why the launch command starts with `cd "$(git rev-parse --show-toplevel)" &&`. A shell command that writes there is not denied
