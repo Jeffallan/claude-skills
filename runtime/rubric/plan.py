@@ -379,11 +379,13 @@ def _skills(section: dict[str, str]) -> list[str]:
 
 
 def _red_files(ticket: str, section: dict[str, str], is_test: Callable[[str], bool]) -> list[str]:
-    """A RED file the guard would not freeze, or `none` on a ticket that has to write a test. No path has to exist yet."""
+    """A RED file the guard would not freeze, or `none` on a ticket that has to write a test (`test` or `test-gap`).
+    No path has to exist yet."""
     paths = [path.strip(" `") for path in section.get("RED files", "").split(",")]
     paths = [path for path in paths if path]
     if [path.lower() for path in paths] == ["none"]:
-        return [f"{ticket}: a test ticket needs RED files"] if _type(section) == "test" else []
+        kind = _type(section)
+        return [f"{ticket}: a {kind} ticket needs RED files"] if kind in ("test", "test-gap") else []
     return [
         f"{ticket}: RED file {path} is not a test file under the guard's test patterns"
         for path in paths

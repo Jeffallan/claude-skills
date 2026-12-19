@@ -247,6 +247,22 @@ def test_plan_check_takes_none_for_red_files_on_stand_in_and_refactor_tickets_on
     assert capsys.readouterr().err.splitlines() == ["T1: a test ticket needs RED files"]
 
 
+def test_plan_check_refuses_none_for_red_files_on_a_test_gap_ticket(git_repo, capsys):
+    red_files_plan(
+        git_repo,
+        ("T1", "Pending", "test", "none"),
+        ("T2", "Pending", "test-gap", "none"),
+        ("T3", "Pending", "test-gap", "tests/test_app.py"),
+    )
+    from rubric.__main__ import main
+
+    assert main(["plan-check", "demo"]) == 1
+    assert capsys.readouterr().err.splitlines() == [
+        "T1: a test ticket needs RED files",
+        "T2: a test-gap ticket needs RED files",
+    ]
+
+
 def test_plan_check_names_the_pending_ticket_whose_red_files_line_is_missing(git_repo, capsys):
     red_files_plan(git_repo, ("T1", "Pending", "test", None), ("T2", "Done", "test", None))
     from rubric.__main__ import main

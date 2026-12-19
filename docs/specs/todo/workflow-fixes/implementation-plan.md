@@ -33,7 +33,7 @@ Conventions settled at planning, binding on every ticket:
 | #576 | Done | 2026-12-19 | RED `cd scripts && uv run --no-project --python 3.11 --with pytest python -m pytest tests/test_wizard_plugin_dir_text.py -q -p no:cacheprovider` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
 | #577 | Done | 2026-12-19 | RED `cd scripts && uv run --no-project --python 3.11 --with pytest python -m pytest tests/test_new_ticket_owner_text.py -q -p no:cacheprovider` exit 1 (3 of 3 failed; controls: none); GREEN same command exit 0; none |
 | #574 | Done | 2026-12-19 | RED `cd scripts && uv run --no-project --python 3.11 --with pytest python -m pytest tests/test_triage_base_branch_text.py -q -p no:cacheprovider` exit 1 (2 of 2 failed; controls: none); GREEN same command exit 0; none |
-| #586 | Pending | - | - |
+| #586 | Done | 2026-12-19 | RED `cd runtime && uv run --no-project --with pytest python -m pytest tests/test_guard_plan_check.py -q -p no:cacheprovider -k test_plan_check_refuses_none_for_red_files_on_a_test_gap_ticket` exit 1 (1 of 1 failed; controls: none); GREEN same command exit 0; none |
 | #573 | Pending | - | - |
 | #572 | Pending | - | - |
 | #588 | Pending | - | - |
