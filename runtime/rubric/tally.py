@@ -15,10 +15,13 @@ from rubric.errors import GuardError
 
 
 def _lines(path: Path, fenced: bool) -> list[tuple[int, str]]:
-    """Numbered lines of `path`; with `fenced` false, each line of a fenced code block reads as blank."""
+    """Numbered lines of `path`; with `fenced` false, each line of a fenced code block or HTML comment reads as
+    blank (a `<!--` inside a fence opens nothing)."""
     lines = path.read_text(encoding="utf-8").splitlines()
+    if fenced:
+        return list(enumerate(lines, 1))
     inside = plan.fenced(lines)
-    return [(n, line if fenced or not inside[n - 1] else "") for n, line in enumerate(lines, 1)]
+    return list(enumerate(plan.uncommented([line if not inside[n] else "" for n, line in enumerate(lines)]), 1))
 
 
 def rows(path: Path, column: str, fenced: bool = True) -> list[dict[str, str]]:

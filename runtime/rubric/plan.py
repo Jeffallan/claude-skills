@@ -64,6 +64,18 @@ def fenced(lines: list[str]) -> list[bool]:
     return out
 
 
+COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
+
+
+def uncommented(lines: list[str]) -> list[str]:
+    """`lines` with each HTML comment replaced by only the newlines it held, so line numbers and the text outside
+    it are kept. An unclosed `<!--` runs to the end."""
+    # shortcut: a <!-- inside an inline code span opens a comment; upgrade if a real doc trips on it.
+    if not lines:
+        return []
+    return COMMENT.sub(lambda m: "\n" * m[0].count("\n"), "\n".join(lines)).split("\n")
+
+
 def _table(lines: list[str], heading: str) -> list[int]:
     """Line indexes of the data rows of the first table under `## <heading>`."""
     return _table_lines(lines, heading)[2:]  # header and separator
@@ -212,6 +224,23 @@ def changed_rows(text: str) -> dict[str, str]:
     return {row[0]: lines[i] for i, row in read_changed(text)[1].items()}
 
 
+def planning_rows(text: str) -> dict[str, list[str]]:
+    """ID -> cells of each row of the planning table: the first table outside code fences whose header has `ID` and
+    `Verdict` columns (the changed-assumption table has no `Verdict`)."""
+    lines = text.splitlines()
+    table: list[list[str]] = []
+    for line, fence in zip(lines, fenced(lines), strict=True):
+        if not fence and line.lstrip().startswith("|"):
+            table.append(cells(line))
+            continue
+        if table and "ID" in table[0] and "Verdict" in table[0]:
+            break
+        table = []
+    if not table or "ID" not in table[0] or "Verdict" not in table[0]:
+        return {}
+    return {row[0]: row for row in table[2:] if row}
+
+
 def keep_added_rows(start: str, work: str) -> str:
     """The start text plus the changed-assumption rows `work` added; every other edit in `work` is dropped."""
     had = changed_rows(start)
@@ -268,9 +297,10 @@ def status_problems(text: str) -> list[str]:
     ]
 
 
-def order_rows(path: Path) -> list[dict[str, str]]:
-    """The Execution Order rows in row position, keyed by the header cells. `Ticket` is cell 1; the `#` cell is never read."""
-    lines = path.read_text(encoding="utf-8").splitlines()
+def order_rows(path: Path, text: str | None = None) -> list[dict[str, str]]:
+    """The Execution Order rows in row position, keyed by the header cells. `Ticket` is cell 1; the `#` cell is never read.
+    `text`, when given, is read instead of the file (the plan as committed on a ref)."""
+    lines = (path.read_text(encoding="utf-8") if text is None else text).splitlines()
     table = _table_lines(lines, "Execution Order")
     header = cells(lines[table[0]]) if table else []
     rows = []
@@ -282,8 +312,9 @@ def order_rows(path: Path) -> list[dict[str, str]]:
     return rows
 
 
-def execution_order(path: Path) -> list[str]:
-    return [row["Ticket"] for row in order_rows(path)] or list(status_rows(path))
+def execution_order(path: Path, text: str | None = None) -> list[str]:
+    rows = status_rows(path) if text is None else status_rows_text(text)
+    return [row["Ticket"] for row in order_rows(path, text)] or list(rows)
 
 
 def set_status(path: Path, ticket: str, status: str, notes: str, date: str = "-") -> None:
@@ -316,11 +347,12 @@ def questions_table(path: Path, lines: list[str] | None = None) -> list[int]:
 
 
 def add_question(path: Path, ticket: str, question: str, asked_by: str) -> None:
-    """Append a row to the plan's Open questions table."""
+    """Append a row to the plan's Open questions table, numbered one past its largest number."""
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
     table = questions_table(path, lines)
-    row = [str(len(table) - 1), ticket, question.replace("|", "\\|"), asked_by]
+    numbers = [int(row[0]) for row in question_rows(lines) if row and row[0].isdigit()]
+    row = [str(max(numbers, default=0) + 1), ticket, question.replace("|", "\\|"), asked_by]
     lines.insert(table[-1] + 1, "| " + " | ".join(row) + " |")
     path.write_text("\n".join(lines) + ("\n" if text.endswith("\n") else ""), encoding="utf-8")
 
@@ -334,13 +366,12 @@ def sections(plan_file: Path, text: str | None = None) -> dict[str, dict[str, st
     `text`, when given, is read instead of the file (the plan as committed)."""
     found: dict[str, dict[str, str]] = {}
     current: dict[str, str] | None = None
-    fenced = in_tickets = False
-    for line in (plan_file.read_text(encoding="utf-8") if text is None else text).splitlines():
-        if line.startswith("```"):
-            fenced = not fenced  # a four-backtick fence holding a three-backtick one is misread
-        elif fenced:
+    in_tickets = False
+    lines = (plan_file.read_text(encoding="utf-8") if text is None else text).splitlines()
+    for line, fence in zip(lines, fenced(lines), strict=True):
+        if fence:
             continue
-        elif line.startswith("## "):
+        if line.startswith("## "):
             in_tickets, current = line[3:].strip() == "Tickets", None
         elif not in_tickets:
             continue
@@ -379,11 +410,13 @@ def _skills(section: dict[str, str]) -> list[str]:
 
 
 def _red_files(ticket: str, section: dict[str, str], is_test: Callable[[str], bool]) -> list[str]:
-    """A RED file the guard would not freeze, or `none` on a ticket that has to write a test. No path has to exist yet."""
+    """A RED file the guard would not freeze, or `none` on a ticket that has to write a test (`test` or `test-gap`).
+    No path has to exist yet."""
     paths = [path.strip(" `") for path in section.get("RED files", "").split(",")]
     paths = [path for path in paths if path]
     if [path.lower() for path in paths] == ["none"]:
-        return [f"{ticket}: a test ticket needs RED files"] if _type(section) == "test" else []
+        kind = _type(section)
+        return [f"{ticket}: a {kind} ticket needs RED files"] if kind in ("test", "test-gap") else []
     return [
         f"{ticket}: RED file {path} is not a test file under the guard's test patterns"
         for path in paths
@@ -738,6 +771,23 @@ def find_spec(cwd: Path, ticket: str) -> str:
     return hits[0]
 
 
+def _refuse_assumptions_edits(cwd: Path, changed: Path, rel: str) -> None:
+    """Refuse a deleted assumptions.md, one that lacks a changed-assumption row HEAD has, or one whose planning table
+    differs from HEAD's."""
+    if not changed.is_file():
+        raise GuardError(f"{rel} is deleted; nothing was committed")
+    work, head = changed.read_text(encoding="utf-8"), git(cwd, "show", f"HEAD:{rel}", check=False)
+    kept = changed_rows(work)
+    lost = [i for i in changed_rows(head) if i not in kept]
+    if lost:
+        raise GuardError(f"{rel} lacks changed-assumption row {', '.join(lost)} that HEAD has; nothing was committed")
+    # The planning table is the check's record: edited, deleted or added rows are the owner's to rule on.
+    was, now = planning_rows(head), planning_rows(work)
+    moved = [i for i in was if was[i] != now.get(i)] + [i for i in now if i not in was]
+    if moved:
+        raise GuardError(f"{rel} changes planning row {', '.join(moved)} that HEAD has; nothing was committed")
+
+
 def commit(cwd: Path, spec: str) -> bool:
     """Commit Blocked rows that guard block left uncommitted, with the spec's assumptions.md. Nothing else may be dirty."""
     path = plan_path(cwd, spec)
@@ -750,15 +800,7 @@ def commit(cwd: Path, spec: str) -> bool:
         return False
     dirty = [line[3:] for line in lines]
     if rels[1] in dirty:  # a changed-assumption row is the owner's to rule on: it never leaves through this commit
-        changed = path.with_name("assumptions.md")
-        if not changed.is_file():
-            raise GuardError(f"{rels[1]} is deleted; nothing was committed")
-        kept = changed_rows(changed.read_text(encoding="utf-8"))
-        lost = [i for i in changed_rows(git(cwd, "show", f"HEAD:{rels[1]}", check=False)) if i not in kept]
-        if lost:
-            raise GuardError(
-                f"{rels[1]} lacks changed-assumption row {', '.join(lost)} that HEAD has; nothing was committed"
-            )
+        _refuse_assumptions_edits(cwd, path.with_name("assumptions.md"), rels[1])
     git(cwd, "add", "--", *dirty)
     git(cwd, "commit", "-q", "-m", f"docs({spec}): record Blocked rows in the plan", "--", *dirty)
     return True

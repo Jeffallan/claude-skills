@@ -4,7 +4,7 @@
 **Discovery:** none
 **After:** none
 **Feature areas:** intake, documentation, characterization-tests
-**Status:** In progress, local goal run
+**Status:** Retired 2026-12-19. Shipped in v0.5.0 (released 2026-11-23) under the workflow of that time; the spec was never moved to `completed/` and had no review or tracker group under the current workflow. Moved here as a record.
 **Branch:** feat/v0.5.x-intake, base feat/v0.5.0-workflow at c8300d5
 **Created:** 2026-11-11
 

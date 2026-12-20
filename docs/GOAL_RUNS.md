@@ -26,9 +26,10 @@ Every launch command passes `--disallowedTools` for each write the run must not 
 - every `gh project` write (reads such as `item-list` and `view` stay allowed) and `gh release`
 - `rubric decide` and `rubric decisions import` (and the `guard` forms an older plugin version still answers), because only you record owner decisions. This deny is what stops a goal run from recording one. Record your decisions from a separate attended session
 - `git rebase`, `git reset` and `git commit --amend`, since a run never rewrites history
+- `git config` (the rule `Bash(git config:*)`), since `branch.<name>.specBase`, which `spec:triage` records, sets the base `rubric check` and `rubric metrics` compare the branch against
 - `ScheduleWakeup`, `CronCreate` and `RemoteTrigger`, so nothing starts work after the run ends
 - the tracker MCP write tools you list in `goal.deny`
-- edits with Claude's file tools under the shared `ticket-guard/` folder of your git directory, where owner decisions are kept, and under `text.ticketsDir` when you set it, so the run can't rewrite a decision or a ticket file. A shell command that writes there is not denied
+- edits with Claude's file tools under `text.ticketsDir` when you set it, so the run can't rewrite a ticket file. The rule is relative to the checkout root, which is why the launch command starts with `cd "$(git rev-parse --show-toplevel)" &&`. A shell command that writes there is not denied
 
 Reads stay allowed. The launch also passes one `--allowedTools` per `goal.allow` entry, `Skill` by default, so a headless session can load the skills each ticket's `Skill:` line names.
 
@@ -40,7 +41,7 @@ The goal prompt records its start commit, and the review counts the run's commit
 
 ## After the last ticket
 
-The goal prompt's `<finish>` steps run once no ticket is Pending: commit any Blocked rows left in the plan, run once the verify commands `rubric check` does not run (those that are not the test suite) and report them, run `spec:review`, which grades the branch, runs one fix round when the code fails, updates the docs once it passes, writes `review/result.md` and stops before the owner's call, and send one notification (`PushNotification`: a desktop alert, and a phone push when Remote Control is connected). A failing check is reported, never fixed there.
+The goal prompt's `<finish>` steps run once no ticket is Pending: commit any Blocked rows left in the plan, compile `docs/current-state.json` in a commit of its own when `rubric current-state --check` says it is stale, run once the verify commands `rubric check` does not run (those that are not the test suite) and report them, run `spec:review`, which grades the branch, runs one fix round when the code fails, updates the docs once it passes, writes `review/result.md` and stops before the owner's call, and send one notification (`PushNotification`: a desktop alert, and a phone push when Remote Control is connected). A failing check is reported, never fixed there.
 
 A gate that still fails after the fix round goes into `review/result.md`'s Blocked table. The run's final report starts with the plan's Completion Status table, then lists the blocked tickets and the review result with its failed and not measured records. Then you open `spec:review` in a fresh session. It sees the result is already recorded at the branch head and asks one question. Accept is offered only when the result is `passed`; otherwise you choose refine or stop. Accept records your ruling on every Blocked ticket and changed assumption and moves on to `spec:complete`. Refine routes each item to a fix ticket, a Feature Forge interview, or `discovery:create`.
 
@@ -52,9 +53,11 @@ A gate that still fails after the fix round goes into `review/result.md`'s Block
 rubric block <ticket> "<reason>"
 ```
 
-This saves the ticket's changes to `.git/rubric/blocked/<ticket>.patch` (new files go in a tarball beside it), resets the tree to HEAD, where the ticket started, and marks the ticket Blocked in the plan in a commit of its own. Tickets that depend on it are marked "depends on" it, and the run carries on with everything else. To pick a blocked ticket back up later, apply the patch with `git apply` and unpack the tarball.
+This saves the ticket's changes to `.git/rubric/blocked/<ticket>.patch` (new files go in a tarball beside it), resets the tree to HEAD, where the ticket started, and marks the ticket Blocked in the plan in a commit of its own. Tickets that depend on it are marked "depends on" it, and the run carries on with everything else. To pick a blocked ticket back up, rerun `spec:create <spec-name>` attended. It sets the ticket's row back to Pending, keeps every Done row, adds a rerun row to the Execution Order, rewrites the ticket's section when its steps or planned failing test were wrong, and names the saved work in the goal prompt's hard rules. The run then starts from that work: it unpacks what it needs from `<ticket>-untracked.tar.gz`, runs RED, then applies `git apply -3 <git-dir>/rubric/blocked/<ticket>.patch`, resolving conflicts toward the text later tickets wrote. When the block dropped edits to `assumptions.md` other than the rows the ticket added, it saved the ticket's copy as `<ticket>-assumptions.md` under `<git-dir>/rubric/blocked/`, beside the patch, and the `saved:` line it prints names that file. Don't apply the patch before launching: `ticket:execute` needs a clean tree.
 
 **Questions wait for you.** If a ticket or a skill needs an answer the run can't get, the question goes into the plan's Open questions and the ticket is Blocked, with a Notes cell that starts `question:`. The run never picks a default for you.
+
+**Refusal naming a changed planning row.** The planning table at the top of the spec's `assumptions.md` is the record of the assumptions check, and a ticket records a changed assumption under `## Changed during the run` instead. When the plan commit, in `rubric block` or after the last batch of `rubric run-batches`, finds a planning row edited, deleted or added against HEAD, it commits nothing and its error names the row: `<path> changes planning row <ID> that HEAD has; nothing was committed`.
 
 **New issues aren't worked.** Anything the run notices that's outside the spec goes into the plan's Proposed tracker changes, with an example, the files involved and a duplicate check. `spec:complete` offers to file them later.
 
@@ -75,7 +78,7 @@ The ticket commands check each ticket as it goes, and `spec:review` checks the f
 | `Ticket:` trailer | Every ticket commit | Work that can't be traced to a ticket |
 | RED at the parent | `rubric check`, in `spec:review` | A RED test that passes without the ticket's change, or one the ticket's own commit weakened |
 
-Owner decisions sit in `ticket-guard/decisions.jsonl` in the repository's common git directory, so every worktree reads the same ones; nothing there is committed until `rubric decisions export` copies a spec's decisions to its `review/decisions.jsonl`. A goal run can't record one through rubric or an edit tool: the launch denies `rubric decide` and `rubric decisions import` in every form, and edit-tool writes to that folder. A shell redirect into the store is not covered by those rules.
+Owner decisions sit in `ticket-guard/decisions.jsonl` in the repository's common git directory, so every worktree reads the same ones; nothing there is committed until `rubric decisions export` copies a spec's decisions to its `review/decisions.jsonl`. A goal run can't record one through rubric: the launch denies `rubric decide` and `rubric decisions import` in every form. The launch no longer denies edit-tool writes to that folder, because no check reads the store since v0.6.0; an edit there would change no gate.
 
 ## Upgrading mid-spec from v0.5.4
 

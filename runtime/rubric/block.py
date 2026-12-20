@@ -17,7 +17,8 @@ def save_and_restore(
     cwd: Path, ticket: str, start_sha: str, plan_file: Path, out: Path, git_bytes: Callable[..., bytes] = git_bytes
 ) -> dict[str, Any]:
     """Save the work since `start_sha` under `out` (a patch, and a tarball of untracked files), prove the patch applies,
-    reset to `start_sha`, then write back the plan and the rows the ticket added to assumptions.md."""
+    reset to `start_sha`, then write back the plan and the rows the ticket added to assumptions.md. When that drops
+    other edits to assumptions.md, the ticket's copy is saved first, as `<ticket>-assumptions.md` under `out`."""
     require_path_segment(ticket, "ticket")
     root = top(cwd)
     # The plan and the spec's assumptions.md outlive the restore: a `Changed during the run` row is for the owner whatever stopped the ticket
@@ -52,14 +53,19 @@ def save_and_restore(
     git(cwd, "reset", "-q", "--hard", start_sha)
     for rel in untracked:
         (root / rel).unlink(missing_ok=True)
+    copy = out / f"{ticket}-assumptions.md"
     for path, text in texts.items():
         if path == changed and git(cwd, "ls-tree", start_sha, "--", rels[-1]):
             # Only the rows the ticket added outlive it: a deleted row or a rewritten table is restored.
-            text = plan.keep_added_rows(path.read_text(encoding="utf-8"), text)
+            restored = plan.keep_added_rows(path.read_text(encoding="utf-8"), text)
+            if restored != text:  # a retry that drops nothing keeps the earlier copy, as the patch does
+                copy.write_text(text, encoding="utf-8")
+            text = restored
         path.write_text(text, encoding="utf-8")
     return {
         "patch": str(patch),
         "untracked": str(tarball) if tarball else None,
+        "assumptions": str(copy) if copy.is_file() else None,
         "files": untracked,
     }
 
@@ -92,7 +98,7 @@ def block(
     try:
         committed = plan.commit(cwd, spec)
     except GuardError as exc:
-        kept = ", ".join(p for p in (saved["patch"], saved["untracked"]) if p)
+        kept = ", ".join(p for p in (saved["patch"], saved["untracked"], saved["assumptions"]) if p)
         raise GuardError(
             f"{exc}\nthe work was saved to {kept} and the tree was reset to {head[:12]}; the Blocked row for {ticket}"
             f" is written and staged in {plan_file.relative_to(cwd).as_posix()}: commit it once the cause is fixed"

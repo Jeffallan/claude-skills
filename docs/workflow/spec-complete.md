@@ -20,7 +20,7 @@ Finish a spec: run the gate, write the completion commit, open the PR, handle re
 
 ## How it runs
 
-`spec:complete` is attended and resumable. Rerun it whenever you like: it picks up at the first step not yet done, and any commit since the last gate sends it back to the gate. It is the only command that closes tickets. Inside a goal run it writes nothing and never merges: it prints the gate result and the next step, then stops with `BLOCKED: spec:complete needs the owner`.
+`spec:complete` is attended and resumable. Rerun it whenever you like: it picks up at the first step not yet done, and any commit since the last gate sends it back to the gate. It closes the spec's tickets and is the only command that reopens them; the one other close is `spec:triage`'s, of a landed ticket of a completed spec, on your OK. Inside a goal run it writes nothing and never merges: it prints the gate result and the next step, then stops with `BLOCKED: spec:complete needs the owner`.
 
 ### 1. The gate
 
@@ -40,7 +40,7 @@ Everything the merge should carry goes in one commit on the spec branch before t
 6. Docs over the whole spec: `rubric check --docs`. A failed gating record gets fixed, and any doc the tickets left out gets updated, or the report says why it needs no change. When the project has a docs index, each doc the spec added (from `git diff --diff-filter=A`) goes into it and each doc it removed comes out.
 7. `INDEX.md` and `review/decisions.jsonl` are refreshed and staged.
 
-The commit is `docs(<spec-name>): complete the spec`. Stale claims in the docs are caught earlier, in `spec:review`: the doc writer updates the docs after the code passes, and the docs graders check them, D5 being the check that every absolute claim in a changed doc still holds.
+The commit is `docs(<spec-name>): complete the spec`, with a `Review: <spec-name>` line in its body, since it may carry docs updates; the system description commit keeps its `Intake:` trailer. Stale claims in the docs are caught earlier, in `spec:review`: the doc writer updates the docs after the code passes, and the docs graders check them, D5 being the check that every absolute claim in a changed doc still holds.
 
 ### 3. The PR
 
@@ -79,7 +79,7 @@ It asks "Merge PR #N now?" and merges on yes. If you decline or the merge fails,
 
 ### 7. Closing
 
-After the merge it checks each ticket the PR listed as closing and closes the ones still open. Each ticket still open because it was Blocked goes back to the backlog: it is unlinked from the group and gets a `Released from <spec-name>: <reason>` note, so the next `spec:triage` lists it as ungrouped. Then it closes the group. Closing a group closes nothing else in any tracker, which is why the tickets go first. For a remote tracker it then offers to file the plan's Proposed tracker changes, open questions and debt follow-ups, one at a time. The text tracker filed them in the completion commit.
+After the merge it checks each ticket the PR listed as closing and closes the ones still open. Each ticket still open because it was Blocked goes back to the backlog: it is unlinked from the group and gets a `Released from <spec-name>: <reason>` note, so the next `spec:triage` lists it as ungrouped. Then it closes the group. Closing a group closes nothing else in any tracker, which is why the tickets go first. For a remote tracker it then offers to file the plan's Proposed tracker changes, open questions and debt follow-ups, one at a time, after asking once whether to assign them to you, label them as planned work, both or neither. The text tracker filed them in the completion commit.
 
 A PR you close yourself stays closed, and its tickets stay open.
 

@@ -32,7 +32,7 @@ In the spec folder, `<specsRoot>/todo/<spec-name>/`:
 8. **Writes the goal prompt and commits.** When `.claude/settings.json` lacks the shared "ask" rules, it proposes them; on your yes they go in the plan commit. Before the commit it runs `rubric plan-check`, which refuses a plan whose unfinished tickets lack a required line or name a skill the plugin does not have, and a plan whose Execution Order and Completion Status tables list different tickets. It also warns, without refusing, about a grep that must find nothing when the spec's own docs quote its pattern, since that check could never pass. The four files, `INDEX.md` and any approved settings change are committed together on the spec branch.
 9. **Prints the launch commands.** Whole spec and next batch, each the unchanged output of `rubric launch` and each carrying the writes-only deny set. See [Goal Runs](../GOAL_RUNS.md).
 
-Rerunning it when an approved `overview.md` already exists picks up at the plan, so you can regenerate the plan without redoing the overview.
+Rerunning it when an approved `overview.md` already exists picks up at the plan, so you can regenerate the plan without redoing the overview. A rerun is also how a Blocked ticket reopens: the regenerated plan sets its row back to Pending, keeps every Done row, adds a rerun Execution Order row and names its saved work under `<git-dir>/rubric/blocked/` (`git apply -3`) in the goal prompt's hard rules.
 
 ## Next Steps
 

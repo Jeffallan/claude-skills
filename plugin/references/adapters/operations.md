@@ -25,7 +25,7 @@ The adapter-operations names in each command's YAML definition use the IDs in th
 
 | ID | Operation | Input | Returns | Required |
 |----|-----------|-------|---------|----------|
-| `create` | Create a ticket | title, body, optional group | ticket ID | Yes |
+| `create` | Create a ticket | title, body, optional group, optional assignee (the owner) and label | ticket ID | Yes |
 | `read` | Read a ticket | ticket ID | title, body, status, labels, group, links, last update | Yes |
 | `list-spec-tickets` | List a spec's tickets | group ID | ticket IDs with status | Yes |
 | `link` | Link a ticket to a group | ticket ID, group ID | nothing | Yes |
@@ -43,9 +43,10 @@ The adapter-operations names in each command's YAML definition use the IDs in th
 - **Append, never rewrite.** `update` adds text to the end of a ticket body. Existing text stays as it was.
 - **Exact names.** `ensure-group` matches the spec name exactly, after a tracker search that is always fuzzy. When two groups share the name, it refuses and names both; the owner resolves it.
 - **Close each ticket, then the group.** Closing a group closes nothing else in any tracker.
-- **No status moves.** There is no "set status" operation. Only `spec:complete` closes or reopens tickets.
+- **No status moves.** There is no "set status" operation. Tickets close through `spec:complete` (closes and reopens) and `spec:triage` (closes a landed ticket of a completed spec, only with the owner's OK); only `spec:complete` reopens.
 - **Neutral commit trailer.** Commits reference tickets as `Ticket: <id>`. Never put a Linear issue ID or a Jira `#transition` token in a commit message or branch name; tracker integrations act on those.
 - **Repo scope.** Reads that list tickets (`list-ungrouped`, triage queries) apply the tracker's `repoScope` filter, so a shared tracker never pulls in another repo's tickets.
+- **Unmapped fields are skipped.** An adapter with no mapping for the assignee or label skips it and says so, as GitHub skips points.
 - **Writes are attended.** Goal runs never call a write operation. Every write raises the shared "ask" permission rule, and the owner approves it.
 
 ## Code-host operations
@@ -127,8 +128,9 @@ Every attended command that needs the config and finds none runs this wizard bef
    - No repo signal: mark no tracker "(Recommended)".
    - Test and lint commands in the project's manifests or Makefile: recommend them for `verify`.
    - A dependency install the checks need in a fresh checkout (`npm ci` beside a `package-lock.json`, `uv sync` beside a `uv.lock`): recommend it for `setup`.
+   - A plugin manifest committed in the repo (`git ls-files '.claude-plugin/plugin.json' '*/.claude-plugin/plugin.json'`; a root `marketplace.json` alone is not one): a headless goal run without `--plugin-dir` loads the installed release, not this branch's plugin. Recommend `goal.extraArgs: ["--plugin-dir", "<the folder holding .claude-plugin/>"]`.
    - Files the guard would treat as tests that aren't (a `spec/` folder of product docs or schemas, a `*.spec.json` or `*.test.json` data file; see the naming gotcha in `docs/TRACKER_SETUP.md`): recommend `rubric.testPatterns` listing the real test paths.
-3. **Ask, one question at a time,** with `AskUserQuestion`, putting the detected value first and marked "(Recommended)" (for the tracker, only a repo signal from step 2 earns that mark): the tracker; then that tracker's block; then `verify`; then `setup` and `rubric.testPatterns` when step 2 found a reason for them. Test patterns are settled here, attended, because a goal run may not narrow them later: auto mode refuses that as weakening a safeguard.
+3. **Ask, one question at a time,** with `AskUserQuestion`, putting the detected value first and marked "(Recommended)" (for the tracker, only a repo signal from step 2 earns that mark): the tracker; then that tracker's block; then `verify`; then `setup`, `rubric.testPatterns` and `goal.extraArgs` when step 2 found a reason for them. With `goal.extraArgs` set, `rubric launch` prints a `warning:` line for it, which is expected. Test patterns are settled here, attended, because a goal run may not narrow them later: auto mode refuses that as weakening a safeguard.
    - Jira: site and project key, then the repo scope. Propose a component when the project has components whose name matches the repo, else a label equal to the repo name.
    - Linear: team, then the repo scope. Propose a label equal to the repo name, or `{}` when the team's issues all belong to this repo.
    - GitHub Projects: the project URL or owner plus number. Then run `gh auth status`; when the `project` scope is missing, tell the owner to run `gh auth refresh -s project`.

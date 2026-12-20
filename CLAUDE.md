@@ -216,8 +216,6 @@ When releasing a new version, follow these steps.
 
 Before the version bump, run `spec:current` on the release branch. It folds the code changed since the last release into `docs/system-description.md` and compiles `docs/current-state.json`. Rerun the intake procedure (`intake <procedure>`) for each other doc that `rubric docs-drift` reports, and commit each doc on its own with its `Intake: intake:<procedure>` trailer. Go on only when `rubric docs-drift` reports no drift and `rubric current-state --check` prints `fresh`.
 
-The squash merge drops the commits the docs' `verified:` lines name, so `rubric docs-drift` reports drift on `main` after the merge until #572 is fixed.
-
 ### 2. Update Version and Counts
 
 Version and counts are managed through `version.json`:

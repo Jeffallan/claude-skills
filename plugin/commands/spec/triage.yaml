@@ -13,7 +13,7 @@ outputs:
     description: One tracker group per approved spec, with its tickets linked and a Spec line on each
   - name: spec-branches
     type: directory
-    description: One spec/<spec-name> branch per approved spec, cut from the default branch
+    description: One spec/<spec-name> branch per approved spec, cut from the approved base branch
 requires:
   - ticketing
 status: existing
@@ -29,3 +29,4 @@ adapter-operations:
   - unlink
   - update
   - link-groups
+  - close

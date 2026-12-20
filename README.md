@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jeffallan/claude-skills"><img src="https://img.shields.io/badge/version-0.6.2-blue.svg?style=for-the-badge" alt="Version"/></a>
+  <a href="https://github.com/jeffallan/claude-skills"><img src="https://img.shields.io/badge/version-0.7.0-blue.svg?style=for-the-badge" alt="Version"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge" alt="License"/></a>
   <a href="https://github.com/jeffallan/claude-skills"><img src="https://img.shields.io/badge/Claude_Code-Plugin-purple.svg?style=for-the-badge" alt="Claude Code"/></a>
   <a href="https://github.com/jeffallan/claude-skills/stargazers"><img src="https://img.shields.io/github/stars/jeffallan/claude-skills?style=for-the-badge&color=yellow" alt="Stars"/></a>
@@ -30,6 +30,21 @@
 For all installation methods and first steps, see the [**Quick Start Guide**](QUICKSTART.md).
 
 **Full documentation:** [jeffallan.github.io/claude-skills](https://jeffallan.github.io/claude-skills)
+
+## What's New in v0.7.0
+
+v0.7.0 lets other programs drive the workflow, and tightens what a spec branch is measured against.
+
+**Launcher interface**
+- `rubric next --json` lists what can run next for each spec: create, a goal run, review, complete or triage, with the arguments and prompt to start it. `rubric tickets --json` writes a snapshot of your tracker (GitHub, Jira, Linear, or a text tracker through tiki or Backlog.md), and `rubric next --tickets <file>` adds the tracker work to the list. Both only read, and their output follows published JSON schemas. See the [Launcher interface](docs/LAUNCHER_INTERFACE.md) guide.
+
+**Specs and review**
+- `spec:triage` records the base branch a spec is cut from, and `rubric check` and `rubric metrics` measure the spec against it, so a spec stacked on another counts only its own changes. A `--base` that only the branch holds is refused.
+- `spec:triage` proposes closing an open ticket of a completed spec once its work has landed, and closes it only when you say yes.
+- `rubric.coverageExclude` leaves a file no test suite runs out of changed-line coverage. It is read from the merge base, so a branch can't exempt its own files.
+
+**Fixes**
+- Nested code fences, escaped pipes and tables inside HTML comments no longer confuse plan-check, the intake prose check or the current-state reader, and `docs-drift` no longer flags the docs a review commits. The full list is in the [changelog](CHANGELOG.md).
 
 ## What's New in v0.6.0
 

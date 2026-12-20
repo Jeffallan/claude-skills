@@ -202,8 +202,10 @@ def collect(
     live: dict[str, Any] | None = None,
     gate: Callable[[Path, str, str, str], bool] | None = None,
     review_result: bool = False,
+    sha: str | None = None,
 ) -> list[dict[str, Any]]:
-    root = settings.get(cwd, "specsRoot")
+    """The status rows; `specsRoot` comes from the working tree, or as committed at `sha`."""
+    root = settings.get(cwd, "specsRoot", sha)
     main = default_branch(cwd)
     lookup = _lookup(cwd, pr_lookup)
     names, local = _spec_names(cwd, root, main)

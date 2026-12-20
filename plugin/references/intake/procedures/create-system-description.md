@@ -93,7 +93,7 @@ related: [<docs this one depends on or that depend on it, paths under docs/>]
 
 ## 1. Purpose and scope
 ## 2. Components
-<services, apps, workers, data stores, queues and caches, with a Mermaid component diagram, then this table, one row per component. The Status cell holds exactly one of `wired`, `built, not wired` or `planned` and nothing else: `rubric current-state` rejects any other text in it. The call path goes in `Wired by`.>
+<services, apps, workers, data stores, queues and caches, with a Mermaid component diagram, then this table, one row per component. The Status cell holds exactly one of `wired`, `built, not wired` or `planned` and nothing else: `rubric current-state` rejects any other text in it. The call path goes in `Wired by`. Write a `|` inside a cell as `\|`; `rubric current-state` skips a table inside a code fence or an HTML comment, so an example table there is not compiled.>
 
 | Component | What it does | Status | Wired by |
 |---|---|---|---|

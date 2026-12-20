@@ -134,6 +134,17 @@ def test_no_drift_right_after_the_audit(git_repo, capsys):
     assert "architecture/api.md" not in drift(git_repo)
 
 
+def test_a_symbol_cited_twice_is_one_drift_reason(git_repo, capsys):
+    sha = drift_repo(git_repo)
+    git_repo.write("docs/architecture/api.md", FULL.format(sha=sha[:7]) + "\nAgain: `src/app.py::add`.\n")
+    git_repo.commit("docs: cite add twice\n\nIntake: intake:document-api")
+    git_repo.write("src/app.py", "def add(a, b):\n    return b + a\n\n\ndef mul(a, b):\n    return a * b\n")
+    git_repo.commit("fix: swap")
+    assert [r["reasons"] for r in docs.drift(git_repo.root) if r["doc"] == "architecture/api.md"] == [
+        ["cites src/app.py::add"]
+    ]
+
+
 def test_a_cited_symbol_changed_outside_the_doc_is_drift(git_repo, capsys):
     drift_repo(git_repo)
     git_repo.write("src/app.py", "def add(a, b):\n    return b + a\n\n\ndef mul(a, b):\n    return a * b\n")
@@ -162,6 +173,15 @@ def test_a_ticket_line_above_a_separate_trailer_paragraph_still_counts(git_repo,
     sha = drift_repo(git_repo)
     git_repo.write("docs/architecture/api.md", FULL.format(sha=sha[:7]) + "\nUpdated by a ticket.\n")
     git_repo.commit("feat: swap\n\nTicket: T1\n\nCo-Authored-By: Someone <a@example.com>")
+    assert "architecture/api.md" not in drift(git_repo)
+
+
+def test_a_review_line_counts_as_a_workflow_update(git_repo, capsys):
+    """spec:review's docs commit carries `Review: <spec-name>` (#607); the no-line control is
+    test_a_doc_edited_outside_the_workflow_is_reported."""
+    sha = drift_repo(git_repo)
+    git_repo.write("docs/architecture/api.md", FULL.format(sha=sha[:7]) + "\nUpdated by spec:review.\n")
+    git_repo.commit("docs(demo): update the docs the review found stale\n\nReview: demo")
     assert "architecture/api.md" not in drift(git_repo)
 
 
@@ -247,6 +267,66 @@ def test_docs_check_refuses_with_one_line_when_the_audit_commit_is_missing_from_
     capsys.readouterr()
     assert main(["docs-check"]) == 1
     assert capsys.readouterr().err.splitlines() == [f"guide.md: {NO_AUDIT_COMMIT.format(sha=sha)}"]
+
+
+SPACED = "def add(a, b):\n    total = {total}\n\n    return {ret}\n\n\ndef mul(a, b):\n    return a * b\n"
+
+
+def squashed_release(git_repo, main_change):
+    """The release case: docs/guide.md, already on main, re-audited on a side branch that also changes cited
+    `add`; main commits `main_change` meanwhile; the branch is squash-merged with no trailer, so the squash
+    commit modifies the doc and its `verified:` commit is not an ancestor of HEAD. Returns the short sha."""
+    with_docs(git_repo)
+    git_repo.write("src/app.py", SPACED.format(total="a + b", ret="total"))
+    first = git_repo.commit("spaced layout")[:7]
+    git_repo.write("docs/guide.md", GUIDE.format(sha=first))
+    git_repo.commit("docs: guide\n\nIntake: intake:create-onboarding")
+    git_repo.git("checkout", "-q", "-b", "audit")
+    git_repo.write("src/app.py", SPACED.format(total="b + a", ret="total"))
+    sha = git_repo.commit("fix: swap\n\nTicket: T1")[:7]
+    git_repo.write("docs/guide.md", GUIDE.format(sha=sha))
+    git_repo.commit("docs: re-audit guide\n\nIntake: intake:create-onboarding")
+    git_repo.git("checkout", "-q", "main")
+    main_change(git_repo)
+    git_repo.git("merge", "-q", "--squash", "audit")
+    git_repo.commit("release (#2)")
+    return sha
+
+
+def unrelated_change(git_repo):
+    git_repo.write("src/other.py", "def other():\n    return 2\n")
+    git_repo.commit("feat: other")
+
+
+def test_a_squash_merged_audit_does_not_count_main_commits_from_before_the_audit(git_repo, capsys):
+    from rubric.docs import drift as docs_drift
+
+    squashed_release(git_repo, unrelated_change)
+    assert [r for r in docs_drift(git_repo.root) if r["doc"] == "guide.md"] == []
+
+
+def test_a_squash_merged_audit_warns_that_its_commit_is_not_on_this_branch(git_repo, capsys):
+    from rubric.docs import drift as docs_drift
+
+    sha = squashed_release(git_repo, unrelated_change)
+    capsys.readouterr()
+    docs_drift(git_repo.root)
+    assert (
+        f"warning: guide.md: audit commit {sha} is not on this branch; comparing its tree with HEAD"
+        in capsys.readouterr().err.splitlines()
+    )
+
+
+def test_a_squash_merged_audit_still_counts_a_cited_change_the_audit_never_read(git_repo, capsys):
+    from rubric.docs import drift as docs_drift
+
+    def change_add_on_main(repo):
+        repo.write("src/app.py", SPACED.format(total="a + b", ret="total + 0"))
+        repo.commit("fix: main changes add")
+
+    squashed_release(git_repo, change_add_on_main)
+    rows = [r for r in docs_drift(git_repo.root) if r["doc"] == "guide.md"]
+    assert "cites src/app.py::add" in rows[0]["reasons"]
 
 
 def test_docs_drift_prints_json(git_repo, capsys):

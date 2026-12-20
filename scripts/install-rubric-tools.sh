@@ -18,6 +18,8 @@ PRE_COMMIT=4.2.0
 LYCHEE=0.24.2
 MARKDOWNLINT_CLI2=0.24.2
 MERMAID_CLI=12.2.0
+BACKLOG_MD=2.0.0
+TIKI=0.6.1
 
 dir=${1:-${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}}
 bin=$dir/bin
@@ -72,6 +74,26 @@ if ! installed lychee "$LYCHEE"; then
   stamp lychee "$LYCHEE"
 fi
 
+# tiki: a release binary, checked against the sha256 its release's checksums.txt lists for each asset
+if ! installed tiki "$TIKI"; then
+  case "${os}_$arch" in
+    linux_amd64) tiki_sum=60eba0dc7a60feb73961321cde1c39608597dea74ed24edf3b8ced0006c4569a ;;
+    linux_arm64) tiki_sum=5424732775d113df0a3720cba2eebd5f3301589ca0c932bb4ee398a76ebb516b ;;
+    darwin_amd64) tiki_sum=678f17b5a45dcd5dff0b770182dfb574fcb8a75aa5494dd0764eef14631e1a7c ;;
+    darwin_arm64) tiki_sum=14122f90e27bb3bc97753dfe4aeeae2fc97d0bda9e391085ce86d2772a2e3603 ;;
+  esac
+  fetch "$gh/boolean-maybe/tiki/releases/download/v$TIKI/tiki_${TIKI}_${os}_$arch.tar.gz" "$tmp/tiki.tgz"
+  got=$( (sha256sum "$tmp/tiki.tgz" 2>/dev/null || shasum -a 256 "$tmp/tiki.tgz") | cut -d' ' -f1)
+  if [ "$got" != "$tiki_sum" ]; then
+    echo "install-rubric-tools: tiki_${TIKI}_${os}_$arch.tar.gz has sha256 $got, expected $tiki_sum" >&2
+    exit 1
+  fi
+  mkdir -p "$tmp/tiki"
+  tar -xzf "$tmp/tiki.tgz" -C "$tmp/tiki"
+  install -m 755 "$(find "$tmp/tiki" -type f -name tiki | head -n 1)" "$bin/tiki"
+  stamp tiki "$TIKI"
+fi
+
 if ! installed osv-scanner "$OSV_SCANNER"; then
   fetch "$gh/google/osv-scanner/releases/download/v$OSV_SCANNER/osv-scanner_${os}_${arch}" "$tmp/osv"
   install -m 755 "$tmp/osv" "$bin/osv-scanner"
@@ -103,14 +125,15 @@ done
 
 # Node tools: one npm prefix, their bins linked into bin
 node_pins="jscpd@$JSCPD @graphql-inspector/cli@$GRAPHQL_INSPECTOR markdownlint-cli2@$MARKDOWNLINT_CLI2"
-node_pins="$node_pins @mermaid-js/mermaid-cli@$MERMAID_CLI"
-node_key="$JSCPD-$GRAPHQL_INSPECTOR-$MARKDOWNLINT_CLI2-$MERMAID_CLI"
+node_pins="$node_pins @mermaid-js/mermaid-cli@$MERMAID_CLI backlog.md@$BACKLOG_MD"
+node_key="$JSCPD-$GRAPHQL_INSPECTOR-$MARKDOWNLINT_CLI2-$MERMAID_CLI-$BACKLOG_MD"
 if ! installed node "$node_key"; then
   npm install --silent --no-audit --no-fund --prefix "$dir/node" $node_pins graphql@16
   ln -sf "$dir/node/node_modules/.bin/jscpd" "$bin/jscpd"
   ln -sf "$dir/node/node_modules/.bin/graphql-inspector" "$bin/graphql-inspector"
   ln -sf "$dir/node/node_modules/.bin/markdownlint-cli2" "$bin/markdownlint-cli2"
   ln -sf "$dir/node/node_modules/.bin/mmdc" "$bin/mmdc"
+  ln -sf "$dir/node/node_modules/.bin/backlog" "$bin/backlog"
   # npm 11 skips puppeteer's postinstall, so fetch the browser mmdc renders with here
   (cd "$dir/node" && node node_modules/puppeteer/install.mjs >/dev/null)
   stamp node "$node_key"

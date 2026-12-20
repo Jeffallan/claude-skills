@@ -22,7 +22,7 @@ Sub-issue calls take the issue **id**, not its number. Get it with `gh api repos
 
 | Operation | Call | Notes |
 |-----------|------|-------|
-| Create | `gh issue create --repo <repo> --title "<title>" --body-file <file>`; then Link when a group is given | Or GraphQL `createIssue` with `parentIssueId` to create and attach in one call |
+| Create | `gh issue create --repo <repo> --title "<title>" --body-file <file> [--assignee @me] [--label <label>]`; then Link when a group is given. Create the label first when it is missing (`gh label create <label> --repo <repo>`), as Ensure group does for `spec` | Or GraphQL `createIssue` with `parentIssueId` to create and attach in one call |
 | Read | `gh issue view <n> --repo <repo> --json number,title,body,state,labels,updatedAt,url`; parent: `gh api repos/{owner}/{repo}/issues/{n}/parent` | |
 | List spec tickets | `gh api repos/{owner}/{repo}/issues/{parent}/sub_issues --paginate --jq '.[] \| {number, state, title}'` | 100 per page; one page covers a full spec |
 | Link | `gh api -X POST repos/{owner}/{repo}/issues/{parent}/sub_issues -F sub_issue_id=<id>` | A ticket that already has a parent is refused unless the owner approves `replace_parent`; then add `-F replace_parent=true`. Show the current parent when asking |

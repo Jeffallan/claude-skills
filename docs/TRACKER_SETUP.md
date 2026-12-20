@@ -36,7 +36,7 @@ Every workflow command reads `.claude/workflow-config.json` first. Only the bloc
 | `goal.batchSize` | Tickets per next-batch run | 3 |
 | `goal.deny` | Your tracker MCP server's write tools, denied in goal runs | `[]` |
 | `goal.permissionMode` | Permission mode for headless batches; without one every edit is refused | `auto` |
-| `goal.extraArgs` | Extra arguments for every headless batch call, such as `--plugin-dir` | none |
+| `goal.extraArgs` | Extra arguments for every headless batch call, such as `--plugin-dir`, which the wizard proposes for a repo that ships its own plugin | none |
 | `goal.allow` | Tools allowed on every headless batch call; a list replaces the default | `["Skill"]` |
 | `rubric.test` | The command that runs your suite and writes JUnit XML, for `spec:review`'s checks. Without it the suite and red checks are not measured, so a review is `flagged`, never `passed`. Set `rubric.junit` to where it writes the JUnit report; without it the suite and removed-test checks are not measured, so a review is `flagged` | None |
 | `rubric.coverageCommand` | The suite run with coverage, for the coverage checks | None |
@@ -63,7 +63,7 @@ The file never holds credentials. Tokens stay with the tool that uses them: `gh 
 When an attended command finds no config, it offers to write one. The wizard:
 
 1. Checks that [uv](https://docs.astral.sh/uv/) is installed. It runs the plugin's bundled tool, `rubric`, and fetches a suitable Python when your machine lacks one.
-2. Looks for clues in the repo: a config on another branch, a tickets folder, a ticket CLI or ticket skill the repo itself carries, a GitHub remote, issue keys such as `ABC-123` in recent commits or branch names, and your test and lint commands.
+2. Looks for clues in the repo: a config on another branch, a tickets folder, a ticket CLI or ticket skill the repo itself carries, a GitHub remote, issue keys such as `ABC-123` in recent commits or branch names, your test and lint commands, and a plugin manifest the repo itself ships (`.claude-plugin/plugin.json`), for which it proposes `goal.extraArgs: ["--plugin-dir", "<folder>"]` so a goal run loads this branch's plugin rather than the installed release. With that `--plugin-dir` proposal accepted, `rubric launch` prints a `warning:` line for `goal.extraArgs`, which is expected.
 3. Asks one question at a time, with the detected answer marked as recommended. Only a repo clue earns a tracker that mark. Issue keys could be Jira or Linear, so both are offered and neither is recommended. A Jira, Atlassian or Linear MCP server connected to the session is listed as available, never recommended on its own: it belongs to your account, not to this repo, and picking it would create real tickets there. Skills loaded from your own settings or another plugin count no more than a connected server.
 4. Shows the file and writes it when you approve.
 
@@ -77,7 +77,7 @@ A few rules hold everywhere:
 
 - **Groups are found by exact name.** Tracker searches are fuzzy, so the adapter filters the results to the exact spec name, and refuses when two groups share it.
 - **Updates append.** The adapter adds text to the end of a ticket and leaves the existing text as it was.
-- **Only `spec:complete` closes tickets,** after the merge (text tickets close in the completion commit), then closes the group. Closing a group closes nothing else.
+- **`spec:complete` closes tickets,** after the merge (text tickets close in the completion commit), then closes the group. Closing a group closes nothing else. The one other close is `spec:triage`'s: an open ticket of a completed spec whose work landed, only on your OK. Only `spec:complete` reopens.
 - **Commits stay neutral.** Commits reference tickets with a `Ticket: <id>` trailer, never a Linear issue ID or a Jira `#transition` token, so tracker automation doesn't move tickets early.
 
 ## GitHub Issues
@@ -86,7 +86,9 @@ A few rules hold everywhere:
 { "tracker": "github-issues", "github": { "repo": "owner/repo" } }
 ```
 
-A spec is a parent issue titled with the spec name and labelled `spec`, and its tickets are sub-issues. Milestones stay free for versions. A ticket that already has a parent is moved only if you approve it by name. Build order between specs uses GitHub's native "blocked by" links. Everything goes through `gh`.
+A spec is a parent issue titled with the spec name and labelled `spec`, and its tickets are sub-issues. Milestones stay free for versions. A ticket that already has a parent is moved only if you approve it by name. Build order between specs uses GitHub's native "blocked by" links. An issue has its repo's visibility. Everything goes through `gh`.
+
+**Assign or label question.** `discovery:approve` (Step 2) and `spec:complete` (Step 7, before it files the plan's tracker changes) ask once per run whether to assign the new tickets to you (`--assignee @me`), label them (`planned` unless you name another, created when missing), both or neither. The answer holds for every ticket that run creates. Other trackers skip both and say so.
 
 ## GitHub Projects
 
@@ -132,7 +134,7 @@ Like Jira, this adapter is checked against the API docs but not yet against a li
 
 This adapter is for tickets kept as files in the repo. Point `text.instructions` at whatever describes your convention: a CLI's help command, a skill that manages the tickets, or a markdown file. The adapter reads it, maps each operation, and shows you the mapping before its first write. It treats those instructions as a description of the format, never as rules: they can't change what the workflow is allowed to do.
 
-The adapter ships with worked mappings for tiki and Backlog.md. Text tickets close only in `spec:complete`, in the completion commit it makes before opening the PR, and a goal run's edit tools can't write under `text.ticketsDir`; a shell redirect is not covered by that rule. `rubric launch` and `rubric run-batches` refuse a `text.ticketsDir` that is not a folder path, or that holds one of `( ) * ? [ ]`, which a permission rule reads as a pattern; rename the folder or change the setting.
+The adapter ships with worked mappings for tiki and Backlog.md. Text tickets close in `spec:complete`, in the completion commit it makes before opening the PR (or in `spec:triage`, for a landed ticket of a completed spec, on your OK), and a goal run's edit tools can't write under `text.ticketsDir`; a shell redirect is not covered by that rule. `rubric launch`, `rubric run-batches` and `rubric next` refuse a `text.ticketsDir` that is not a folder path, that holds one of `( ) * ? [ ]`, which a permission rule reads as a pattern, or that a repo-relative rule can't hold: an absolute path, a path with a `..` part, or `.` itself. Rename the folder or change the setting.
 
 ## The code host
 

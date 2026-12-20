@@ -1,0 +1,66 @@
+diff --git i/runtime/tests/test_rubric_coverage.py w/runtime/tests/test_rubric_coverage.py
+index 7e6b2d05..0da1f4df 100644
+--- i/runtime/tests/test_rubric_coverage.py
++++ w/runtime/tests/test_rubric_coverage.py
+@@ -314,6 +314,61 @@ def test_a_tool_config_file_is_left_out_and_named_but_unmatched_code_is_not(git_
+     assert "astro.config.mjs" not in record.reason, record.reason
+ 
+ 
++# rubric.coverageExclude, read only as committed at the base (#609) -----------------------------------------------
++
++SYNC = "export const pages = [\n  'a',\n];\n"
++
++
++def _excluded(git_repo, patterns) -> str:
++    """Base config with `rubric.coverageExclude` as given; the branch changes site/sync.mjs, which no suite measures."""
++    base = _setup(git_repo, _cov_src(1), _cov_src(1), extra={"coverageExclude": patterns})
++    git_repo.write("site/sync.mjs", SYNC)
++    git_repo.commit("site script no suite runs")
++    return base
++
++
++def test_a_file_the_base_excludes_is_left_out_and_named(git_repo):
++    """AC11: a base pattern leaves the unmeasured file out and names the file and the pattern."""
++    from rubric import coverage
++
++    base = _excluded(git_repo, ["site/*.mjs"])
++    record = coverage.changed_lines_check(git_repo.root, base)
++    assert record.status != "not measured", (record.reason, record.items)
++    assert any(
++        "site/sync.mjs" in i and "'site/*.mjs'" in i and "rubric.coverageExclude" in i for i in record.items
++    ), record.items
++
++
++def test_an_exclusion_added_on_the_branch_is_ignored(git_repo):
++    """AC12: a pattern present only on the branch exempts nothing."""
++    from rubric import coverage
++
++    base = _setup(git_repo, _cov_src(1), _cov_src(1))
++    config = json.loads((git_repo.root / ".claude/workflow-config.json").read_text())
++    config["rubric"]["coverageExclude"] = ["site/*.mjs"]
++    git_repo.write(".claude/workflow-config.json", json.dumps(config))
++    git_repo.write("site/sync.mjs", SYNC)
++    git_repo.commit("branch exempts its own file")
++    record = coverage.changed_lines_check(git_repo.root, base)
++    assert record.status == "not measured", (record.reason, record.items)
++    assert "site/sync.mjs" in record.reason, record.reason
++
++
++REFUSED = ["", "/abs/*", "../x/*", "**", "*"]
++
++
++def test_a_refused_exclusion_pattern_is_listed_and_ignored(git_repo):
++    """AC13: empty, absolute, `..` and wildcard-only patterns exempt nothing and each is listed."""
++    from rubric import coverage
++
++    base = _excluded(git_repo, REFUSED)
++    record = coverage.changed_lines_check(git_repo.root, base)
++    assert record.status == "not measured", (record.reason, record.items)
++    assert "site/sync.mjs" in record.reason, record.reason
++    for pattern in REFUSED:
++        assert f"ignored pattern: {pattern!r}" in record.items, (pattern, record.items)
++
++
+ # The unmatched-file guard reads renames and non-ASCII names as diff-cover does (review F98) -------------------------
+ 
+ import pytest  # noqa: E402

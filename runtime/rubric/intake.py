@@ -21,7 +21,7 @@ import subprocess
 import tomllib
 
 from rubric import coverage as covreport
-from rubric import docgate, docs, gitutil, junit, observations, result, shuffle, structure
+from rubric import docgate, docs, gitutil, junit, observations, plan, result, shuffle, structure
 from rubric.gitutil import git
 
 CHECKLIST = "docs/intake-checklist.md"
@@ -491,22 +491,19 @@ def repeated_sentences(cwd: Path) -> list[tuple[str, str, str]]:
 def tell_problems(cwd: Path) -> list[str]:
     """The prose of every intake doc carries no em dash and no sentence starting with "And " or "But ".
 
-    Prose is outside frontmatter, fenced code and table rows, with inline code removed.
+    Prose is the text outside frontmatter, fenced code (by the `plan.fenced` rule) and table rows, with inline code
+    removed.
     """
     hits = []
     for rel, text in intake_docs(cwd).items():
-        fence = front = False
-        for n, line in enumerate(text.splitlines(), 1):
-            if n == 1 and line.strip() == "---":
-                front = True
-                continue
-            if front:
-                front = line.strip() != "---"
-                continue
-            if line.lstrip().startswith(("```", "~~~")):
-                fence = not fence
-                continue
-            if fence or line.lstrip().startswith("|"):
+        lines = text.splitlines()
+        front = 0
+        if lines and lines[0].strip() == "---":
+            closing = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), len(lines) - 1)
+            front = closing + 1
+        inside = plan.fenced([""] * front + lines[front:])
+        for n, line in enumerate(lines, 1):
+            if n <= front or inside[n - 1] or line.lstrip().startswith("|"):
                 continue
             if TELL.search(re.sub(r"`[^`]*`", "", line)):
                 hits.append(f"{rel}:{n}")

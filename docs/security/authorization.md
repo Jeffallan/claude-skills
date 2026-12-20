@@ -1,21 +1,22 @@
 ---
 command: intake:document-authorization
-verified: 87782b6
-sources: [runtime/rubric/cli.py, runtime/rubric/batches.py, runtime/rubric/decisions.py, runtime/rubric/observations.py]
+verified: 57c998f5
+sources: [runtime/rubric/cli.py, runtime/rubric/batches.py, runtime/rubric/decisions.py, runtime/rubric/observations.py, runtime/rubric/tracker.py, runtime/rubric/actions.py]
 related: [architecture/api-reference.md, domain/user-model.md, domain/features.md, security/security.md, architecture/data-model.md, system-description.md]
 ---
 # Authorization and Access Control
 
 Who may run which rubric operation. Every caller is a local process with the user's own rights. Since v0.6.0 removed the ticket guard, its marker and its hooks, rubric makes no access decision of its own: no handler reads a mode, a session or a marker to refuse a caller. The one access control left sits outside rubric, in the deny rules a goal launch hands to Claude Code.
 
-The authorization model is **tool rules on the goal session**. `rubric launch` prints, and `rubric run-batches` passes, `--disallowedTools` rules that Claude Code enforces on the headless session (`runtime/rubric/batches.py::claude_args`). A session started any other way has none of them.
+The authorization model is **tool rules on the goal session**. `rubric launch` prints, `rubric run-batches` passes, and `rubric next` puts in each goal action's `args` the `--disallowedTools` rules that Claude Code enforces on the headless session (`runtime/rubric/batches.py::claude_args`, `runtime/rubric/actions.py::_spec_actions`). A session started any other way has none of them.
 
 > There is no role-based access control: no roles, no accounts, no ownership of objects by a user, no admin tier. Nobody authenticates. Where the workflow's documents say "the owner", the code means "a caller whose session was not started with the goal deny rules".
 
 **Sources of truth (read these if this doc and the code disagree):**
 - `runtime/rubric/batches.py::DENY`: the fixed tool rules for every goal session.
-- `runtime/rubric/batches.py::_edit_denies`: the edit rules on the decisions store and `text.ticketsDir`.
+- `runtime/rubric/batches.py::_edit_denies`: the repo-relative edit rule on `text.ticketsDir` (the decision-store rule was dropped in launcher-interface, #593).
 - `runtime/rubric/batches.py::claude_args`: how those and `goal.deny` reach the `claude` process.
+- `runtime/rubric/tracker.py::read` and `runtime/rubric/actions.py::build`: the settings OP-051 and OP-052 read as committed at HEAD, which an uncommitted edit by a goal session cannot change.
 
 > Related: the [operation inventory](../architecture/api-reference.md#operations), the [blocking states](../domain/user-model.md#blocking-states), the [security mechanisms](./security.md) and the [data model](../architecture/data-model.md).
 
@@ -27,9 +28,9 @@ There is no principal. `rubric decide` records the session id `--session` or the
 
 | Helper / primitive | Definition | Meaning |
 |---|---|---|
-| Goal deny rules | `runtime/rubric/batches.py::DENY` | Claude Code refuses the goal session these tools: `AskUserQuestion`, pushes, tags, history rewrites, pull request, issue, release and project writes, `gh api` calls with a method or field flag, `ScheduleWakeup`, `CronCreate`, `RemoteTrigger`, and every call form of `decide` and `decisions import` (the archive path, the `rubric` and `guard` shell functions, `python -m rubric`) |
-| Goal edit rules | `runtime/rubric/batches.py::_edit_denies` | Claude Code refuses the goal session's edit tools under `<git-common-dir>/ticket-guard/` and, when it is set, under `text.ticketsDir` |
-| Owner's own rules | `goal.deny` and `goal.allow` in `.claude/workflow-config.json`, read by `runtime/rubric/batches.py::_strings` | Added to the deny and allow flags as written |
+| Goal deny rules | `runtime/rubric/batches.py::DENY` | Claude Code refuses the goal session these tools: `AskUserQuestion`, pushes, tags, history rewrites, `git config` (which would move the recorded `specBase` review base), pull request, issue, release and project writes, `gh api` calls with a method or field flag, `ScheduleWakeup`, `CronCreate`, `RemoteTrigger`, and every call form of `decide` and `decisions import` (the archive path, the `rubric` and `guard` shell functions, `python -m rubric`) |
+| Goal edit rules | `runtime/rubric/batches.py::_edit_denies` | Claude Code refuses the goal session's edit tools under `text.ticketsDir` when it is set, as the repo-relative rule `Edit(./<folder>/**)`. The rule resolves against the folder `claude` starts in: `rubric launch` prefixes its command with a `cd` to the checkout root (`runtime/rubric/batches.py::CD_TOP`) and `rubric run-batches` starts `claude` there (`runtime/rubric/batches.py::_claude`). `runtime/rubric/batches.py::tickets_dir` refuses a value the rule can't hold: not text, a pattern character, an absolute path, a `..` part, or the root itself. No rule covers the decision store any more |
+| Owner's own rules | `goal.deny` and `goal.allow` in `.claude/workflow-config.json`, read by `runtime/rubric/batches.py::_strings` | Added to the deny and allow flags as written. `rubric launch` and `rubric run-batches` read them from the working tree; `rubric next` reads them, and `text.ticketsDir`, as committed at HEAD |
 
 ## Principals
 
@@ -62,7 +63,7 @@ F-006 (owner decisions in a goal run) was fixed in the guard; since v0.6.0 its f
 
 ## Access matrix
 
-Rows: the 22 operations of the [inventory](../architecture/api-reference.md#operations). Cells: expected outcome, then status. `deny 1` means the command exits 1 with the refusal on stderr; `denied` means Claude Code refuses the tool call before rubric runs.
+Rows: the 24 operations of the [inventory](../architecture/api-reference.md#operations). Cells: expected outcome, then status. `deny 1` means the command exits 1 with the refusal on stderr; `denied` means Claude Code refuses the tool call before rubric runs.
 
 | Op | anonymous | goal session | Fields written | List scope |
 |----|-----------|--------------|----------------|------------|
@@ -73,7 +74,7 @@ Rows: the 22 operations of the [inventory](../architecture/api-reference.md#oper
 | OP-025 | allow [n: starts an external program (claude)] | allow [n: starts an external program (claude)] | starts sessions; commits the plan's Blocked rows | none |
 | OP-031 | allow [t] (`runtime/tests/test_guard_tally.py::test_prints_totals_for_a_complete_table`) | allow [n: no session check] | none | the one file named |
 | OP-032 | allow [t] (`runtime/tests/test_rubric_moved_guard_commands.py::test_plan_check_needs_no_proved_line`) | allow [n: no session check] | none | the spec's plan and goal prompt |
-| OP-033 | allow [t] (`runtime/tests/test_rubric_goal_write_denies.py::test_goal_launch_denies_edits_to_the_store_and_ticket_files`) | allow [n: no session check; prints a command and starts nothing] | none | the spec's plan and goal prompt |
+| OP-033 | allow [t] (`runtime/tests/test_rubric_goal_write_denies.py::test_goal_launch_denies_edits_to_the_ticket_files`) | allow [n: no session check; prints a command and starts nothing] | none | the spec's plan and goal prompt |
 | OP-035 | allow [t] | allow [n: no session check] | none: tool reports go to temporary folders outside the repository | the repository at HEAD and at `--base`, read through throwaway worktrees |
 | OP-036 | allow [t] | allow [n: no session check] | none | the docs root |
 | OP-037 | allow [t] | allow [n: no session check] | none | the docs root and the code its docs cite |
@@ -88,12 +89,15 @@ Rows: the 22 operations of the [inventory](../architecture/api-reference.md#oper
 | OP-048 | allow [t] (`runtime/tests/test_rubric_observations.py::test_file_writes_the_tracker_ids_debt_and_gotchas`) | allow [n: no session check] | `docs/intake-findings.md` (Findings blocks, Summary rows, Open questions rows), `ids.json` and `debt.md` under `docs/intake-observations/`, and each intake doc's text between its Gotchas markers | every observation and verdict file |
 | OP-049 | allow [t] (`runtime/tests/test_rubric_observations.py::test_routes_send_each_defect_to_its_item`) | allow [n: no session check] | `docs/intake-observations/routes.json` | every observation and verdict file |
 | OP-050 | allow [t] (`runtime/tests/test_rubric_observations.py::test_a_confirming_result_confirms_and_names_the_test`) | allow [n: no session check] | the `Tests:` line of a finding in `docs/intake-findings.md`, a verdict's `confidence`, and `docs/intake-observations/readjudicate.json` | `routes.json` and each testing item's `results/<item>.json` |
+| OP-051 | allow [t] (`runtime/tests/test_rubric_tickets_config_at_head.py::test_jira_site_comes_from_head_not_the_working_tree`) | allow [n: no session check; no deny rule names it; reads the tracker keys as committed at HEAD, so a goal session's uncommitted config edit cannot redirect the credential (`runtime/tests/test_rubric_tickets_config_at_head.py::test_tracker_comes_from_head_not_the_working_tree`)] | none: prints the snapshot to stdout | the configured tracker's open tickets and groups in the repository's scope, with the tracker keys as committed at HEAD and the credentials from the caller's environment |
+| OP-052 | allow [t] (`runtime/tests/test_rubric_next_at_head.py::test_an_uncommitted_specs_root_leaves_next_unchanged`) | allow [n: no session check; no deny rule names it; prints actions and starts nothing; reads `specsRoot`, the docs root, `goal.*` and the current state as committed at HEAD (`runtime/tests/test_rubric_next_at_head.py::test_intake_follows_the_committed_current_state`)] | none: prints the action list to stdout | every spec's plan and goal prompt on its spec branch or the default branch, and the `--tickets` file when given |
 
 Row notes:
 
 - OP-007's `allow` cell holds for a call that names the spec and an id the spec holds on one row of one kind, or a PR-feedback id with `--round` when several rounds hold it; any other ruling is `deny 1`, whoever makes it (`runtime/rubric/decisions.py::decide`). A `revoke` needs only the spec and, for a PR-feedback id several rounds hold, the round.
 - The goal-session cells hold only for a session started with the deny rules. A goal prompt run in a session started by hand gets the anonymous column.
 - OP-046 to OP-050 refuse nobody and read no session: a goal session may run them, and OP-048 and OP-050 rewrite the tracker's finding blocks and the verdict files whoever calls them (`runtime/rubric/observations.py::file`, `runtime/rubric/observations.py::test_results`).
+- OP-051 and OP-052 refuse nobody and read no session. Neither writes a file; a goal session that edits `.claude/workflow-config.json` without committing changes neither one's output (`runtime/rubric/tracker.py`, `runtime/rubric/actions.py::build`). OP-052's goal and goal-batch actions carry the goal deny rules in `args`, and no action names the folder to start `claude` in, so the `text.ticketsDir` rule matches only for a caller that starts the session at the checkout root (`runtime/rubric/actions.py::_action`).
 - OP-039 warns on stderr when this worktree's git directory still holds a v0.5.4 `marker.json` (`runtime/tests/test_rubric_marker_warning.py::test_spec_status_warns_about_a_leftover_marker`); the warning refuses nothing.
 
 ## Channels per protected object
@@ -105,7 +109,7 @@ Row notes:
 | Record | OP-007 | For a goal session only: the deny rules refuse every call form. Any other session may record. A recorded decision is bound to a kind and a digest of what was ruled on |
 | Import from the committed copy | OP-009 | Same |
 | Export | OP-008 | n/a: a read of the store, written into the spec folder or the `--out` path |
-| Direct file write | none for the edit tools in a goal session; none for the shell | A goal session's edit tools are denied under `<git-common-dir>/ticket-guard/` (`runtime/rubric/batches.py::_edit_denies`). A shell write is not denied; the function's `shortcut:` comment records that limit |
+| Direct file write | none for the edit tools in a goal session; none for the shell | Not denied. The edit rule on the store went in launcher-interface (#593), since no check reads the store (`runtime/tests/test_rubric_goal_write_denies.py::test_deny_rules_are_repo_relative_and_name_no_store`); a goal session's edit tools and its shell can both write `decisions.jsonl` |
 
 The digest binds a decision to content. It does not show who wrote the record, and the store is not authenticated: nothing signs a line. Since v0.6.0 no rubric check reads the store to decide anything; `spec:review` shows the exported records to the owner, flag-only, so a forged record misleads a reader and gates nothing.
 
@@ -113,7 +117,7 @@ The digest binds a decision to content. It does not show who wrote the record, a
 
 | Channel | Operations | Ownership rule holds? |
 |---|---|---|
-| Edit tools in a goal session | none | Denied under `text.ticketsDir` when that key is set (`runtime/rubric/batches.py::_edit_denies`) |
+| Edit tools in a goal session | none | Denied under `text.ticketsDir` when that key is set, for a session started at the checkout root (`runtime/rubric/batches.py::_edit_denies`) |
 | Shell commands | none | Not denied |
 
 Frozen test files are no longer a protected object: the hooks and the evidence that froze them went with the guard. `rubric check` judges test changes after the run.
@@ -122,7 +126,7 @@ Indirect leaks: none. Nothing here is hidden from a caller who can read the repo
 
 ## Server-only and internal resources
 
-The `ticket-guard` and `rubric` folders under `.git`. A goal session's edit tools are denied the shared `ticket-guard` folder; otherwise file permissions are the user's own.
+The `ticket-guard` and `rubric` folders under `.git`. No tool rule covers either since #593; file permissions are the user's own.
 
 ## Default rule
 
@@ -151,3 +155,5 @@ Allow. An operation refuses only for a reason of its own (a missing input, an un
 - 2026-12-12, spec guard-removal, on the working tree after 3771aa3. The marker-based model went with the ticket guard: the attended, goal, claiming-session and other-session columns, the marker primitives, the EVENT rows and the frozen-test channels were removed, and the matrix was rebuilt with two columns over the 18 operations of the inventory. Each goal-session cell was read against `runtime/rubric/batches.py::DENY`, `runtime/rubric/batches.py::_edit_denies` and `runtime/rubric/batches.py::claude_args`; `runtime/rubric/` was searched for reads of a mode, a session or the marker and has none that refuses a caller. The `[t]` cells name the test that covers them. The OP-035 to OP-040, OP-043 and OP-044 cells were carried over from the earlier matrix.
 - 2026-12-18, on `release/v0.6.2-prep`. A partial pass for the removal of the `guard` shim: the OP-045 row and its source-of-truth line went with `runtime/ticket_guard/`, so the matrix has 17 rows, equal to the inventory. The OP-007 test citation follows the renamed `runtime/tests/test_rubric_moved_guard_commands.py::test_decide_writes_the_store_records`. Nothing else in the matrix was re-checked.
 - 2026-12-18, at 87782b6, a rerun of `intake:document-authorization` after `rubric docs-drift` listed the doc as edited outside the workflow (v0.6.0's release and the removal of the `guard` shim). A full pass: the model, the primitives, every matrix cell and every channel were read against `runtime/rubric/batches.py::DENY`, `runtime/rubric/batches.py::_edit_denies`, `runtime/rubric/batches.py::claude_args` and the handlers in `runtime/rubric/` at 87782b6, and the hand edits since 3c1d7c0 were kept where the code bears them out. The inventory now has 22 operations, so rows for OP-046 to OP-050, the intake observation commands, were added and the matrix has 22 rows. None of the five reads a session, a mode or a marker, and no deny rule names them (`runtime/rubric/cli.py::_add_observations`); each anonymous cell names the test in `runtime/tests/test_rubric_observations.py` that runs it. The deny-rules primitive gained `AskUserQuestion` and the `gh api` write rules, which `runtime/rubric/batches.py::DENY` holds and the row left out. No cell changed outcome. Observations: none recorded, since this repository has no `docs/intake-observations/` folder; the Gotchas section keeps its hand-written bullets and has no markers.
+- 2026-12-19, ticket launcher-interface-rv-8, on the working tree after 538962ca. A partial pass: rows for OP-051 `rubric tickets` and OP-052 `rubric next` were added after OP-050, so the matrix has 24 rows, equal to the inventory in `../architecture/api-reference.md`. Both handlers (`runtime/rubric/cli.py::cmd_tickets`, `runtime/rubric/cli.py::cmd_next`) only print JSON, read no session, mode or marker, and no rule in `runtime/rubric/batches.py::DENY` names them. Their HEAD reads were read against `runtime/rubric/tracker.py` and `runtime/rubric/actions.py::build` and cite the rv-6 and rv-7 tests. `tracker.py` and `actions.py` joined `sources:` and the source-of-truth list. Nothing else in the matrix was re-checked, so `verified:` still names the earlier commit.
+- 2026-12-19, at 57c998f5, a rerun of `intake:document-authorization` after `rubric docs-drift` listed `runtime/rubric/batches.py::claude_args`, `runtime/rubric/batches.py::DENY`, `runtime/rubric/batches.py::_edit_denies`, `runtime/rubric/batches.py::_strings`, `runtime/rubric/tracker.py::read`, `runtime/rubric/actions.py::build`, `runtime/rubric/cli.py::add_parser`, `runtime/rubric/cli.py::cmd_tickets`, `runtime/rubric/cli.py::cmd_next` and three tests as changed, and the doc as edited outside the workflow. Rechecked: the model, every primitive, every matrix cell, the channels, the server-only section and the default rule, against `runtime/rubric/batches.py` and `runtime/rubric/actions.py` at 57c998f5. Changed: the model now names `rubric next` as the third way the deny rules reach a session; the goal edit rules primitive drops the `ticket-guard` store rule, which #593 removed, and gives the repo-relative ticket rule and what `tickets_dir` refuses; the owner's-rules primitive says where each command reads `goal.deny` and `goal.allow`; the OP-051 and OP-052 row note adds that `next`'s goal actions name no start folder; the direct-write channel of the owner decisions is now not denied; the ticket-files channel holds for a session started at the checkout root; the server-only section no longer claims an edit rule on `ticket-guard`. The source-of-truth line on `_edit_denies`, a hand edit, already said the store rule was dropped and was kept. The matrix still has 24 rows, equal to the inventory; `git config` in `runtime/rubric/batches.py::DENY` was already in the primitive row. No cell changed outcome. Observations: none recorded, as before.

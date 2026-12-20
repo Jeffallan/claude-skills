@@ -21,6 +21,9 @@
     ]
   },
   "rubric": {
+    "coverageExclude": [
+      "site/scripts/sync-content.mjs"
+    ],
     "testPatterns": [
       "runtime/tests/*",
       "scripts/tests/*",
@@ -29,7 +32,7 @@
     "test": "PYTEST_ADDOPTS=--junitxml=junit.xml make -k rubric-test scripts-test",
     "testNamed": "PYTEST_ADDOPTS=\"--junitxml=junit.xml -k '{names}'\" make -k rubric-test scripts-test",
     "junit": "*/junit.xml",
-    "coverageCommand": "(cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml",
+    "coverageCommand": "(cd runtime && PATH=\"${RUBRIC_TOOLS:-$HOME/.cache/rubric-tools}/bin:$PATH\" PYTHONPATH=. COVERAGE_FILE=../.coverage.runtime uv run -q --no-project --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 --with jsonschema==4.26.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=rubric --cov=ticket_guard --cov=tests --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && (cd scripts && COVERAGE_FILE=../.coverage.scripts uv run -q --no-project --python 3.11 --with pytest --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 python -m pytest tests -q --junitxml=junit.xml -p no:cacheprovider -n auto --dist=worksteal --cov=. --cov-config=\"${COVERAGE_RCFILE:-.coveragerc}\" --cov-report=) && uv run -q --no-project --with coverage python -m coverage combine .coverage.runtime .coverage.scripts && uv run -q --no-project --with coverage python -m coverage xml -o coverage.xml",
     "coverageReport": "coverage.xml"
   }
 }

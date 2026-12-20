@@ -17,7 +17,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`. Under a goal the co
 ## Step 0: Start clean
 
 1. Check out `spec/<spec-name>` and read the spec's plan. Every ticket must be Done or Blocked; otherwise point to the goal run and stop.
-2. The working tree must be clean. Record `head_sha=$(git rev-parse HEAD)` and the merge base with the default branch.
+2. The working tree must be clean. Record `head_sha=$(git rev-parse HEAD)` and the merge base `rubric check` uses (the merge base with the branch's recorded spec base, `git config branch.<branch>.specBase`, else with the default branch).
 3. When `review/result.md` exists and `git diff --name-only <its Head>..HEAD` touches nothing outside the spec's folder (the result commit and its bookkeeping), a goal run's `<finish>` steps already reviewed this code: attended, go straight to Step 5; under a goal, stop.
 
 ## Step 1: Checks
@@ -97,12 +97,14 @@ Wait for its notification; never schedule a fallback. Then review its diff yours
 Then the human-voice pass, after the writer and before the docs commit: run the `writing-with-agents:human-voice` skill in embedded mode on the prose of each doc the writer changed (by hand from its catalog when the skill isn't installed). Change wording only, never a claim, citation, link or `related:` list. When it changed anything, the docs commit body says `human-voice: writing-with-agents:human-voice` or `human-voice: by hand`. A doc the writer rewrites after a failed check gets the same pass before its commit. Run the check:
 
 ```bash
-rubric check --docs --base <merge-base> --spec <spec-name> --json
+rubric check --docs --spec <spec-name> --json
 ```
 
 - `overall` passed: commit the docs as `docs(<spec-name>): update the docs for the spec`.
 - A gating record failed: send the failed records back to the same writer once, review and rerun the check. A second fail goes to the owner (attended: show the failed records and ask with `AskUserQuestion` whether to fix the docs by hand or stop) or, under a goal, into `review/result.md`'s Blocked table with `rubric check --docs` as the gate. Commit the docs the writer did get right either way.
 - `overall` is `flagged` (a gating docs record was not measured because its tool is missing): no rewrite fixes that. Attended, show each not measured record with its install hint and ask the owner with `AskUserQuestion` whether to install the tool and rerun the check, or stop; under a goal, record it in `review/result.md`'s Blocked table with `rubric check --docs` as the gate. Commit the docs the writer did get right either way.
+
+Every docs commit here, the passed one and each "commit the docs the writer did get right" one, carries a `Review: <spec-name>` line in its body, so `rubric docs-drift` counts it as a workflow update and not a hand edit.
 
 These docs commits fall outside every ticket's `Files:` lines. The outside-plan check of the next `rubric check` only shows them; it never fails the spec for them.
 
