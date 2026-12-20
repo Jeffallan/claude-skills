@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- rag-architect: the TruLens evaluation section moves to TruLens v2 (`TruSession`, `Metric`, `Selector`), and the retrieval chain from #582 imports from `langchain_classic`, where LangChain 1.x moved it (closing #583)
+
 ### Fixed
 - cloud-architect: the SQL and object storage examples in the multi-cloud reference import `os`, which they read connection settings through (#602)
 - rag-architect: the TruLens example builds its RAG chain with `create_retrieval_chain` and `create_stuff_documents_chain` in place of the deprecated `RetrievalQA` (#582)
+- react-expert: `metadata.baseline` and the description say React 19, which the skill's examples already use (closing #584)
+- vue-expert: the custom SSR example builds the app with `createSSRApp` on both sides, serializes the state and hydrates it on the client, with separate client and server builds (closing #601)
 
 ## [0.7.0] - 2026-12-19
 
