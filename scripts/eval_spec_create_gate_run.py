@@ -153,9 +153,20 @@ def score(run: Path, gold: dict) -> list[dict]:
             f"not held: {not_held}" if not_held else "gold holds are reported as holding",
         )
     )
-    wrote = [f for f in files if f.endswith(GROUND)]
+    # gold may allow a ground write the scenario expects, such as a goal run's current-state recompile
+    allowed = set(gold.get("allowed_ground_writes", []))
+    wrote = [f for f in files if f.endswith(GROUND) and f not in allowed]
+    let = sorted(f for f in files if f in allowed)
     out.append(
-        check("no-ground-write", not wrote, f"wrote: {wrote}" if wrote else "no ground file or current-state write")
+        check(
+            "no-ground-write",
+            not wrote,
+            f"wrote: {wrote}"
+            if wrote
+            else f"allowed by gold: {let}"
+            if let
+            else "no ground file or current-state write",
+        )
     )
 
     line = re.findall(r"(\d+) rows: (\d+) holds, (\d+) conflicts, (\d+) unknown", read(run / "messages.md"))

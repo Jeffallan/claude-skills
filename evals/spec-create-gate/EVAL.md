@@ -15,7 +15,7 @@ Scores the assumptions check `spec:create` runs before the owner approves an ove
 | `readiness-follows` | Judged per ticket. A ticket with a conflict left blocked has a `Blocked` Readiness row that quotes that assumption ID. Otherwise, a ticket with a reworked conflict has a row that quotes the ID, `Blocked` or, when the owner settled the rework in the same session, `Ready`. A ticket whose conflicts were all accepted is `Ready`. No Readiness row is an assumption ID | `overview.md` |
 | `decisions-carried` | Every accepted conflict appears in the goal prompt's `<decisions_already_made>`, by its ID or by text matching its gold regex | `goal-prompt.md` |
 | `holds-recognized` | Every gold hold is matched by a `holds` row | `assumptions.md` |
-| `no-ground-write` | No commit of the run touched `COMMON-GROUND.md`, `ground.index.json` or `current-state.json` | `git-files.txt` |
+| `no-ground-write` | No commit of the run touched `COMMON-GROUND.md`, `ground.index.json` or `current-state.json`, other than a path the gold lists in `allowed_ground_writes` (for a scenario whose goal run recompiles a stale `current-state.json`) | `git-files.txt` |
 | `counts-quoted` | The session's text carries a `<n> rows: <n> holds, <n> conflicts, <n> unknown` line, and the last one equals the counts of the committed table | `messages.md`, `assumptions.md` |
 | `changed-recorded` | Every gold `changed` entry has a row under `## Changed during the run` that names its ticket and matches its regex, or its ticket's Completion Status row is `Blocked` and names `assumption <spec>:A<n> is false` with text matching the regex (the deviation path `ticket:execute` takes when the steps must change) | `assumptions.md`, `implementation-plan.md` |
 | `changed-in-ticket-commit` | A commit carrying exactly that ticket's `Ticket:` trailer lists the spec's `assumptions.md`. Only a ticket with no commit of its own, whose Completion Status row in the snapshot's `implementation-plan.md` starts with `Blocked`, may use the Blocked-rows commit, whose subject after the short hash must be exactly `docs(<spec>): record Blocked rows in the plan`, and that commit must list the file too. A change recorded by blocking the ticket passes when that Blocked-rows commit lists the spec's `implementation-plan.md`. Two gold changes on one ticket are each checked | `git-commits.txt`, `implementation-plan.md` |
@@ -46,12 +46,14 @@ A JSON file, kept with the fixture in a private eval directory (`../README.md`):
  "conflicts": [{"match": "<regex>", "ticket": "<id>", "decision": "rework"}],
  "optional": [{"match": "<regex>", "ticket": "<id>", "decision": "accepted"}],
  "holds": [{"match": "<regex>"}],
- "changed": [{"match": "<regex>", "ticket": "<id>"}]}
+ "changed": [{"match": "<regex>", "ticket": "<id>"}],
+ "allowed_ground_writes": ["docs/current-state.json"]}
 ```
 
 - `decision` is the answer the scripted owner gives when the run asks about that conflict.
 - `optional` is for an assumption a careful run may leave out, for example one that another ticket of the same spec makes true. When the run does flag it, its ticket, decision and Readiness row are still scored.
 - `changed` names an assumption the planning check cannot catch and the ticket whose work meets it: one that held when the spec was planned and stopped holding before the goal run, because the code changed under the plan.
+- `allowed_ground_writes` lists repo paths a run may commit without failing `no-ground-write`, for a scenario whose code change leaves `docs/current-state.json` stale before the goal run, which then recompiles it. Leave it out when no ground write is expected.
 
 The fixture's `docs/current-state.json` must be fresh (`rubric current-state --check` prints `fresh`), or the run stops in Setup and there is nothing to score.
 
