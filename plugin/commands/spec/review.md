@@ -17,7 +17,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/specs/unattended.md`. Under a goal the co
 ## Step 0: Start clean
 
 1. Check out `spec/<spec-name>` and read the spec's plan. Every ticket must be Done or Blocked; otherwise point to the goal run and stop.
-2. The working tree must be clean. Record `head_sha=$(git rev-parse HEAD)` and the merge base with the default branch.
+2. The working tree must be clean. Record `head_sha=$(git rev-parse HEAD)` and the merge base `rubric check` uses (the merge base with the branch's recorded spec base, `git config branch.<branch>.specBase`, else with the default branch).
 3. When `review/result.md` exists and `git diff --name-only <its Head>..HEAD` touches nothing outside the spec's folder (the result commit and its bookkeeping), a goal run's `<finish>` steps already reviewed this code: attended, go straight to Step 5; under a goal, stop.
 
 ## Step 1: Checks
@@ -97,7 +97,7 @@ Wait for its notification; never schedule a fallback. Then review its diff yours
 Then the human-voice pass, after the writer and before the docs commit: run the `writing-with-agents:human-voice` skill in embedded mode on the prose of each doc the writer changed (by hand from its catalog when the skill isn't installed). Change wording only, never a claim, citation, link or `related:` list. When it changed anything, the docs commit body says `human-voice: writing-with-agents:human-voice` or `human-voice: by hand`. A doc the writer rewrites after a failed check gets the same pass before its commit. Run the check:
 
 ```bash
-rubric check --docs --base <merge-base> --spec <spec-name> --json
+rubric check --docs --spec <spec-name> --json
 ```
 
 - `overall` passed: commit the docs as `docs(<spec-name>): update the docs for the spec`.

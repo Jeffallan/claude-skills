@@ -30,7 +30,7 @@ from rubric import (
 )
 from rubric.errors import BadInput, GuardError, NotARepo
 from rubric.gitutil import branch, git, git_dir, guard_dir, top
-from rubric.metrics import default_base
+from rubric.metrics import base_ref, default_base
 
 EXIT_PASSED, EXIT_FAILED, EXIT_USAGE, EXIT_FLAGGED = 0, 1, 2, 3
 EXIT_HARD_STOP = 4  # rubric intake-check: a hard stop, before and above every other exit
@@ -42,7 +42,7 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     ck = sub.add_parser("check", help="run every check against the merge base; exit 0 passed, 1 failed, 3 flagged")
     ck.add_argument(
         "--base",
-        help="the ref the delta checks compare against (default: the merge base with the recorded specBase, else with origin/HEAD, main or master)",
+        help="the ref the delta checks compare against, a commit on the recorded specBase, else on origin/HEAD, main or master (default: the merge base with that ref)",
     )
     ck.add_argument("--json", action="store_true", help="print the overall result and every record as JSON")
     ck.add_argument("--spec", help="the spec whose plan the ticket checks read (default: from a spec/<name> branch)")
@@ -155,7 +155,8 @@ def _add_moved(sub: argparse._SubParsersAction) -> None:
     mt = sub.add_parser("metrics", help="write review/metrics.md for the spec diff")
     mt.add_argument("spec")
     mt.add_argument(
-        "--base", help="default: merge base with the recorded specBase, else with origin/HEAD, main or master"
+        "--base",
+        help="a commit on the recorded specBase, else on origin/HEAD, main or master (default: the merge base with that ref)",
     )
     mt.add_argument("--json", action="store_true", help="print each tool's outcome: ran, missing or no-files")
     mt.set_defaults(func=cmd_metrics)
@@ -200,12 +201,19 @@ def _tests(pairs: list[str]) -> dict[str, list[str]]:
 
 
 def _base(cwd: Path, ref: str | None) -> str:
-    """One commit: a range or a name that is not a commit is refused, never passed on to the delta checks."""
+    """One commit on the default comparison point (`metrics.base_ref`): a range, a name that is not a commit or a
+    commit only the branch holds is refused, never passed on to the delta checks. With no such ref, any commit."""
     if ref is None:
         return default_base(cwd)
     sha = git(cwd, "rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}", check=False)
     if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha):  # a range prints two lines even as it fails
         raise GuardError(f"--base {ref}: not one commit")
+    on = base_ref(cwd)
+    if on:
+        try:  # git exits 1 when sha is not reachable from on
+            git(cwd, "merge-base", "--is-ancestor", sha, on)
+        except GuardError:
+            raise GuardError(f"--base {ref}: must be on the default branch or the recorded spec base ({on})") from None
     return sha
 
 

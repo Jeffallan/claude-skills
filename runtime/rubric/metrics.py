@@ -53,21 +53,29 @@ TOOLS: dict[str, tuple[str, tuple[str, ...], list[str], str]] = {
 }
 
 
-def default_base(cwd: Path) -> str:
-    """The merge base of HEAD with the branch's recorded spec base (`git config branch.<branch>.specBase`, which
-    spec:triage writes), tried as named and then as `origin/<value>`; otherwise with `origin/HEAD`, `main` or
-    `master`, with a stderr note when a recorded spec base named no commit; with none of those, the root commit."""
+def base_ref(cwd: Path) -> str | None:
+    """The commit the default base is taken against: the branch's recorded spec base (`git config
+    branch.<branch>.specBase`, which spec:triage writes), tried as named and then as `origin/<value>`; otherwise
+    `origin/HEAD`, `main` or `master`, with a stderr note when a recorded spec base named no commit; None with none."""
     current = branch(cwd)
     recorded = git(cwd, "config", "--get", f"branch.{current}.specBase", check=False) if current else ""
     if recorded:
         for ref in (recorded, f"origin/{recorded}"):
             sha = git(cwd, "rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}", check=False)
             if sha:
-                return git(cwd, "merge-base", "HEAD", sha)
+                return sha
         print(f"specBase {recorded!r} of {current} names no commit; using the default branch", file=sys.stderr)
     for ref in ("origin/HEAD", "main", "master"):
         if git(cwd, "rev-parse", "--verify", "-q", ref, check=False):
-            return git(cwd, "merge-base", "HEAD", ref)
+            return ref
+    return None
+
+
+def default_base(cwd: Path) -> str:
+    """The merge base of HEAD with `base_ref`; with no such ref, the root commit."""
+    ref = base_ref(cwd)
+    if ref:
+        return git(cwd, "merge-base", "HEAD", ref)
     return git(cwd, "rev-list", "--max-parents=0", "HEAD").splitlines()[0]
 
 

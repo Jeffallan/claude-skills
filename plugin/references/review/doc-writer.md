@@ -4,7 +4,7 @@ How the `doc-writer` agent updates a spec's docs once its code has passed review
 
 ## What the writer reads
 
-- The branch diff against its merge base (`git diff <merge-base>...HEAD`), the code that passed
+- The branch diff against the merge base `rubric check` uses (the merge base with the branch's recorded spec base, `git config branch.<branch>.specBase`, else with the default branch) (`git diff <merge-base>...HEAD`), the code that passed
 - The spec's `overview.md`, three tables from its Acceptance and flows section:
   - the AC table (`| AC | Criterion | Test |`): what the branch now does, each behaviour with the test that proves it
   - the user-facing names (`| Name | Where the user meets it |`): every command, flag, config key and message a user meets
@@ -29,7 +29,7 @@ Describe only what the diff and the AC table prove, cited as `path::symbol` in c
 After the last edit run:
 
 ```bash
-rubric check --docs --base <merge-base> --spec <spec-name> --json
+rubric check --docs --spec <spec-name> --json
 ```
 
 and report its output in full: the overall result and every record that failed or was not measured, with its items. Fix what a failed gating record names in the docs, and run the check again once. A failure that remains goes in the report as it stands.
