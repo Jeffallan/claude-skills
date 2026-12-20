@@ -1,6 +1,6 @@
 ---
 name: react-expert
-description: Use when building React 18+ applications in .jsx or .tsx files, Next.js App Router projects, or create-react-app setups. Creates components, implements custom hooks, debugs rendering issues, migrates class components to functional, and implements state management. Invoke for Server Components, Suspense boundaries, useActionState forms, performance optimization, or React 19 features.
+description: Use when building React 19+ applications in .jsx or .tsx files, Next.js App Router projects, or create-react-app setups. Creates components, implements custom hooks, debugs rendering issues, migrates class components to functional, and implements state management. Invoke for Server Components, Suspense boundaries, useActionState forms, performance optimization, or React 19 features.
 license: MIT
 metadata:
   author: https://github.com/Jeffallan
@@ -12,7 +12,7 @@ metadata:
   scope: implementation
   output-format: code
   upstream-docs: https://react.dev/
-  baseline: "React 18"
+  baseline: "React 19"
   related-skills: fullstack-guardian, playwright-expert, test-master, firebase-expert
 ---
 
