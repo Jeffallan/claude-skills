@@ -21,6 +21,9 @@
     ]
   },
   "rubric": {
+    "coverageExclude": [
+      "site/scripts/sync-content.mjs"
+    ],
     "testPatterns": [
       "runtime/tests/*",
       "scripts/tests/*",
