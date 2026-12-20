@@ -1,6 +1,6 @@
 ---
 command: intake:document-file-tree
-verified: 87782b6
+verified: 57c998f5
 sources: [Makefile, pyproject.toml, plugin/commands/workflow-manifest.yaml, site/astro.config.mjs, site/scripts/sync-content.mjs]
 related: [operations/configuration.md, system-description.md]
 ---
@@ -34,6 +34,7 @@ This repository ships a Claude Code plugin made mostly of Markdown: 71 skills, t
 │   │   └── specs/, review/, common-ground/
 │   ├── agents/                     # nine agent definitions the commands start
 │   ├── runtime/rubric.pyz          # the rubric checks, built from runtime/ by `make rubric`; never edited by hand
+│   ├── runtime/schemas/            # next.v1.json and tickets.v1.json, the JSON `rubric next` and `rubric tickets` print
 │   └── README.md, LICENSE          # LICENSE is a copy of the root file
 ├── runtime/                      # source of rubric
 │   ├── rubric/                     # the rubric package; its __main__.py is rubric.pyz's entry point
@@ -43,6 +44,7 @@ This repository ships a Claude Code plugin made mostly of Markdown: 71 skills, t
 │   ├── eval_*.py, eval_dir.py      # scorers for the evals in evals/
 │   ├── eol_check.py, skill_baselines.py, eol_slugs.json  # weekly end-of-support check
 │   ├── test-*.sh                   # shell test suites run by `make test`
+│   ├── check-deny-rules.sh, check-launcher-guide.sh  # run by hand, outside `make test`; they call `claude`
 │   ├── evidence.sh                 # `make evidence`
 │   ├── install-rubric-tools.sh     # installs the analysis tools rubric's tests run, at rubric's pins (`make rubric-tools`)
 │   └── tests/                      # pytest suite for the scripts (`make scripts-test`)
@@ -116,6 +118,7 @@ The site uses Starlight's content routing: a file under `site/src/content/docs/`
 | `site/astro.config.mjs`, `site/tsconfig.json`, `site/package.json` | The docs site |
 | `.claude-plugin/marketplace.json`, `plugin/.claude-plugin/plugin.json` | Marketplace entry and plugin manifest |
 | `.copier-answers.yml` | Which handbook pieces this repository takes |
+| `.gitleaks.toml` | Allowlists the fake credentials the tests use. rubric reads it from the merge base, never the branch (`runtime/rubric/gitutil.py::BASE_FILES`) |
 | `.github/dependabot.yml` | Dependency updates, skipping the handbook's workflows |
 
 ## Gotchas for implementers
@@ -135,3 +138,4 @@ The site uses Starlight's content routing: a file under `site/src/content/docs/`
 - 2026-12-12, spec guard-removal, on the working tree after 3771aa3. A partial pass: the skill count (71, with `plugin/skills/ticket-guard/` deleted), the `plugin/hooks/` line, the two archives, the `runtime/` folders and the module and test naming rows were read against the files on disk, the shim's `main` and `runtime/rubric/cli.py::add_parser`. The rest of the doc was not re-checked.
 - 2026-12-18, on `release/v0.6.2-prep`. A partial pass for the removal of the `guard` shim: the `plugin/runtime/` and `runtime/` lines, the build script line, the shim row of "Where new code goes" and the archive gotcha were read against the files on disk and `Makefile`. The rest of the doc was not re-checked.
 - 2026-12-18, at 87782b6. A rerun for `rubric docs-drift`, which reported hand edits since 606a0ea. Every path, folder and count was read against the files on disk, `Makefile`, `ruff.toml`, `pyrightconfig.json` and `.pre-commit-config.yaml`. The hand edits for the guard removal and the `make rubric*` rename were kept. Corrected: the agent count (nine, with `plugin/agents/adjudicator.md`), the `plugin/references/intake/` contents, the `docs/` folders intake writes and `docs/current-state.json`, the test naming row (`test_intake_` files), and the lint scope in three places, since `ruff.toml` now includes `runtime/**/*.py` (the earlier text said ruff read `scripts/` only). Added: the `.markdownlint-cli2.jsonc` config row and a gotcha on `docs/intake-observations/`. Not checked: the site routes, which need a build. Findings raised: none.
+- 2026-12-19, at 57c998f5. A rerun for `rubric docs-drift`, which listed `runtime/rubric/cli.py::add_parser` as changed since 87782b6 (that commit is not on this branch, so the drift compared its tree with HEAD). The module row still holds: `add_parser` wires the new `actions.py` and `tracker.py` modules through `runtime/rubric/cli.py::_add_launcher`. The files added or removed since 87782b6 and the changes to `Makefile`, `site/astro.config.mjs` and `site/scripts/sync-content.mjs` were read against the doc, and the cited `CHECKS`, `DEFAULT_PACKAGES`, `DEFAULTS` and `DIR` were resolved. Added: the `plugin/runtime/schemas/` line (`runtime/rubric/cli.py::_add_launcher` names it), the two hand-run `scripts/check-*.sh` scripts and the `.gitleaks.toml` config row. The new guide `docs/LAUNCHER_INTERFACE.md` falls under the existing `*.md` guides line. No hand-edited passage was changed. Not checked: the site routes, which need a build. Findings raised: none.

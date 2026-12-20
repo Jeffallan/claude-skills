@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-19
+
+### Added
+- Rubric: a launcher interface for programs outside Claude Code. `rubric --version` prints the plugin version; `rubric tickets --json` writes a snapshot of the configured tracker (GitHub, Jira, Linear, or the text tracker through tiki or Backlog.md) that validates against `plugin/runtime/schemas/tickets.v1.json`; `rubric next --json` lists what can run next for each spec, offline, as `next.v1.json` describes, and `--tickets <file>` adds `create` and `triage` actions from a snapshot. Both commands only read. `docs/LAUNCHER_INTERFACE.md` documents the contract (closing #590, #591, #593, #594, #595, #596, #597, #598)
+- Spec triage: `spec:triage` proposes closing an open ticket of a completed spec that has landed, and closes it only on the owner's OK (closing #592)
+- Rubric: `rubric.coverageExclude`, a list of glob patterns read only from the merge base, leaves out of changed-line coverage a changed file no suite measures, names each one with its pattern, and lists refused patterns. Uncovered lines stay gated (closing #609)
+- Spec triage: `spec:triage` asks for and records the base branch of a spec (`branch.<branch>.specBase`); `spec:create` rebases onto it (closing #574)
+- Tracker: the commands that file tickets ask once per run whether to assign or label them (closing #577)
+- Evals: the spec:create gate gold can list `allowed_ground_writes`, for a scenario whose goal run recompiles a stale `current-state.json`
+
+### Changed
+- Rubric: `rubric check` and `rubric metrics` measure against the merge base with the recorded spec base when there is one, falling back to the default branch with a note (closing #606)
+- Rubric: `rubric check --base` and `rubric metrics --base` refuse, with exit 2, a commit that is not on the default branch or the recorded spec base, so a branch can't choose its own commit as the base its suppressions are read from (closing #616)
+- Spec review: `spec:review`, its doc writer and `spec:complete` run `rubric check --docs` on the merge base with the recorded spec base (closing #615)
+- Goal runs: the launch deny set adds `Bash(git config:*)`, drops the edit rule on the decision store, which no check reads since v0.6.0, and makes the `text.ticketsDir` rule repo-relative; `rubric launch` prints a `cd` to the checkout root (#593)
+- Rubric: `docs-drift` counts a commit with a `Review: <spec-name>` line as a workflow update, and the docs commits of `spec:review` and `spec:complete` carry one (closing #607)
+- Goal prompt: a run that finds the current state stale recompiles it in its own finish commit (closing #569)
+- Config wizard: proposes `goal.extraArgs` with `--plugin-dir` for a repository that ships the plugin it runs (closing #576)
+- Docs: `docs/GOAL_RUNS.md` says how to reopen a blocked ticket (closing #578), and the workflow docs drop the claim that spec:create proves a planned test can pass (closing #585)
+
+### Fixed
+- Rubric: `rubric plan-check` and the intake `human-voice-tells` check read a four-backtick fence that holds a three-backtick one as one fence (closing #570, #604)
+- Rubric: the current-state table reader keeps an escaped pipe in its cell and skips tables inside HTML comments, for the components, the findings and the user-facing names check; `rubric tally --sequence` skips commented tables too (closing #605, #588)
+- Rubric: `rubric block --question` numbers a new open question past the largest number in the table (closing #571)
+- Rubric: `docs-drift` compares a squash-merged audit's tree with HEAD instead of counting unrelated commits, and gives one reason for a symbol a doc cites twice (closing #572, #573)
+- Rubric: `rubric block` saves the spec's `assumptions.md` before it restores the tree, and a plan commit that changes a planning row is refused (closing #579, #587)
+- Rubric: `rubric plan-check` refuses `RED files: none` on a `test-gap` ticket (closing #586)
+- Rubric: `rubric tickets` exits 2 naming the value when `linear.team` matches no Linear team, instead of printing an empty snapshot (closing #611)
+- Rubric: `rubric tickets` reads every tracker key, and `rubric next` reads `specsRoot` and the current state, as committed at HEAD, so an uncommitted config edit can't redirect tracker credentials or change `next`'s output
+- Repo: the rubric tools are on every session's PATH through a SessionStart hook
+
 ## [0.6.2] - 2026-12-18
 
 ### Added
@@ -996,7 +1027,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Monitoring: Prometheus, Grafana, ELK, DataDog
 - Security: OWASP Top 10, SAST tools
 
-[Unreleased]: https://github.com/jeffallan/claude-skills/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/jeffallan/claude-skills/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/jeffallan/claude-skills/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/jeffallan/claude-skills/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/jeffallan/claude-skills/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/jeffallan/claude-skills/compare/v0.5.4...v0.6.0
