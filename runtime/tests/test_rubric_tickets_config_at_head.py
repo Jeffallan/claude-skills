@@ -30,11 +30,11 @@ def test_jira_site_comes_from_head_not_the_working_tree(git_repo, capsys, monkey
     monkeypatch.setenv("JIRA_API_TOKEN", TOKEN)
     git_repo.write(CONFIG, json.dumps(_jira("https://127.0.0.1:9")))
     git_repo.commit("chore: jira tracker")
-    # a loopback host the safety guard allows, so a read of the working tree would also fail fast with exit 1
+    # a loopback host the safety guard allows, so a read of the working tree would also fail fast with exit 2
     git_repo.write(CONFIG, json.dumps(_jira("https://localhost:9")))
 
     code, out, err = _tickets(capsys)
-    assert code == 1
+    assert code == 2
     assert out == ""
     assert "127.0.0.1:9" in err
     assert "localhost" not in err

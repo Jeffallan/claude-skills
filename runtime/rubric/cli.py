@@ -114,7 +114,10 @@ def cmd_next(args) -> int:
 
 
 def cmd_tickets(args) -> int:
-    snap = tracker.read(Path.cwd())
+    try:
+        snap = tracker.read(Path.cwd())
+    except GuardError as exc:  # a failed read means no snapshot, like a config problem: one exit code for both
+        raise BadInput(str(exc)) from None
     print(json.dumps(snap, indent=2, sort_keys=True))
     return EXIT_PASSED
 

@@ -107,8 +107,10 @@ Lines on stderr that start with `warning:` are for people, even when the exit co
 | Code | Meaning | stdout |
 |------|---------|--------|
 | 0 | Success | The JSON document |
-| 2 | A usage error, not a git repository, a config rubric can't read, an unsupported tracker or `text.instructions` convention, missing credentials, or a bad snapshot | Empty |
-| 1 | `tickets` only: a network, `gh` or tracker CLI failure | Empty |
+| 2 | A usage error, not a git repository, a config rubric can't read, an unsupported tracker or `text.instructions` convention, missing credentials, a bad snapshot, or, for `tickets`, a failed read (a network, `gh` or tracker CLI failure) | Empty |
+| 1 | A crash: an error rubric didn't expect. Report it | Empty |
+
+For `tickets`, exit 2 means no snapshot, whatever the cause; stderr says why. Before 0.7.1 a failed read exited 1.
 
 ## Credentials
 
