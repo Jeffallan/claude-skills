@@ -588,3 +588,17 @@ def test_25_a_row_after_a_blank_line_fails_tally_clean_as_rubric_tally_would(tmp
 def test_g13_a_ticket_trailer_with_no_space_is_read_as_git_reads_it(tmp_path):
     commits = COMMITS.replace("Ticket: SS-13", "Ticket:SS-13")
     assert result(tmp_path, commits=commits)["changed-in-ticket-commit"] is True
+
+
+def test_a_ground_write_the_gold_allows_passes_and_others_still_fail(tmp_path):
+    gold = {**GOLD, "allowed_ground_writes": ["docs/current-state.json"]}
+    got = {c["id"]: c for c in scorer.score(run_dir(tmp_path, files=FILES + "docs/current-state.json\n"), gold)}
+    assert got["no-ground-write"]["pass"] is True
+    assert "docs/current-state.json" in got["no-ground-write"]["detail"]
+    (tmp_path / "b").mkdir()
+    files = FILES + "docs/current-state.json\ndocs/ground.index.json\n"
+    got = {c["id"]: c for c in scorer.score(run_dir(tmp_path / "b", files=files), gold)}
+    assert (got["no-ground-write"]["pass"], got["no-ground-write"]["detail"]) == (
+        False,
+        "wrote: ['docs/ground.index.json']",
+    )
