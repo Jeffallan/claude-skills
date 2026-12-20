@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "built_at": {
-    "head": "81a9f98330af8d96393c883097af58970d5a4cb7",
+    "head": "26edb73321e0bc04a2ace217769e31d4d89969dc",
     "system_description": "d35d5450",
     "date": "2026-12-19"
   },
@@ -68,5 +68,18 @@
     }
   ],
   "findings": [],
-  "drift": []
+  "drift": [
+    {
+      "doc": "system-description.md",
+      "command": "intake:create-system-description",
+      "verified": "d35d5450",
+      "reasons": [
+        "cites runtime/rubric/cli.py::cmd_tickets"
+      ],
+      "notes": [
+        "matches sources runtime/rubric/cli.py: runtime/rubric/cli.py"
+      ],
+      "source": "rubric docs-drift"
+    }
+  ]
 }
