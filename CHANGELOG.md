@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - cloud-architect: the SQL and object storage examples in the multi-cloud reference import `os`, which they read connection settings through (#602)
+- rag-architect: the TruLens example builds its RAG chain with `create_retrieval_chain` and `create_stuff_documents_chain` in place of the deprecated `RetrievalQA` (#582)
 
 ## [0.7.0] - 2026-12-19
 
