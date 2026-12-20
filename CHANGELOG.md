@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- cloud-architect: the SQL and object storage examples in the multi-cloud reference import `os`, which they read connection settings through (#602)
+
 ## [0.7.0] - 2026-12-19
 
 ### Added
