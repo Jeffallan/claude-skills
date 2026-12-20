@@ -57,10 +57,10 @@ def test_jira_refuses_plain_http_and_never_prints_the_token(git_repo, capsys, mo
     monkeypatch.setenv("JIRA_EMAIL", EMAIL)
     monkeypatch.setenv("JIRA_API_TOKEN", TOKEN)
 
-    # An https host that refuses the connection: a network failure, exit 1, with no account needed.
+    # An https host that refuses the connection: a network failure, exit 2, with no account needed.
     _configure(git_repo, "https://127.0.0.1:9")
     code, out, err = _tickets(capsys)
-    assert code == 1
+    assert code == 2
     assert out == ""
     assert TOKEN not in err and EMAIL not in err
 
