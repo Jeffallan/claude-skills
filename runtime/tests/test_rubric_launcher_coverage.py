@@ -188,7 +188,7 @@ def test_text_config_errors_exit_2(git_repo, capsys, text, said):
 
 
 @pytest.mark.parametrize(("tracker", "tool"), [("text", "tiki"), ("github-issues", "gh")])
-def test_a_missing_tool_exits_1_naming_it(git_repo, capsys, monkeypatch, tmp_path, tracker, tool):
+def test_a_missing_tool_exits_2_naming_it(git_repo, capsys, monkeypatch, tmp_path, tracker, tool):
     config = {"tracker": tracker, "github": {"repo": "o/r"}, "text": {"instructions": "tiki", "ticketsDir": "t"}}
     git_repo.write(".claude/workflow-config.json", json.dumps(config))
     (git_repo.root / "t").mkdir()
@@ -198,7 +198,7 @@ def test_a_missing_tool_exits_1_naming_it(git_repo, capsys, monkeypatch, tmp_pat
     (bin_dir / "git").symlink_to(__import__("shutil").which("git"))
     monkeypatch.setenv("PATH", str(bin_dir))
     code, out, err = _main(capsys, "tickets", "--json")
-    assert (code, out) == (1, "") and f"{tool} is not installed" in err
+    assert (code, out) == (2, "") and f"{tool} is not installed" in err
 
 
 # --- Jira and Linear: what needs no account ---
@@ -370,12 +370,12 @@ def test_validate_refuses_what_the_schema_refuses(bad):
 # --- real failures of the tools rubric starts (launcher-interface-rv-5) ---
 
 
-def test_gh_failing_on_a_missing_repository_exits_1(git_repo, capsys):
+def test_gh_failing_on_a_missing_repository_exits_2(git_repo, capsys):
     config = {"tracker": "github-issues", "github": {"repo": "Jeffallan/no-such-repository-for-rubric-tests"}}
     git_repo.write(".claude/workflow-config.json", json.dumps(config))
     git_repo.commit("a repository that does not exist")
     code, out, err = _main(capsys, "tickets", "--json")
-    assert (code, out) == (1, "") and "gh failed" in err
+    assert (code, out) == (2, "") and "gh failed" in err
 
 
 def test_github_with_no_repository_name_exits_2(git_repo, capsys):
@@ -385,13 +385,13 @@ def test_github_with_no_repository_name_exits_2(git_repo, capsys):
     assert (code, out) == (2, "") and "github.repo" in err
 
 
-def test_backlog_without_a_project_exits_1(git_repo, capsys, tmp_path, monkeypatch):
+def test_backlog_without_a_project_exits_2(git_repo, capsys, tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     config = {"tracker": "text", "text": {"instructions": "backlog --help", "ticketsDir": "backlog"}}
     git_repo.write(".claude/workflow-config.json", json.dumps(config))
     git_repo.commit("backlog never initialized")
     code, out, err = _main(capsys, "tickets", "--json")
-    assert (code, out) == (1, "") and "backlog" in err
+    assert (code, out) == (2, "") and "backlog" in err
 
 
 def test_a_backlog_spec_label_groups_a_task_with_no_parent(git_repo, capsys, tmp_path, monkeypatch):

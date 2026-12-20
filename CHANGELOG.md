@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-20
+
 ### Changed
+- `rubric tickets --json` exits 2 when it fails to read the tracker (a network or API error, or a `gh`, `tiki` or `backlog` failure), as it does for a config or credentials problem: both mean no snapshot, so a launcher checks one code. Exit 1 now means a crash. `docs/LAUNCHER_INTERFACE.md` and the reference docs say so (#621)
 - rag-architect: the TruLens evaluation section moves to TruLens v2 (`TruSession`, `Metric`, `Selector`), and the retrieval chain from #582 imports from `langchain_classic`, where LangChain 1.x moved it (closing #583)
 
 ### Fixed
@@ -15,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - rag-architect: the TruLens example builds its RAG chain with `create_retrieval_chain` and `create_stuff_documents_chain` in place of the deprecated `RetrievalQA` (#582)
 - react-expert: `metadata.baseline` and the description say React 19, which the skill's examples already use (closing #584)
 - vue-expert: the custom SSR example builds the app with `createSSRApp` on both sides, serializes the state and hydrates it on the client, with separate client and server builds (closing #601)
+
+### Contributors
+- @dheerajc8073: Moved the rag-architect TruLens example off the deprecated `RetrievalQA` (#582) and reported the TruLens v0.x examples (#583) and the react-expert baseline (#584)
+- @luxiaoyu070: Added the missing `os` import to the cloud-architect multi-cloud examples (#602)
+- @bashrusakh: Reported the vue-expert SSR example that never hydrated on the client (#601)
 
 ## [0.7.0] - 2026-12-19
 
@@ -1036,7 +1044,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Monitoring: Prometheus, Grafana, ELK, DataDog
 - Security: OWASP Top 10, SAST tools
 
-[Unreleased]: https://github.com/jeffallan/claude-skills/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/jeffallan/claude-skills/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/jeffallan/claude-skills/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/jeffallan/claude-skills/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/jeffallan/claude-skills/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/jeffallan/claude-skills/compare/v0.6.0...v0.6.1

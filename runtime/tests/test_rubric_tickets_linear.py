@@ -31,9 +31,9 @@ def test_linear_needs_its_key_and_sends_variables(git_repo, capsys, monkeypatch)
     assert "LINEAR_API_KEY" in out.err
 
     # A key Linear rejects: a real request to api.linear.app, run as a separate process because the in-process
-    # safety guard refuses non-local hosts. The failure exits 1 and never echoes the key.
+    # safety guard refuses non-local hosts. The failure exits 2 and never echoes the key.
     env = {**os.environ, "LINEAR_API_KEY": KEY}
     result = rubric_cli("tickets", "--json", cwd=git_repo.root, env=env)
-    assert result.returncode == 1, result.stderr
+    assert result.returncode == 2, result.stderr
     assert result.stdout == ""
     assert KEY not in result.stderr
