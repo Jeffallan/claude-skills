@@ -286,84 +286,112 @@ def diagnose_ragas_scores(results_df):
 ### Setup and Basic Usage
 
 ```python
-# pip install trulens-eval
+# pip install trulens trulens-providers-openai trulens-apps-langchain langchain-classic
 
-from trulens_eval import Tru, TruChain, Feedback
-from trulens_eval.feedback import Groundedness
-from trulens_eval.feedback.provider import OpenAI as fOpenAI
+import numpy as np
+from langchain_classic.chains import create_retrieval_chain
+from langchain_classic.chains.combine_documents import create_stuff_documents_chain
+from langchain_core.prompts import ChatPromptTemplate
+from trulens.apps.langchain import TruChain
+from trulens.core import Metric, Selector, TruSession
+from trulens.dashboard import run_dashboard
+from trulens.providers.openai import OpenAI as OpenAIProvider  # not the openai SDK client
 
-# Initialize TruLens
-tru = Tru()
+# Initialize TruLens (stores records in a local SQLite database by default)
+session = TruSession()
 
 # Create feedback provider
-provider = fOpenAI()
+provider = OpenAIProvider(model_engine="gpt-4o-mini")
 
-# Define feedback functions
-f_groundedness = Feedback(
-    provider.groundedness_measure_with_cot_reasons,
-    name="Groundedness"
-).on(
-    TruChain.select_context().node.text  # Retrieved context
-).on_output()
+# Define feedback functions; selector keys name the implementation's arguments
+f_groundedness = Metric(
+    implementation=provider.groundedness_measure_with_cot_reasons_consider_answerability,
+    name="Groundedness",
+    selectors={
+        "source": Selector.select_context(collect_list=True),  # all retrieved chunks
+        "statement": Selector.select_record_output(),
+        "question": Selector.select_record_input(),
+    },
+)
 
-f_relevance = Feedback(
-    provider.relevance_with_cot_reasons,
-    name="Answer Relevance"
-).on_input().on_output()
+f_relevance = Metric(
+    implementation=provider.relevance_with_cot_reasons,
+    name="Answer Relevance",
+    selectors={
+        "prompt": Selector.select_record_input(),
+        "response": Selector.select_record_output(),
+    },
+)
 
-f_context_relevance = Feedback(
-    provider.context_relevance_with_cot_reasons,
-    name="Context Relevance"
-).on_input().on(
-    TruChain.select_context().node.text
+f_context_relevance = Metric(
+    implementation=provider.context_relevance_with_cot_reasons,
+    name="Context Relevance",
+    selectors={
+        "question": Selector.select_record_input(),
+        "context": Selector.select_context(collect_list=False),  # one score per chunk
+    },
+    agg=np.mean,
 )
 
 # Wrap your RAG chain
-from langchain.chains import RetrievalQA
-
-rag_chain = RetrievalQA.from_chain_type(
-    llm=llm,
-    retriever=vector_store.as_retriever()
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "Answer the question using only the following context:\n\n{context}"),
+    ("human", "{input}"),
+])
+combine_docs_chain = create_stuff_documents_chain(llm, prompt)
+rag_chain = create_retrieval_chain(
+    retriever=vector_store.as_retriever(),
+    combine_docs_chain=combine_docs_chain,
 )
 
 tru_recorder = TruChain(
     rag_chain,
-    app_id="rag-v1",
-    feedbacks=[f_groundedness, f_relevance, f_context_relevance]
+    app_name="rag",
+    app_version="v1",
+    feedbacks=[f_groundedness, f_relevance, f_context_relevance],
 )
 
 # Run with recording
 with tru_recorder as recording:
-    response = rag_chain.invoke({"query": "How do I configure authentication?"})
+    response = rag_chain.invoke({"input": "How do I configure authentication?"})
 
 # View results
-tru.run_dashboard()  # Opens web UI
+run_dashboard(session)  # Opens web UI
 # Or get programmatically
-records = tru.get_records_and_feedback(app_ids=["rag-v1"])
+records, feedback_names = session.get_records_and_feedback(app_name="rag", app_version="v1")
+leaderboard = session.get_leaderboard()  # mean score per app version
 ```
 
 ### Custom Feedback Functions
 
-```python
-from trulens_eval import Feedback, Select
+Any Python function that returns a float (or a `(score, reasons)` tuple) can serve as a metric. Its argument names must match the selector keys.
 
-def custom_citation_check(response: str, context: str) -> float:
+```python
+import re
+
+from trulens.core import Metric, Selector
+
+def custom_citation_check(response: str, context: list[str]) -> float:
     """Check if response cites sources from context."""
     # Extract citations from response (e.g., [1], [Source: X])
-    import re
     citations = re.findall(r'\[[\d\w\s:]+\]', response)
 
     if not citations:
         return 0.0  # No citations
 
     # Verify citations reference actual context
-    valid_citations = sum(1 for c in citations if c.lower() in context.lower())
+    context_text = "\n".join(context).lower()
+    valid_citations = sum(1 for c in citations if c.lower() in context_text)
     return valid_citations / len(citations)
 
-f_citation = Feedback(
-    custom_citation_check,
-    name="Citation Accuracy"
-).on_output().on(Select.RecordCalls.retriever.get_relevant_documents.rets.page_content)
+f_citation = Metric(
+    implementation=custom_citation_check,
+    name="Citation Accuracy",
+    selectors={
+        "response": Selector.select_record_output(),
+        "context": Selector.select_context(collect_list=True),
+    },
+)
 ```
 
 ---
