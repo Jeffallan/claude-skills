@@ -151,6 +151,8 @@ spec:
 **Database Abstraction**
 ```python
 # Use standard protocols (SQL, Redis, S3 API)
+import os
+
 from sqlalchemy import create_engine
 
 # Same code works with:
@@ -165,6 +167,8 @@ engine = create_engine(DATABASE_URL)
 
 **Object Storage Abstraction**
 ```python
+import os
+
 import boto3
 from botocore.config import Config
 
