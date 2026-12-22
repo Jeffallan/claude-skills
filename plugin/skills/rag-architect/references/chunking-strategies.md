@@ -721,6 +721,8 @@ propositions = extract_propositions(document_text)
 
 ## Late Chunking (for Long-Context Embeddings)
 
+Remote code is disabled by default. If the model requires it, inspect its modeling files, pass the reviewed immutable commit SHA as `model_revision`, and only then set `trust_remote_code=True`. Run remotely supplied model code in an appropriately isolated environment.
+
 ```python
 from transformers import AutoTokenizer, AutoModel
 import torch
@@ -731,9 +733,18 @@ class LateChunker:
     Preserves full document context while creating retrievable chunks.
     """
 
-    def __init__(self, model_name: str = "jinaai/jina-embeddings-v2-base-en"):
-        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-        self.model = AutoModel.from_pretrained(model_name, trust_remote_code=True)
+    def __init__(
+        self,
+        model_revision: str,
+        model_name: str = "jinaai/jina-embeddings-v2-base-en",
+        trust_remote_code: bool = False,
+    ):
+        self.tokenizer = AutoTokenizer.from_pretrained(model_name, revision=model_revision)
+        self.model = AutoModel.from_pretrained(
+            model_name,
+            revision=model_revision,
+            trust_remote_code=trust_remote_code,
+        )
         self.model.eval()
 
     def chunk_and_embed(
@@ -787,8 +798,11 @@ class LateChunker:
 
         return chunks
 
-# Usage
-late_chunker = LateChunker()
+# Usage: replace with the reviewed model's full commit SHA
+late_chunker = LateChunker(
+    model_revision="<reviewed-commit-sha>",
+    trust_remote_code=True,  # Opt in only after reviewing the modeling files
+)
 chunks_with_embeddings = late_chunker.chunk_and_embed(
     long_document,
     chunk_size=512,

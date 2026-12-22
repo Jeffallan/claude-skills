@@ -70,11 +70,12 @@ from qdrant_client.models import VectorParams, Distance, PointStruct
 client = OpenAI()
 qdrant = qdrant_client.QdrantClient("localhost", port=6333)
 
-# Create collection
-qdrant.recreate_collection(
-    collection_name="knowledge_base",
-    vectors_config=VectorParams(size=1536, distance=Distance.COSINE),
-)
+# Create the collection only if it is absent; recreating it would delete existing data
+if not qdrant.collection_exists("knowledge_base"):
+    qdrant.create_collection(
+        collection_name="knowledge_base",
+        vectors_config=VectorParams(size=1536, distance=Distance.COSINE),
+    )
 
 def embed_chunks(chunks: list[str], model: str = "text-embedding-3-small") -> list[list[float]]:
     response = client.embeddings.create(input=chunks, model=model)
