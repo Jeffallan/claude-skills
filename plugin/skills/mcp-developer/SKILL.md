@@ -51,14 +51,14 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 
 const server = new McpServer({ name: "my-server", version: "1.1.0" });
+const defaultUnits = "celsius";
 
-// Register a tool with validated input schema
 server.tool(
   "get_weather",
   "Fetch current weather for a location",
   {
     location: z.string().min(1).describe("City name or coordinates"),
-    units: z.enum(["celsius", "fahrenheit"]).default("celsius"),
+    units: z.enum(["celsius", "fahrenheit"]).default(defaultUnits),
   },
   async ({ location, units }) => {
     // Implementation: call external API, transform response
@@ -69,12 +69,12 @@ server.tool(
   }
 );
 
-// Register a resource provider
-server.resource(
+server.registerResource(
+  "app-config",
   "config://app",
-  "Application configuration",
+  { description: "Application configuration", mimeType: "application/json" },
   async (uri) => ({
-    contents: [{ uri: uri.href, text: JSON.stringify(getConfig()), mimeType: "application/json" }],
+    contents: [{ uri: uri.href, text: JSON.stringify({ defaultUnits }), mimeType: "application/json" }],
   })
 );
 
